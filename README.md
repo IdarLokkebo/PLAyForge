@@ -1,0 +1,71 @@
+# PLAyForge
+
+A small toolbox of 3D-print generators that runs in the browser. Choose a shape, adjust it with sliders, and save files for your slicer. Nothing is uploaded, and it works offline.
+
+In the app itself the toolbox is called **Maker tools**.
+
+![The star maker](docs/img/stars.png)
+
+## The tools
+
+| Tool | What it makes |
+|---|---|
+| **Stars** | Christmas tree stars, either full 3D or printed flat and folded like plastic origami, with bevels that match when folded |
+| **Coins** | Coins, tokens and medals with rims, text, shapes or your own SVG files on each side, in several filament colours. Also two-part coins with keys, and spinning rims |
+| **Filaments** | Your own filament colours and finishes, shared by the other tools |
+
+![The coin maker](docs/img/coins.png)
+
+## Start it
+
+Download or clone the repository and open `index.html` in a browser. There is nothing to install.
+
+With Node 18 or newer you can also run it from a local web server:
+
+```sh
+npm start
+```
+
+Then open <http://localhost:8080>.
+
+## Files you can save
+
+- **STL** for any slicer. Multicolour coins give one file per colour, all in the same position.
+- **STEP** for CAD programs. Some shapes, mainly curved stars, can have small surface faults. Use STL or 3MF if the program complains.
+- **3MF** with parts and colours in one file.
+- **Design files** (`.json`), to open again later.
+
+Presets and filaments are kept in the browser you use. Clearing its site data removes them, so save designs you want to keep.
+
+## Good to know before printing
+
+- All sizes are in millimetres.
+- Star folds have been printed with the default 0.4 mm hinge and 0.15 mm clearance.
+- The snap keys, registration keys, spinning rims and shaped joining strips are checked in software only. Print a small test first.
+
+## For developers
+
+The page is plain HTML and JavaScript without a build step. Edit a file in `js/` and reload.
+
+| Path | Contents |
+|---|---|
+| `index.html` | Layout and styles of all the tools |
+| `js/geom.js`, `js/app.js` | Star maker: geometry and export, then controls and views |
+| `js/coin-geom.js`, `js/coin-app.js` | Coin maker: geometry, then controls and views |
+| `js/filaments.js` | Filament library and the preview finishes |
+| `js/panels.js` | Panel columns, hints and open sections |
+| `vendor/` | Libraries and fonts, built by `npm run build` |
+| `docs/` | Design notes for each tool |
+
+```sh
+npm install
+npm test               # star geometry, without a browser
+npm run test:browser   # the whole page, in the Chrome on this computer
+npm run build          # only after changing a library version
+```
+
+The same files also run as a claude.ai artifact. There, presets and filaments are stored with the artifact, and 3MF is hidden because artifacts cannot save that file type.
+
+## Libraries
+
+[three.js](https://threejs.org) (MIT), [Manifold](https://github.com/elalish/manifold) (Apache 2.0), [opentype.js](https://opentype.js.org) and tiny-inflate (MIT). Fonts: Familjen Grotesk, Cinzel and Pirata One (SIL Open Font License). Licence texts are in `vendor/licenses/`.

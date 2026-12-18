@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maker tools</title>
+<meta name="claude:search" content="A small toolbox of parametric 3D-print generators. Star maker builds Christmas stars that print flat and fold, or as full 3D stars. Coin maker builds coins, tokens and medals with rims, edge patterns, text, built-in shapes and your own SVG files on each side, in several filament colours, layered through the thickness or split in two halves with registration keys. Live 3D, face, cross-section and print plate views, a shared filament library, saved presets, STL and STEP export. Blue workbench with orange stars and teal coins.">
+<meta name="description" content="Parametric 3D-print generators: Christmas stars that print flat and fold, multicolour coins, and a filament library.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23d8440f' d='M16 1l4.4 9.9 10.8 1.2-8.1 7.2 2.3 10.6L16 24.5l-9.4 5.4 2.3-10.6L.8 12.1l10.8-1.2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11153a);--ink:light-dark(#161b45,#f3f2ff);--mut:light-dark(#565b85,#b3b6dc);--line:light-dark(#d9dbea,#31376f);--field:light-dark(#f2f3fa,#1b2152);--blue:#1f2c86;--deep:#182268;--org:light-dark(#d8440f,#ff7a45);--obtn:#d8440f;--pl:light-dark(#fff,#161c4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Familjen Grotesk",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-columns:clamp(272px,27vw,350px) minmax(0,1fr);height:100%}
+aside{display:flex;flex-direction:column;height:100%;min-height:0;border-right:1px solid var(--line)}
+.top{background:var(--obtn);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:8px}
+h1{font-size:26px;line-height:1.05;margin:0;flex:1;font-weight:700}
+.top button{background:transparent;border:1.5px solid #ffffff90;color:#fff;border-radius:6px;min-height:36px;padding:0 10px;font-weight:600}.top button:disabled{opacity:.45}
+.ctl{overflow-y:auto;flex:1;padding:0 16px 16px}
+.pre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:14px 0 6px}
+.pre button{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:8px 4px;font-size:13px;line-height:1.15;font-weight:500}.pre button:hover{background:#2b3ba8}
+.pre svg{display:block;width:46px;height:46px;margin:0 auto 5px}
+details{border-top:1px solid var(--line)}summary{font-weight:700;font-size:17px;padding:12px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";color:var(--org)}details[open]>summary::after{content:"–"}
+details>div{padding-bottom:14px}
+.r{display:grid;grid-template-columns:1fr 92px;align-items:center;gap:0 10px;margin:0 0 10px}
+.r label{font-weight:500}.r input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--org);height:26px;margin:0}
+.num{display:flex;align-items:center;background:var(--field);border-radius:6px;padding-right:8px;color:var(--mut);font-size:13px}.num input{width:100%;border:0;background:none;padding:6px 4px 6px 8px;font-size:16px;color:var(--ink);text-align:right;appearance:textfield;-moz-appearance:textfield}.num input::-webkit-inner-spin-button{display:none}
+.seg{margin:0 0 12px}.seg>span{font-weight:500;display:block;margin-bottom:5px}.seg div{display:flex;gap:4px;background:var(--field);padding:4px;border-radius:8px}
+.seg button{flex:1;border:0;background:none;border-radius:6px;min-height:38px;padding:4px 5px;line-height:1.15;font-size:14px}.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:600}
+.chk{display:flex;gap:10px;align-items:center;min-height:38px;margin-bottom:6px;font-weight:500}.chk input{width:20px;height:20px;accent-color:var(--org)}
+p.h{margin:-2px 0 12px;color:var(--mut);font-size:14px}
+.col{display:flex;gap:16px;margin-bottom:6px}.col label{display:flex;align-items:center;gap:8px;font-weight:500}.col input{width:40px;height:32px;padding:0;border:0;background:none}
+.ang{width:100%;border-collapse:collapse;font-size:14px}.ang td,.ang th{padding:5px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:500}.ang td:first-child,.ang th:first-child{text-align:left}.ang th{color:var(--mut)}
+ol{margin:10px 0 0;padding-left:20px;font-size:14px}ol li{margin-bottom:5px}
+.exp{border-top:1px solid var(--line);padding:12px 16px;background:var(--bg)}
+.exp .row{display:flex;gap:6px}.exp select{flex:1.2;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 6px;min-height:44px}
+.exp button{flex:1;border:0;border-radius:8px;background:var(--obtn);color:#fff;font-weight:700;min-height:44px;font-size:16px}.exp button.q{background:var(--field);color:var(--ink);font-weight:500;font-size:14px;min-height:38px}
+.msg{font-size:14px;min-height:20px;margin:6px 0 0;color:var(--mut)}
+main{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--blue);color:#fff}
+.tabs{display:flex;gap:2px;padding:8px 10px 0;align-items:center}.tabs button{background:none;border:0;color:#d3d8ff;min-height:40px;padding:0 12px;border-radius:8px 8px 0 0;font-weight:600}.tabs button[aria-pressed=true]{background:var(--deep);color:#fff}
+.st{margin-left:auto;font-size:14px;color:#d3d8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.views{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1.75fr) minmax(0,1fr);grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.v{position:relative;background:var(--deep);overflow:hidden}.v.on{grid-column:1/-1;grid-row:1}
+.v:not(.on){cursor:zoom-in;background:#1c277a}.v>b{position:absolute;left:12px;top:8px;font-size:14px;font-weight:600;color:#d3d8ff;pointer-events:none;z-index:1}.v.on>b{display:none}
+.v>svg,.v>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.v3d{touch-action:none}.v3d.on{cursor:grab}
+.fold{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));display:flex;gap:10px;align-items:center;background:#fff;color:#161b45;border-radius:10px;padding:6px 12px 6px 6px;font-size:14px;font-weight:600}
+.fold input{flex:1;accent-color:#d8440f}.fold button{border:0;background:#d8440f;color:#fff;border-radius:7px;min-height:36px;padding:0 12px;font-weight:700}
+.v:not(.on) .fold{display:none}
+.notes{margin:0;padding:0;list-style:none;font-size:14px;background:#fff;color:#161b45}.notes li{padding:7px 14px;border-top:1px solid #d9dbea}
+svg text{font:600 12px "Familjen Grotesk",system-ui,sans-serif;fill:#fff}
+@media(max-width:639px){html,body{height:auto}body{display:block}.app{display:flex;flex-direction:column;height:auto}main{order:-1;position:sticky;top:0;z-index:5;height:56vh;height:56svh}aside{height:auto;border:0}.ctl{overflow:visible}
+.views{display:block;position:relative}.v{display:none}.v.on{display:block;position:absolute;inset:0}.tabs{padding-top:4px}.st{display:none}.exp{position:sticky;bottom:0}.notes{max-height:72px;overflow:auto}.fold{bottom:8px}}
+
+body{display:flex;flex-direction:column}.app{flex:1;min-height:0;width:100%}
+.tools{display:flex;align-items:center;gap:4px;background:var(--deep);color:#fff;padding:0 12px;min-height:46px;flex:none}.tools b{margin-right:14px;font-size:16px}
+.tools a{color:#d3d8ff;text-decoration:none;font-weight:600;padding:0 16px;line-height:34px;border-radius:7px}.tools a[aria-current]{background:#fff;color:#161b45}
+#tool-coins{--org:light-dark(#0b6e69,#54cfc3);--obtn:#0b6e69}
+.pick{display:block;margin:0 0 12px}.pick>span{font-weight:500;display:block;margin-bottom:5px}.pick select,.txt{width:100%;min-height:42px;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:0 8px;font-size:16px}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);padding:0}.sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--org)}
+.lay{list-style:none;margin:0 0 8px;padding:0}.lay li{display:flex;align-items:center;gap:2px;background:var(--field);border-radius:8px;margin-bottom:4px;border:2px solid transparent}.lay li.sel{border-color:var(--org)}
+.lay button{border:0;background:none;min-height:40px;border-radius:6px;padding:0 9px}.lay .nm{flex:1;text-align:left;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:8px}.lay i{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid #0004}.lay .off{opacity:.45}
+.add{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}.add button,.mine button,.wide{border:1.5px solid var(--org);background:none;color:var(--org);border-radius:7px;min-height:38px;padding:0 10px;font-weight:600;font-size:14px}
+.ed{background:var(--field);border-radius:10px;padding:12px;margin-bottom:12px}.ed .num,.ed .seg div,.ed .pick select,.ed .txt{background:var(--bg)}.ed h3{margin:0 0 10px;font-size:16px}
+.shp{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:12px}.shp button{border:0;background:var(--bg);border-radius:7px;aspect-ratio:1;padding:5px}.shp button[aria-pressed=true]{background:var(--obtn)}.shp svg{width:100%;height:100%;display:block}.shp path{fill:var(--ink)}.shp [aria-pressed=true] path{fill:#fff}
+.mine{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mine span{display:flex;background:var(--field);border-radius:8px}.mine span button{border:0}.two{display:flex;gap:6px;margin-bottom:12px}.two .txt{flex:1}
+.slot .fin{grid-column:2/-1;min-height:36px;font-size:15px}.shine{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;background:#fff;color:#161b45;border-radius:8px;min-height:40px;padding:0 12px;font-weight:600;cursor:pointer}.shine input{width:18px;height:18px;margin:0;accent-color:var(--obtn)}.seg.many div{flex-wrap:wrap}.seg.many button{flex:1 1 30%}.shine.lit{top:60px}.v:not(.on) .shine{display:none}#f-grid select{font-size:15px;min-height:38px}#f-add select{flex:0 1 190px;width:auto;background:#fff;color:#161b45;border:0}
+.slot{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;margin-bottom:8px}.slot input[type=color]{width:44px;height:40px;border:0;padding:0;background:none}
+#c-flip,#c-openh,#c-spin{position:absolute;right:12px;top:12px;border:0;border-radius:8px;background:#fff;color:#161b45;font-weight:700;min-height:40px;padding:0 14px}#c-openh{top:60px}#c-spin{top:108px}.v:not(.on)>#c-flip,.v:not(.on)>#c-openh,.v:not(.on)>#c-spin{display:none}
+#tool-filaments{--org:light-dark(#8a2a6b,#f08fce);--obtn:#8a2a6b;display:block;overflow-y:auto;background:var(--bg)}
+.fh{background:var(--obtn);color:#fff;padding:22px max(16px,4vw)}.fh h1{font-size:34px}.fh p{margin:6px 0 0}
+#f-add{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#f-add input[type=color]{width:56px;height:46px;padding:3px;border:0;border-radius:8px;background:#fff}#f-add .txt{flex:1 1 200px;max-width:380px;width:auto;background:#fff;color:#161b45;border:0}#f-add button{border:0;border-radius:8px;background:#fff;color:#6d1f54;font-weight:700;min-height:46px;padding:0 20px}
+.ft{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px max(16px,4vw) 0}.ft .seg{margin:0;width:min(330px,100%)}.ft .txt{flex:0 1 220px;width:auto}.ft p{margin:0;color:var(--mut);font-size:15px}.ft #f-undo{border:0;background:none;color:var(--org);font-weight:700;min-height:40px}
+#f-grid{list-style:none;margin:0;padding:18px max(16px,4vw) 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:26px 20px}#f-grid li{display:flex;flex-direction:column;gap:6px}#f-grid .sp{position:relative;display:block;max-width:190px;cursor:pointer}#f-grid svg{display:block;width:100%}#f-grid .out svg{opacity:.35}#f-grid .sp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}#f-grid .sp:focus-within{outline:3px solid var(--org);border-radius:50%}
+#f-grid .txt{font-weight:600}#f-grid .chk{margin:0;min-height:34px}#f-grid button{border:0;background:none;color:var(--mut);text-align:left;padding:0;min-height:32px;text-decoration:underline}#f-empty{padding:10px max(16px,4vw) 40px;max-width:620px}
+#f-pick{border:0;border-radius:14px;padding:18px;width:min(440px,calc(100vw - 24px));max-height:80vh;background:var(--bg);color:var(--ink)}#f-pick::backdrop{background:#0a0d26aa}#f-pick h2{margin:0 0 10px;font-size:22px}#f-plist{max-height:46vh;overflow-y:auto;margin:10px 0}#f-plist button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;min-height:46px;border-radius:8px;font-weight:600;padding:0 8px}#f-plist button:hover{background:var(--field)}#f-plist i{width:30px;height:30px;border-radius:50%;border:1px solid #0004;flex:none}#f-plist .out i{opacity:.5}#f-plist small{margin-left:auto;font-weight:400;color:var(--mut);font-size:13px}.pf{display:flex;gap:8px;justify-content:flex-end}
+svg .drag{cursor:move}
+.tabs button{flex:none}.tabs .st{flex:1;text-align:right}@media(max-width:900px){.tabs button{padding:0 8px}}.fold span{padding-left:6px}#tool-coins .fold input{accent-color:#0b6e69}.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* ---- tidier panels, one to three columns ---- */
+.app{grid-template-columns:var(--side,clamp(272px,27vw,340px)) minmax(0,1fr)}body[data-n="2"]{--side:clamp(580px,40vw,700px)}body[data-n="3"]{--side:clamp(860px,50vw,1080px)}
+.tools .gap{flex:1}.tools button{background:none;border:0;color:#d3d8ff;font-weight:600;min-height:32px;padding:0 11px;border-radius:6px}.tools button[aria-pressed=true]{background:#ffffff26;color:#fff}.tools button:disabled{opacity:.35;cursor:default}#colpick{display:flex;align-items:center;gap:1px;margin-left:8px;font-size:15px}#colpick span{color:#d3d8ff;margin-right:6px}
+.top{padding:8px 14px}h1{font-size:21px}.fh h1{font-size:34px}.top button{min-height:32px}
+.ctl{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));overflow:hidden;padding:0;min-height:0}.colm{overflow-y:auto;padding:0 14px 20px;scrollbar-width:thin}.colm+.colm{border-left:1px solid var(--line)}
+details{border:0;border-bottom:1px solid var(--line)}summary{font-size:16px;padding:11px 0;align-items:center;gap:10px}summary>span{flex:none}summary small{flex:1;text-align:right;font-weight:400;font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}summary small i{display:inline-block;width:15px;height:15px;border-radius:50%;border:1px solid #0004;margin-left:3px;vertical-align:-2px}
+summary::after,details[open]>summary::after{content:"";width:8px;height:8px;border:solid var(--org);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);flex:none}details[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}details>div{padding-bottom:10px}
+.r{gap:0 10px;margin-bottom:6px;grid-template-columns:1fr 86px}.r input[type=range]{height:22px}.num input{padding:4px 3px 4px 8px;font-size:15px}.seg{margin-bottom:10px}.seg button{min-height:34px}.seg div{padding:3px}.chk{min-height:34px;margin-bottom:4px}.pick{margin-bottom:10px}.pick select,.txt{min-height:38px;font-size:15px}
+body:not(.hints) p.h:not(.live){display:none}p.h{font-size:14px;margin:0 0 10px}.sub{font-weight:600;margin:12px 0 6px}.sub.line{border-top:1px solid var(--line);padding-top:10px}
+.pre{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px;padding:0 0 10px}.pre button{padding:6px 2px;font-size:13px}.pre svg{width:38px;height:38px;margin-bottom:3px}.pre span{display:block;min-height:41px}.two{margin-bottom:6px}.two.eq>*{flex:1}.full{width:100%;margin-bottom:10px}.wide{min-height:36px}
+.sw button{width:32px;height:32px}.sw{gap:9px!important}
+.lay li{flex-wrap:wrap}.lay .nm{flex:1 1 100%}.lay .act{display:flex;width:100%;border-top:1px solid var(--line)}.lay .act button{flex:1;font-size:14px;min-height:34px;padding:0 4px;color:var(--org);font-weight:600}.lay .act button:disabled{opacity:.3}
+.add button{min-height:34px}.ed{padding:10px}.ed>.seg div{background:transparent;padding:0;border-bottom:1px solid var(--line);border-radius:0}.ed>.seg:first-child button{border-radius:6px 6px 0 0}.ed h3:not(:first-child){margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.ed>.seg:not(:first-child) div{background:var(--bg);padding:3px;border:0;border-radius:8px}.ed .sw{background:none!important}
+.fils{list-style:none;margin:0 0 8px;padding:0}.fils li{background:var(--field);border-radius:8px;margin-bottom:4px;border:2px solid transparent}.fils li.sel{border-color:var(--org)}.fils li>button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;min-height:38px;padding:0 10px;text-align:left}.fils li>button i{width:20px;height:20px;border-radius:50%;border:1px solid #0004}.fils b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fils small{color:var(--mut);font-size:13px}
+.slot{grid-template-columns:44px 1fr}.slot .fin{grid-column:auto;min-height:38px}.slot>.fin{grid-column:1/2}.slot{grid-template-columns:1fr 1fr}.slot input[type=color]{width:100%;height:38px}.slot .fin,.slot>.fin{grid-column:auto}.fils .slot{padding:2px 10px 10px;margin:0}.fils .txt{background:var(--bg)}
+.exp{padding:10px 14px}.exp .row{flex:1}.exp select{flex:0 0 94px}.exp .row button{padding:0 4px}.msg{min-height:0}.msg:empty{display:none}body:not([data-n="1"]) .exp{display:flex;align-items:center;gap:14px}body:not([data-n="1"]) .exp .row{flex:0 0 min(330px,50%)}body:not([data-n="1"]) .msg{margin:0}
+.notes{max-height:100px;overflow-y:auto}
+@media(max-width:900px){h1{font-size:18px}}@media(max-width:700px){.tools b{display:none}#hints{margin-left:auto}}
+@media(max-width:639px){.ctl{display:block;overflow:visible}.colm{overflow:visible}.tools a{padding:0 10px}}
+</style></head><body>
+<nav class="tools" aria-label="Tools"><b>Maker tools</b><a href="#stars">Stars</a><a href="#coins">Coins</a><a href="#filaments">Filaments</a><span class="gap"></span><button id="hints" aria-pressed="false">Hints</button><div id="colpick" role="group" aria-label="Panel columns"><span>Columns</span><button data-n="auto">Auto</button><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button></div></nav>
+<div class="app" id="tool-stars" hidden>
+<aside>
+ <div class="top"><h1>Star maker</h1><button id="undo" disabled>Undo</button><button id="reset">Reset</button></div>
+ <div id="ctl" class="ctl"><div class="pre" id="pre"></div><div id="secs"></div></div>
+ <div class="exp"><div class="row"><select id="which" aria-label="Plates to export"></select><button id="stl">STL</button><button id="step">STEP</button><button id="mf3" hidden>3MF</button></div>
+  <div class="row" style="margin-top:6px"><button class="q" id="save">Save design</button><button class="q" id="open">Open design</button><input type="file" id="file" accept=".json" hidden></div><p id="msg" class="msg" role="status"></p></div>
+</aside>
+<main>
+ <div class="tabs" id="tabs"><button data-v="v3d" aria-pressed="true">3D</button><button data-v="vtop" aria-pressed="false">Front</button><button data-v="vside" aria-pressed="false">Side</button><button data-v="vplate" aria-pressed="false">Plates</button><span id="st" class="st">Loading the modeller…</span></div>
+ <div id="views" class="views">
+  <div class="v v3d on" id="v3d"><b>3D</b><label class="shine"><input type="checkbox">Shine</label><label class="shine lit"><input type="checkbox" id="litbox">Light inside</label><div class="fold"><button id="play">Unfold</button><span>Flat</span><input type="range" id="fold" min="0" max="1" step=".005" value="1" aria-label="Fold from flat to finished"><span>Finished</span></div></div>
+  <div class="v" id="vtop"><b>Front</b><svg id="gtop"></svg></div>
+  <div class="v" id="vside"><b>Side</b><svg id="gside"></svg></div>
+  <div class="v" id="vplate"><b>Plates</b><svg id="gplate"></svg></div>
+ </div>
+ <ul id="notes" class="notes"></ul>
+</main></div>
+<div class="app" id="tool-filaments" hidden>
+ <header class="fh"><h1>Filaments</h1><p id="f-count">Loading your library…</p>
+  <form id="f-add"><input type="color" id="f-hex" value="#e5b33b" aria-label="Colour"><input class="txt" id="f-name" maxlength="40" placeholder="Name, such as Silk gold" aria-label="Filament name"><select class="txt" id="f-fin" aria-label="Finish"><option value="">Finish: from the name</option><option value="basic">Standard</option><option value="matte">Matte</option><option value="silk">Silk</option><option value="metal">Metallic</option></select><button>Add filament</button></form></header>
+ <div class="ft"><div class="seg"><div><button data-view="all">All</button><button data-view="in">In stock</button><button data-view="out">Not in stock</button></div></div><input class="txt" id="f-find" type="search" placeholder="Search" aria-label="Search filaments"><p id="f-msg" role="status"></p><button id="f-undo" hidden>Undo</button></div>
+ <div id="f-empty" hidden><p></p><button class="wide" id="f-coin">Add the coin colours</button></div><ul id="f-grid"></ul>
+</div>
+<dialog id="f-pick" aria-labelledby="f-pt"><h2 id="f-pt">Choose a filament</h2><input class="txt" id="f-pfind" type="search" placeholder="Search" aria-label="Search filaments"><div id="f-plist"></div><label class="chk"><input type="checkbox" id="f-pall">Show those not in stock</label><div class="pf"><button class="wide" id="f-pgo">Open the library</button><button class="wide">Cancel</button></div></dialog>
+<div class="app" id="tool-coins">
+<aside>
+ <div class="top"><h1>Coin maker</h1><button id="c-undo" disabled>Undo</button><button id="c-reset">Reset</button></div>
+ <div class="ctl" id="c-ctl"></div>
+ <div class="exp"><div class="row"><select id="c-which" aria-label="Plates to export"></select><button id="c-stl">STL</button><button id="c-step">STEP</button><button id="c-mf3" hidden>3MF</button></div><div hidden><input type="file" id="c-file" accept=".json" hidden><input type="file" id="c-svg" accept=".svg,image/svg+xml" hidden></div><p id="c-msg" class="msg" role="status"></p></div>
+</aside>
+<main>
+ <div class="tabs"><button data-v="c-v3d" aria-pressed="true">3D</button><button data-v="c-vtop" aria-pressed="false">Front</button><button data-v="c-vbot" aria-pressed="false">Back</button><button data-v="c-vsec" aria-pressed="false">Section</button><button data-v="c-vplate" aria-pressed="false">Plates</button><span id="c-st" class="st">Loading the modeller…</span></div>
+ <div class="views four">
+  <div class="v v3d on" id="c-v3d"><b>3D</b><label class="shine"><input type="checkbox">Shine</label><button id="c-flip">Flip</button><button id="c-openh" hidden>Open halves</button><button id="c-spin" hidden>Spin</button><div class="fold"><span>Layers</span><input type="range" id="c-cut" min="0" max="1" step=".01" value="1" aria-label="Show the coin up to this height"><span id="c-cutl">All</span></div></div>
+  <div class="v" id="c-vtop"><b>Front</b><svg id="c-gtop"></svg></div>
+  <div class="v" id="c-vbot"><b>Back</b><svg id="c-gbot"></svg></div>
+  <div class="v" id="c-vsec"><b>Section</b><svg id="c-gsec"></svg><div class="fold"><span>Move the cut</span><input type="range" id="c-cuty" data-p="cutY" min="-19" max="19" step=".5" value="0" aria-label="Where the section is cut"></div></div>
+  <div class="v" id="c-vplate"><b>Plates</b><svg id="c-gplate"></svg></div>
+ </div>
+ <ul id="c-notes" class="notes"></ul>
+</main></div>
+<script src="js/panels.js"></script>
+<script>
+{ // one tool at a time, remembered, and linkable as #stars, #coins or #filaments
+const T=['stars','coins','filaments'],show=()=>{let t=location.hash.slice(1);if(!T.includes(t)){t='coins';try{const q=localStorage.getItem('maker-tool');if(T.includes(q))t=q}catch(e){}}
+ for(const k of T)document.getElementById('tool-'+k).hidden=k!==t;
+ document.querySelectorAll('.tools a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));try{localStorage.setItem('maker-tool',t)}catch(e){}};
+addEventListener('hashchange',show);show();
+let m;globalThis.sharedManifold=()=>m||(m=loadManifold());
+}
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/manifold.bundle.js"></script><script src="js/geom.js"></script><script src="vendor/shapes.bundle.js"></script><script src="js/coin-geom.js"></script><script src="js/filaments.js"></script><script src="js/app.js"></script><script src="js/coin-app.js"></script>
+</body></html>
