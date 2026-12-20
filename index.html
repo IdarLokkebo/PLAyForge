@@ -59,7 +59,8 @@ svg text{font:600 12px "Familjen Grotesk",system-ui,sans-serif;fill:#fff}
 body{display:flex;flex-direction:column}.app{flex:1;min-height:0;width:100%}
 .tools{display:flex;align-items:center;gap:4px;background:var(--deep);color:#fff;padding:0 12px;min-height:46px;flex:none}.tools b{margin-right:14px;font-size:16px}
 .tools a{color:#d3d8ff;text-decoration:none;font-weight:600;padding:0 16px;line-height:34px;border-radius:7px}.tools a[aria-current]{background:#fff;color:#161b45}
-#tool-coins{--org:light-dark(#0b6e69,#54cfc3);--obtn:#0b6e69}
+#tool-coins{--org:light-dark(#0b6e69,#54cfc3);--obtn:#0b6e69}#tool-plaques{--org:light-dark(#a3213a,#ff8197);--obtn:#a3213a}#tool-plaques .fold input{accent-color:#a3213a}
+#p-flip,#p-apart{position:absolute;right:12px;top:12px;border:0;border-radius:8px;background:#fff;color:#161b45;font-weight:700;min-height:40px;padding:0 14px}#p-apart{top:60px}.v:not(.on)>#p-flip,.v:not(.on)>#p-apart{display:none}
 .pick{display:block;margin:0 0 12px}.pick>span{font-weight:500;display:block;margin-bottom:5px}.pick select,.txt{width:100%;min-height:42px;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:0 8px;font-size:16px}
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);padding:0}.sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--org)}
 .lay{list-style:none;margin:0 0 8px;padding:0}.lay li{display:flex;align-items:center;gap:2px;background:var(--field);border-radius:8px;margin-bottom:4px;border:2px solid transparent}.lay li.sel{border-color:var(--org)}
@@ -101,7 +102,7 @@ body:not(.hints) p.h:not(.live){display:none}p.h{font-size:14px;margin:0 0 10px}
 @media(max-width:900px){h1{font-size:18px}}@media(max-width:700px){.tools b{display:none}#hints{margin-left:auto}}
 @media(max-width:639px){.ctl{display:block;overflow:visible}.colm{overflow:visible}.tools a{padding:0 10px}}
 </style></head><body>
-<nav class="tools" aria-label="Tools"><b>PLAyForge</b><a href="#stars">Stars</a><a href="#coins">Coins</a><a href="#filaments">Filaments</a><span class="gap"></span><button id="hints" aria-pressed="false">Hints</button><div id="colpick" role="group" aria-label="Panel columns"><span>Columns</span><button data-n="auto">Auto</button><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button></div></nav>
+<nav class="tools" aria-label="Tools"><b>PLAyForge</b><a href="#stars">Stars</a><a href="#coins">Coins</a><a href="#plaques">Plaques</a><a href="#filaments">Filaments</a><span class="gap"></span><button id="hints" aria-pressed="false">Hints</button><div id="colpick" role="group" aria-label="Panel columns"><span>Columns</span><button data-n="auto">Auto</button><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button></div></nav>
 <div class="app" id="tool-stars" hidden>
 <aside>
  <div class="top"><h1>Star maker</h1><button id="undo" disabled>Undo</button><button id="reset">Reset</button></div>
@@ -126,6 +127,22 @@ body:not(.hints) p.h:not(.live){display:none}p.h{font-size:14px;margin:0 0 10px}
  <div id="f-empty" hidden><p></p><button class="wide" id="f-coin">Add the coin colours</button></div><ul id="f-grid"></ul>
 </div>
 <dialog id="f-pick" aria-labelledby="f-pt"><h2 id="f-pt">Choose a filament</h2><input class="txt" id="f-pfind" type="search" placeholder="Search" aria-label="Search filaments"><div id="f-plist"></div><label class="chk"><input type="checkbox" id="f-pall">Show those not in stock</label><div class="pf"><button class="wide" id="f-pgo">Open the library</button><button class="wide">Cancel</button></div></dialog>
+<div class="app" id="tool-plaques" hidden>
+<aside>
+ <div class="top"><h1>Plaque maker</h1><button id="p-undo" disabled>Undo</button><button id="p-reset">Reset</button></div>
+ <div class="ctl" id="p-ctl"></div>
+ <div class="exp"><div class="row"><select id="p-which" aria-label="Parts to export"></select><button id="p-stl">STL</button><button id="p-step">STEP</button><button id="p-mf3" hidden>3MF</button></div><div hidden><input type="file" id="p-file" accept=".json" hidden><input type="file" id="p-svg" accept=".svg,image/svg+xml" hidden></div><p id="p-msg" class="msg" role="status"></p></div>
+</aside>
+<main>
+ <div class="tabs"><button data-v="p-v3d" aria-pressed="true">3D</button><button data-v="p-vface" aria-pressed="false">Front</button><button data-v="p-vsec" aria-pressed="false">Section</button><button data-v="p-vplate" aria-pressed="false">Plates</button><span id="p-st" class="st">Loading the modeller…</span></div>
+ <div class="views">
+  <div class="v v3d on" id="p-v3d"><b>3D</b><label class="shine"><input type="checkbox">Shine</label><label class="shine lit"><input type="checkbox" id="p-lit">Light behind</label><button id="p-flip">Turn over</button><button id="p-apart">Take apart</button></div>
+  <div class="v" id="p-vface"><b>Front</b><svg id="p-gface"></svg></div>
+  <div class="v" id="p-vsec"><b>Section</b><svg id="p-gsec"></svg><div class="fold"><span>Move the cut</span><input type="range" id="p-cuty" min="-75" max="75" step="1" value="0" aria-label="Where the section is cut"></div></div>
+  <div class="v" id="p-vplate"><b>Plates</b><svg id="p-gplate"></svg></div>
+ </div>
+ <ul id="p-notes" class="notes"></ul>
+</main></div>
 <div class="app" id="tool-coins">
 <aside>
  <div class="top"><h1>Coin maker</h1><button id="c-undo" disabled>Undo</button><button id="c-reset">Reset</button></div>
@@ -146,7 +163,7 @@ body:not(.hints) p.h:not(.live){display:none}p.h{font-size:14px;margin:0 0 10px}
 <script src="js/panels.js"></script>
 <script>
 { // one tool at a time, remembered, and linkable as #stars, #coins or #filaments
-const T=['stars','coins','filaments'],show=()=>{let t=location.hash.slice(1);if(!T.includes(t)){t='coins';try{const q=localStorage.getItem('maker-tool');if(T.includes(q))t=q}catch(e){}}
+const T=['stars','coins','plaques','filaments'],show=()=>{let t=location.hash.slice(1);if(!T.includes(t)){t='coins';try{const q=localStorage.getItem('maker-tool');if(T.includes(q))t=q}catch(e){}}
  for(const k of T)document.getElementById('tool-'+k).hidden=k!==t;
  document.querySelectorAll('.tools a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));try{localStorage.setItem('maker-tool',t)}catch(e){}};
 addEventListener('hashchange',show);show();
@@ -154,5 +171,5 @@ let m;globalThis.sharedManifold=()=>m||(m=loadManifold());
 }
 </script>
 <script src="vendor/three.min.js"></script>
-<script src="vendor/manifold.bundle.js"></script><script src="js/geom.js"></script><script src="vendor/shapes.bundle.js"></script><script src="js/coin-geom.js"></script><script src="js/filaments.js"></script><script src="js/app.js"></script><script src="js/coin-app.js"></script>
+<script src="vendor/manifold.bundle.js"></script><script src="js/geom.js"></script><script src="vendor/shapes.bundle.js"></script><script src="js/coin-geom.js"></script><script src="js/plaque-geom.js"></script><script src="js/filaments.js"></script><script src="js/app.js"></script><script src="js/coin-app.js"></script><script src="js/plaque-app.js"></script>
 </body></html>

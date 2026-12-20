@@ -307,5 +307,6 @@ function run(P){
 }
 const parse=t=>{try{return parseSvg(t)}finally{free()}};
 Object.keys(COIN_SHAPES).forEach(n=>{try{builtin(n)}finally{free()}});
-return {build,parseSvg:parse,builtin:n=>lib[n]};
+// shared with the plaque maker
+return {build,parseSvg:parse,builtin:n=>lib[n],h:{outline,textCS,pattern,builtin,free}};
 };
