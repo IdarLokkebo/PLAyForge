@@ -216,7 +216,7 @@ function presetIcons(){const keys=Object.keys(PRE);let i=0;
 
 /* ---------- files ---------- */
 const say=t=>$('c-msg').textContent=t;
-async function save(name,data){try{if(dl)await dl.save({filename:name,data});else if(inClaude)return say('Saving is not available in this view. Open Maker tools in claude.ai.');else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}say(`Saved ${name}`)}catch(e){say(e&&e.code==='declined'?'Not saved.':e&&e.code==='rate_limited'?'One moment, then try again.':'The file could not be saved here.')}}
+async function save(name,data){try{if(dl)await dl.save({filename:name,data});else if(inClaude)return say('Saving is not available in this view. Open PLAyForge in claude.ai.');else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}say(`Saved ${name}`)}catch(e){say(e&&e.code==='declined'?'Not saved.':e&&e.code==='rate_limited'?'One moment, then try again.':'The file could not be saved here.')}}
 const ascii=s=>s.replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[åÅ]/g,'a').replace(/[^\w -]/g,'').trim()||'colour',base=()=>`coin-${+P.w.toFixed(1)}mm`.replace('.','_');
 function onPlate(i){const m=new Map();for(const q of X.place){if(q.plate!==i)continue;for(const b of X.units[q.u].bodies){const t=new Float32Array(b.tris.length);for(let j=0;j<t.length;j+=3){t[j]=b.tris[j]+q.x;t[j+1]=b.tris[j+1]+q.y;t[j+2]=b.tris[j+2]}m.has(b.slot)?m.get(b.slot).push(t):m.set(b.slot,[t])}}
   return [...m].map( // body colour first, shapes after it: where parts overlap, slicers let the later one win

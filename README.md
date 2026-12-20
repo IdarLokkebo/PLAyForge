@@ -2,8 +2,6 @@
 
 A small toolbox of 3D-print generators that runs in the browser. Choose a shape, adjust it with sliders, and save files for your slicer. Nothing is uploaded, and it works offline.
 
-In the app itself the toolbox is called **Maker tools**.
-
 ![The star maker](docs/img/stars.png)
 
 ## The tools
