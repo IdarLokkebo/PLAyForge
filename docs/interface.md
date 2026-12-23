@@ -6,13 +6,13 @@ Code: `css/app.css` (look), `js/shell.js` (icons, settings, designs, shortcuts),
 
 ## Why it looks like this
 - Greys around the preview and white-grey lights in it, so filament colours are not tinted. The old blue background and lights did that.
-- One accent colour per tool, the same families as before: stars orange, coins teal, plaques red, frames gold, filaments pink. Only the main export button is filled with it.
+- One accent colour per tool, the same families as before: stars orange, coins teal, plaques red, frames gold, art blue, filaments pink. Only the main export button is filled with it.
 - The model gets the most room (Onshape, Shapr3D). Fixed places for navigation, file actions and view actions.
 
 ## Layout
 | Place | Holds |
 |---|---|
-| Rail on the left (along the bottom in small windows) | The five tools, Hints, Dark/Light, Settings |
+| Rail on the left (along the bottom in small windows) | The six tools, Hints, Dark/Light, Settings |
 | Panel | Undo, redo, File menu; **Design** and **Print** sections; export |
 | Preview | View names, weight and cost, reset view, save a picture, small views, hide panel |
 
@@ -22,7 +22,7 @@ Code: `css/app.css` (look), `js/shell.js` (icons, settings, designs, shortcuts),
 ## Settings
 - **Appearance:** dark (default), light or same as computer; accent colour; text size; panel columns; explanations.
 - **Preview:** background, small views, shine.
-- **Printer and cost:** a change updates the bed in all four tools and is used for new designs. Price per kg shows a cost beside the weight, at 1.24 g/cm3 and without purge or supports.
+- **Printer and cost:** a change updates the bed in all the tools and is used for new designs. Price per kg shows a cost beside the weight, at 1.24 g/cm3 and without purge or supports.
 - **Files and backup:** main export button (3MF by default), one backup file for everything, restore, delete everything.
 - **Shortcuts:** the list is in Settings, or press `?`.
 
