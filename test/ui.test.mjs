@@ -14,9 +14,18 @@ const ok = (name, v) => { if (!v) bad.push(name); console.log(v ? 'ok  ' : 'FAIL
 await page.addInitScript(() => { if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem('coin-maker-mine', JSON.stringify([{id: 'a', name: 'Old preset', json: JSON.stringify({w: 25, h: 25, top: {items: []}, bot: {items: []}})}])) } });
 await page.goto(url + '#coins', {timeout: 60000}); await ready();
 
-ok('dark is the default, also on a light computer', await ev(() => { const c = getComputedStyle(document.querySelector('aside')).backgroundColor.match(/\d+/g); return document.documentElement.dataset.theme === 'dark' && c[0] < 60 }));
+ok('dark is the default, also on a light computer', await ev(() => { const c = getComputedStyle(document.querySelector('aside')).backgroundColor.match(/\d+/g); return document.documentElement.dataset.look === 'dark' && c[0] < 60 }));
 await page.click('#theme'); ok('light mode', await ev(() => +getComputedStyle(document.querySelector('#tool-coins aside')).backgroundColor.match(/\d+/)[0] > 220));
-await page.reload({timeout: 60000}); await ready(); ok('the theme is remembered', await ev(() => document.documentElement.dataset.theme === 'light')); await page.click('#theme');
+await page.reload({timeout: 60000}); await ready(); ok('the theme is remembered', await ev(() => document.documentElement.dataset.look === 'light')); await page.click('#theme');
+// Claude's viewer puts its own data-theme and color-scheme on the page; the app's choice has to win, and every accent must be readable
+for (const look of ['dark', 'light']) {
+  const r = await ev(look => {
+    const root = document.documentElement, host = look === 'dark' ? 'light' : 'dark', low = []; Prefs.set({theme: look}); root.dataset.theme = host; root.style.colorScheme = host;
+    const probe = document.body.appendChild(document.createElement('i')), lum = v => { probe.style.color = `var(${v})`; const [r, g, b] = getComputedStyle(probe).color.match(/[\d.]+/g).map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b };
+    const ratio = (a, b) => { a = lum(a); b = lum(b); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) }, was = document.body.dataset.tool, right = (lum('--bg') < .1) === (look === 'dark');
+    for (const t of ['stars', 'coins', 'plaques', 'frames', 'art', 'filaments']) { document.body.dataset.tool = t; if (Math.min(ratio('--acc', '--bg'), ratio('--on', '--acc')) < 4.5) low.push(t) }
+    document.body.dataset.tool = was; probe.remove(); delete root.dataset.theme; root.style.colorScheme = ''; Prefs.set({theme: 'dark'}); return {right, low} }, look);
+  ok(`${look} wins over the viewer's own theme`, r.right); ok(`accents are readable in ${look}${r.low.length ? ': not ' + r.low : ''}`, !r.low.length) }
 ok('every header has an icon', await ev(() => [...document.querySelectorAll('summary,.top,.fh h1,.tools a')].every(s => s.querySelector('svg.ic'))));
 
 for (const [t, get, set] of [['coins', '__coin.P.w', '__coin.set({w:44,h:44})'], ['plaques', '__plaque.P.t', '__plaque.set({t:6})'], ['frames', '__frame.P.w', '__frame.set({w:100})']]) {

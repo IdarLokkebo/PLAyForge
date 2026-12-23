@@ -1,17 +1,18 @@
 /* PLAyForge look. Neutral greys, so filament colours are judged correctly; each tool has one accent colour.
-   Dark is the default. data-theme and data-backdrop on <html> are set from Settings (js/shell.js). */
-:root{color-scheme:dark;
+   Dark is the default. data-look and data-backdrop on <html> are set from Settings (js/shell.js).
+   Not data-theme: Claude sets that one on pages it shows, and would override the choice made here. */
+:root{color-scheme:dark!important;
  --app:light-dark(#dfe2e5,#121315);--bg:light-dark(#fbfcfc,#1b1d20);--raise:light-dark(#f0f2f4,#23262a);--field:light-dark(#e6e9ec,#2b2f34);--hover:light-dark(#dadee2,#363b41);
  --line:light-dark(#d3d7dc,#31353b);--ink:light-dark(#1a1d21,#eceef0);--mut:light-dark(#555d66,#a3aab3);--on:light-dark(#fff,#141517);--shadow:light-dark(#1a1d2126,#0008);
- --stars:light-dark(#c2410c,#ff8f61);--coins:light-dark(#0b6e69,#52cfc0);--plaques:light-dark(#a3213a,#ff8599);--frames:light-dark(#80510f,#e6b45c);--filaments:light-dark(#8a2a6b,#ef93cf);--art:light-dark(#1d5fae,#7db8f5);
+ --stars:light-dark(#c2410c,#ff8f61);--coins:light-dark(#0b6e69,#52cfc0);--plaques:light-dark(#a3213a,#ff8599);--frames:light-dark(#80510f,#e6b45c);--filaments:light-dark(#8a2a6b,#ef93cf);--arts:light-dark(#1d5fae,#7db8f5);
  --acc:var(--coins);--edge:#15171a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=auto]{color-scheme:light dark}
+:root[data-look=light]{color-scheme:light!important}:root[data-look=auto]{color-scheme:light dark!important}
 /* the preview area: follows the theme, or stays as chosen in Settings */
 :root{--v0:light-dark(#f3f4f5,#43474d);--v1:light-dark(#cfd3d7,#26292d);--vt:light-dark(#2b3036,#e4e7ea);--dim:light-dark(#6b737c,#a9b0b8);--grid:light-dark(#c3c8cd,#494e55);--plate:light-dark(#b9bfc5,#565c64);--art:light-dark(#fff,#c9ced4);--sel:light-dark(#1a1d21,#fff)}
 :root[data-backdrop=light] .views{color-scheme:light}:root[data-backdrop=dark] .views{color-scheme:dark}
 :root[data-backdrop=grey] .views{--v0:#a4a9ae;--v1:#7f858b;--vt:#15171a;--dim:#2f343a;--grid:#8f959b;--plate:#686e75;--art:#e4e7ea;--sel:#fff}
-body[data-tool=stars]{--acc:var(--stars)}body[data-tool=coins]{--acc:var(--coins)}body[data-tool=plaques]{--acc:var(--plaques)}body[data-tool=frames]{--acc:var(--frames)}body[data-tool=art]{--acc:var(--art)}body[data-tool=filaments]{--acc:var(--filaments)}
-:root[data-accent=orange] body{--acc:var(--stars)}:root[data-accent=teal] body{--acc:var(--coins)}:root[data-accent=red] body{--acc:var(--plaques)}:root[data-accent=gold] body{--acc:var(--frames)}:root[data-accent=pink] body{--acc:var(--filaments)}:root[data-accent=blue] body{--acc:light-dark(#1d5fae,#7db8f5)}
+body[data-tool=stars]{--acc:var(--stars)}body[data-tool=coins]{--acc:var(--coins)}body[data-tool=plaques]{--acc:var(--plaques)}body[data-tool=frames]{--acc:var(--frames)}body[data-tool=art]{--acc:var(--arts)}body[data-tool=filaments]{--acc:var(--filaments)}
+:root[data-accent=orange] body{--acc:var(--stars)}:root[data-accent=teal] body{--acc:var(--coins)}:root[data-accent=red] body{--acc:var(--plaques)}:root[data-accent=gold] body{--acc:var(--frames)}:root[data-accent=pink] body{--acc:var(--filaments)}:root[data-accent=blue] body{--acc:var(--arts)}
 
 *{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
 body{margin:0;display:flex;background:var(--app);color:var(--ink);font:15px/1.45 "Familjen Grotesk",system-ui,sans-serif}

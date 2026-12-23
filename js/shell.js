@@ -47,7 +47,7 @@ globalThis.Prefs = (() => {
   const clean = o => { const p = {...DEF}; for (const k in DEF) if (o && typeof o[k] === typeof DEF[k] && (!OK[k] || OK[k].includes(o[k])) && (typeof o[k] !== 'number' || Number.isFinite(o[k]))) p[k] = o[k]; for (const [k, a, b] of [['bedX', 100, 500], ['bedY', 100, 500], ['bedZ', 100, 500], ['price', 0, 1e5]]) p[k] = Math.min(b, Math.max(a, p[k])); p.currency = p.currency.slice(0, 6); return p };
   let v = clean(); try { v = clean(JSON.parse(localStorage.getItem(K))) } catch (e) {}
   const dark = () => v.theme === 'dark' || v.theme === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches;
-  const apply = () => { root.dataset.theme = v.theme; root.dataset.accent = v.accent; root.dataset.backdrop = v.backdrop; document.body.style.setProperty('--ui', v.size); document.body.classList.toggle('nostrip', !v.strip); subs.forEach(f => f()) };
+  const apply = () => { root.dataset.look = v.theme; root.dataset.accent = v.accent; root.dataset.backdrop = v.backdrop; document.body.style.setProperty('--ui', v.size); document.body.classList.toggle('nostrip', !v.strip); subs.forEach(f => f()) };
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { if (v.theme === 'auto') apply() });
   return {get v() { return v }, get bed() { return {bedX: v.bedX, bedY: v.bedY, bedZ: v.bedZ} }, dark, apply, onChange: f => subs.add(f), set(o) { v = clean({...v, ...o}); try { localStorage.setItem(K, JSON.stringify(v)) } catch (e) {} apply() }} })();
 
