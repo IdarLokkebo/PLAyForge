@@ -1,5 +1,14 @@
 node_modules/
 test/out/
+__pycache__/
+*.pyc
 .DS_Store
 Thumbs.db
 *.log
+exports/
+*.stl
+*.step
+*.3mf
+# private: both hold body measurements, and the repo is public
+docs/mannequin.md
+scripts/mannequin/

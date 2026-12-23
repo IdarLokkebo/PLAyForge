@@ -13,7 +13,7 @@ const DEF = () => ({
   chan: 'none', chanN: 4, chanW: 4, chanD: .6, chanIn: 25,
   frame: 'ring', fShape: 'round', fw: 150, fh: 150, fLock: true, fSoft: 6, fOwn: null, fSlot: 0, lipW: 2.5, lipT: 1.2, plateT: 1.2, behind: 0, rec: 0,
   win: 'logo', winM: 4, halo: 0, haloN: 6, haloB: 6, fChan: false, ballR: 0,
-  clr: .15, sk: 'line', skP: .3, skH: .6, skN: 8, skW: 6, layer: .2, insDown: 'front', bedX: 256, bedY: 256, cutY: 0,
+  clr: .15, sk: 'line', skP: .3, skH: .6, skN: 8, skW: 6, layer: .2, insDown: 'front', bedX: Prefs.v.bedX, bedY: Prefs.v.bedY, cutY: 0,
   colors: [{name: 'White', hex: '#f1f0ea', finish: 'basic'}, {name: 'Black', hex: '#24262e', finish: 'matte'}, {name: 'Clear', hex: '#f4e3a6', finish: 'basic'}, {name: 'Red', hex: '#b5282f', finish: 'basic'}],
   ins: [it({name: 'Shield', shape: 'Shield', size: 78, mode: 'light', slot: 2}), it({name: 'Star', shape: 'Star', size: 30, y: 6, slot: 3}),
     it({name: 'Year', kind: 'text', text: 'EST. 2026', size: 6, arc: 'bottom', arcR: 50, slot: 1})],
@@ -73,7 +73,7 @@ function clean(o) {
   return p }
 const strip = p => JSON.stringify(p, (k, v) => k === 'id' ? undefined : v);
 let P = clean(); try { const s = localStorage.getItem(LS); if (s) P = clean(JSON.parse(s)) } catch (e) {}
-let hist = [], last = strip(P), which = 'ins', sel = P.ins[0]?.id || null, G = null, SG = null, X = null, tm = 0, ht = 0, edTab = 'design', colSel = -1, lit = false, apart = false;
+let hist = [], fut = [], last = strip(P), which = 'ins', sel = P.ins[0]?.id || null, G = null, SG = null, X = null, tm = 0, ht = 0, edTab = 'design', colSel = -1, lit = false, apart = false;
 const cur = () => P[which].find(q => q.id === sel) || null;
 const tgt = k => k[0] === '#' ? [cur(), k.slice(1)] : [P, k];
 const get = k => { const [o, n] = tgt(k); return o ? o[n] : 0 }, set = (k, v) => { const [o, n] = tgt(k); if (o) o[n] = v };
@@ -127,7 +127,7 @@ const FRAME_HELP = {ring: 'The insert goes in from the back and rests against a 
   open: 'A ring the insert snaps into from either side. Its front can sit flush with the frame.', tray: 'A back plate with windows behind the light layers. The insert snaps in from the front. Prints back down.',
   none: 'Only the insert, for example to stick on a window.'};
 const secs = [
-  ['start', 'Start', () => `<div class="pre">${Object.keys(PRE).map((k, i) => `<button data-pre="${k}"><span id="p-ic${i}">${ICON[k] || ''}</span>${k}</button>`).join('')}</div><div class="two eq"><button class="wide" data-act="file-save">Save to a file</button><button class="wide" data-act="file-open">Open a file</button></div>`, () => ''],
+  ['start', 'Start', () => `<div class="pre">${Object.keys(PRE).map((k, i) => `<button data-pre="${k}"><span id="p-ic${i}">${ICON[k] || ''}</span>${k}</button>`).join('')}</div>`, () => ''],
   ['insert', 'Insert', () => outlineCtl(false) + sl('t') + help('The insert carries the main motif. Print as many as you like and swap them in the same frame.'), () => `${P.w}${P.shape === 'round' ? '' : ' × ' + P.h} mm, ${P.t} thick`],
   ['ins', 'Insert layers', () => layers('ins'), () => `${P.ins.length} layer${P.ins.length === 1 ? '' : 's'}`],
   ['light', 'Light', () => sw('slotB', 'Blocking colour') + sl('backT') + help('A dark layer over the whole back, so light only comes through the light layers. 0.6 mm (3 layers) is usually enough.')
@@ -157,10 +157,11 @@ const ICON = {};
 const sums = () => secs.forEach(s => { const e = root.querySelector(`[data-sum="${s[0]}"]`); if (e) { const t = s[3](); if (e._t !== t) { e._t = t; e.innerHTML = t } } });
 function panel() {
   const c = $('p-ctl'), ys = [...c.children].map(x => x.scrollTop), a = document.activeElement, f = a && root.contains(a) ? a.id : null;
-  c.innerHTML = COLS[Panels.n].map(col => `<div class="colm">${col.map(id => secs.find(s => s[0] === id)).filter(s => !s[4] || s[4]()).map(([id, t, b]) => `<details data-t="${id}" ${opens.is(id) ? 'open' : ''}><summary><span>${t}</span><small data-sum="${id}"></small></summary><div>${b()}</div></details>`).join('')}</div>`).join('');
-  sums(); [...c.children].forEach((x, i) => x.scrollTop = ys[i] || 0); if (f && $(f)) $(f).focus({preventScroll: true}); $('p-undo').disabled = !hist.length }
+  c.innerHTML = COLS[Panels.n].map(col => `<div class="colm">${col.map(id => secs.find(s => s[0] === id)).filter(s => !s[4] || s[4]()).map(([id, t, b]) => `<details ${Panels.attr(id)} ${opens.is(id) ? 'open' : ''}>${Panels.head(id, t)}<small data-sum="${id}"></small></summary><div>${b()}</div></details>`).join('')}</div>`).join('');
+  sums(); [...c.children].forEach((x, i) => x.scrollTop = ys[i] || 0); if (f && $(f)) $(f).focus({preventScroll: true}); steps() }
+const steps = () => { $('p-undo').disabled = !hist.length; $('p-redo').disabled = !fut.length };
 Panels.onChange(() => panel());
-function commit() { const s = strip(P); if (s === last) return; hist.push(last); if (hist.length > 60) hist.shift(); last = s; try { localStorage.setItem(LS, s) } catch (e) {} $('p-undo').disabled = false }
+function commit() { const s = strip(P); if (s === last) return; fut = []; hist.push(last); if (hist.length > 60) hist.shift(); last = s; try { localStorage.setItem(LS, s) } catch (e) {} steps() }
 const later = () => { clearTimeout(ht); ht = setTimeout(commit, 500) }, kick = now => { clearTimeout(tm); tm = setTimeout(rebuild, now ? 0 : Math.max(120, X && X.ms > 300 ? X.ms * .5 : 0)) }, hard = () => { panel(); kick(1); commit() };
 const load = o => { P = clean(o); which = 'ins'; sel = P.ins[0]?.id || null; hard() };
 
@@ -225,8 +226,8 @@ $('p-svg').onchange = async e => { const f = e.target.files[0]; e.target.value =
   else { which = svgW; const m = which === 'ins' ? Math.min(P.w, P.h) * .6 : (Math.min(P.fw, P.fh) - Math.min(P.w, P.h)) / 2 * .7;
     const n = it({kind: 'svg', svg: s, name: nm, size: +m.toFixed(1), mode: which === 'ins' ? 'light' : 'flush', slot: which === 'ins' ? P.glow : 3 % P.colors.length}); P[which].push(n); sel = n.id }
   say(`Added ${nm}${s.layers.length > 1 ? `, with ${s.layers.length} colours` : ''}`); hard() };
-$('p-undo').onclick = () => { clearTimeout(ht); commit(); if (!hist.length) return; last = hist.pop(); P = clean(JSON.parse(last)); if (!cur()) { which = 'ins'; sel = P.ins[0]?.id || null } try { localStorage.setItem(LS, last) } catch (e) {} panel(); kick(1) };
-$('p-reset').onclick = () => load(DEF());
+const goto = s => { last = s; P = clean(JSON.parse(s)); if (!cur()) { which = 'ins'; sel = P.ins[0]?.id || null } try { localStorage.setItem(LS, last) } catch (e) {} panel(); kick(1) },
+  undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
 function focusView(id) { root.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); root.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id)); draw2d(); ask() }
 root.querySelectorAll('.v').forEach(v => v.addEventListener('click', () => { if (!v.classList.contains('on')) focusView(v.id) }));
 
@@ -234,7 +235,7 @@ root.querySelectorAll('.v').forEach(v => v.addEventListener('click', () => { if 
 const host = $('p-v3d'); let ren = null;
 try { ren = new THREE.WebGLRenderer({antialias: true, alpha: true}); ren.setPixelRatio(Math.min(2, devicePixelRatio)); host.prepend(ren.domElement) } catch (e) {}
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 1, 6000); cam.up.set(0, 0, 1);
-const hemi = new THREE.HemisphereLight(0xffffff, 0x8088d0, 1.3); scene.add(cam, hemi);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8d92, 1.3); scene.add(cam, hemi);
 const key1 = new THREE.DirectionalLight(0xffffff, 2.5); key1.position.set(-1, 1.1, .5); cam.add(key1); const key2 = new THREE.DirectionalLight(0xffe2c8, .9); key2.position.set(1, -.3, .6); cam.add(key2);
 if (ren) scene.environment = Finish.light(ren, 'z'); Finish.onChange(() => { tint(); ask() });
 const all = new THREE.Group(), gI = new THREE.Group(), gF = new THREE.Group(); all.add(gI, gF); scene.add(all);
@@ -244,7 +245,7 @@ function scene3() {
   gI.clear(); gF.clear(); junk.forEach(j => j.dispose()); junk = []; mats = [];
   for (const p of X.parts) for (const b of p.bodies) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.tris, 3)); g.computeVertexNormals(); const l = new THREE.EdgesGeometry(g, 28);
-    const m = new THREE.MeshStandardMaterial({roughness: .45, metalness: .1, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1}), k = new THREE.LineBasicMaterial({color: 0x10143a, transparent: true, opacity: .25});
+    const m = new THREE.MeshStandardMaterial({roughness: .45, metalness: .1, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1}), k = new THREE.LineBasicMaterial({color: 0x15171a, transparent: true, opacity: .25});
     mats.push([b.slot, m, k]); junk.push(g, l, m, k); (p.key === 'ins' ? gI : gF).add(new THREE.Mesh(g, m), new THREE.LineSegments(l, k)) }
   place3(); tint() }
 function place3() { const ip = X.parts.find(p => p.key === 'ins'); gI.position.z = !apart ? X.zI0 : P.frame === 'ring' ? -X.T - 30 : X.ft + 30;
@@ -276,17 +277,17 @@ $('p-lit').onchange = e => { lit = e.target.checked; tint(); draw2d(); ask() };
 /* ---------- 2D ---------- */
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), col = i => (P.colors[i] || P.colors[0]).hex, shade = (h, k) => `rgb(${rgb(h).map(v => Math.round(Math.min(255, v * k)))})`;
 function faceSvg(D, w, h, mini, big) {
-  if (!D) return ''; const pad = mini ? 3 : big ? 46 : 22, s = Math.min((w - 2 * pad) / D.W, (h - 2 * pad) / D.H), glow = new Set(D.glow); let o = '';
+  if (!D) return ''; const pad = mini ? 3 : big ? 46 : 28, s = Math.min((w - 2 * pad) / D.W, (h - 2 * pad) / D.H), glow = new Set(D.glow); let o = '';
   for (const p of [...D.parts].sort((a, b) => a.key === 'ins' ? -1 : 1)) {
     const baseSlot = p.key === 'ins' ? P.slot : P.fSlot;
     for (const v of p.vis) {
-      let c = v.mode === 'halo' ? (lit ? '#fff1c4' : '#0c1035') : v.mode === 'hole' ? (lit ? '#fff1c4' : '#182268') : v.mode === 'engrave' ? shade(col(baseSlot), .66) : col(v.slot);
+      let c = v.mode === 'halo' ? (lit ? '#fff1c4' : '#101113') : v.mode === 'hole' ? (lit ? '#fff1c4' : 'var(--v1)') : v.mode === 'engrave' ? shade(col(baseSlot), .66) : col(v.slot);
       if (lit && !['halo', 'hole'].includes(v.mode)) c = glow.has(v.slot) && v.mode === 'light' ? col(v.slot) : shade(col(v.mode === 'engrave' ? baseSlot : v.slot), v.mode === 'engrave' ? .2 : .3);
       const on = v.id && v.id === sel && big;
-      o += `<path ${v.id && !mini ? `data-id="${v.id}" class="${['pattern', 'football'].includes(v.kind) ? '' : 'drag'}"` : ''} fill="${c}" fill-rule="evenodd" stroke="${on ? '#fff' : '#10143a'}" stroke-width="${mini ? 0 : on ? 2 : v.mode === 'raise' ? 1.1 : .5}" d="${pathOf(v.polys, s)}"${lit && v.mode === 'light' ? ' style="filter:drop-shadow(0 0 4px ' + col(v.slot) + ')"' : ''}/>` } }
-  if (!mini) { const y = D.H / 2 * s + (big ? 18 : 9), x = D.W / 2 * s; o += `<path stroke="#aab4ff" d="M${-x} ${y}H${x}M${-x} ${y - 4}v8M${x} ${y - 4}v8"/><text y="${y + 14}" text-anchor="middle">${+D.W.toFixed(1)} mm</text>` }
+      o += `<path ${v.id && !mini ? `data-id="${v.id}" class="${['pattern', 'football'].includes(v.kind) ? '' : 'drag'}"` : ''} fill="${c}" fill-rule="evenodd" stroke="${on ? 'var(--sel)' : 'var(--edge)'}" stroke-width="${mini ? 0 : on ? 2 : v.mode === 'raise' ? 1.1 : .5}" d="${pathOf(v.polys, s)}"${lit && v.mode === 'light' ? ' style="filter:drop-shadow(0 0 4px ' + col(v.slot) + ')"' : ''}/>` } }
+  if (!mini) { const y = D.H / 2 * s + (big ? 18 : 9), x = D.W / 2 * s; o += `<path stroke="var(--dim)" d="M${-x} ${y}H${x}M${-x} ${y - 4}v8M${x} ${y - 4}v8"/><text y="${y + 14}" text-anchor="middle">${+D.W.toFixed(1)} mm</text>` }
   return o }
-function face(el) { const w = el.clientWidth, h = el.clientHeight; if (!w || !h || !X) return; const big = el.parentNode.classList.contains('on'), pad = big ? 46 : 22;
+function face(el) { const w = el.clientWidth, h = el.clientHeight; if (!w || !h || !X) return; const big = el.parentNode.classList.contains('on'), pad = big ? 46 : 28;
   el._s = Math.min((w - 2 * pad) / X.W, (h - 2 * pad) / X.H); el.setAttribute('viewBox', `${-w / 2} ${-h / 2} ${w} ${h}`); el.innerHTML = faceSvg(X, w, h, false, big) }
 { const el = $('p-gface'); let g = null;
   el.addEventListener('pointerdown', e => { if (!el.parentNode.classList.contains('on')) return; const t = e.target.dataset.id; if (!t) return;
@@ -297,25 +298,25 @@ function face(el) { const w = el.clientWidth, h = el.clientHeight; if (!w || !h 
 function section(el) { const w = el.clientWidth, h = el.clientHeight; if (!w || !h || !X) return; const big = el.parentNode.classList.contains('on');
   let z0 = 1e9, z1 = -1e9; X.sec.forEach(b => b.polys.forEach(p => p.forEach(q => { z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]) }))); if (z0 > z1) { z0 = 0; z1 = X.ft }
   const pad = big ? 30 : 10, top = big ? 46 : 26, low = big ? 60 : 24, sx = (w - 2 * pad) / X.W, sy = Math.min(sx * (big ? 6 : 4), (h - top - low) / (z1 - z0)), cx = w / 2, yb = top + (h - top - low + (z1 - z0) * sy) / 2; let o = '';
-  for (const b of X.sec) o += `<path fill="${col(b.slot)}" stroke="#10143a" stroke-width=".6" fill-rule="evenodd" d="${b.polys.map(p => 'M' + p.map(q => (cx + q[0] * sx).toFixed(1) + ' ' + (yb - (q[1] - z0) * sy).toFixed(1)).join('L') + 'z').join('')}"/>`;
+  for (const b of X.sec) o += `<path fill="${col(b.slot)}" stroke="var(--edge)" stroke-width=".6" fill-rule="evenodd" d="${b.polys.map(p => 'M' + p.map(q => (cx + q[0] * sx).toFixed(1) + ' ' + (yb - (q[1] - z0) * sy).toFixed(1)).join('L') + 'z').join('')}"/>`;
   if (big) o += `<text x="${cx}" y="24" text-anchor="middle">${P.cutY ? `Cut ${Math.abs(P.cutY)} mm ${P.cutY > 0 ? 'above' : 'below'} the middle` : 'Cut through the middle'}, height stretched ${(sy / sx).toFixed(1)} times. Front at the top.</text>`;
   el.setAttribute('viewBox', `0 0 ${w} ${h}`); el.innerHTML = o }
 function plates(el) { const w = el.clientWidth, h = el.clientHeight; if (!w || !h || !X) return; const n = X.plates, g = 14; let best = [0, 1];
   for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), s = Math.min((w - g * (c + 1)) / (c * P.bedX), (h - 30 - (g + 16) * r) / (r * P.bedY)); if (s > best[0]) best = [s, c] }
   const [s, c] = best, ox = (w - c * P.bedX * s - (c - 1) * g) / 2; let o = '';
   X.parts.forEach((p, i) => { const bx = ox + (i % c) * (P.bedX * s + g) + P.bedX * s / 2, by = 30 + Math.floor(i / c) * (P.bedY * s + g + 16) + P.bedY * s / 2;
-    o += `<rect x="${bx - P.bedX * s / 2}" y="${by - P.bedY * s / 2}" width="${P.bedX * s}" height="${P.bedY * s}" rx="4" fill="#2d3a9e"/><text x="${bx - P.bedX * s / 2}" y="${by + P.bedY * s / 2 + 14}">${p.name}, ${p.down} down</text>`;
-    o += `<g transform="translate(${bx} ${by})${p.down === 'front' ? ' scale(1 -1)' : ''}">${p.vis.filter(v => !['engrave', 'halo'].includes(v.mode)).map(v => `<path fill="${v.mode === 'hole' ? '#2d3a9e' : col(v.slot)}" fill-rule="evenodd" d="${pathOf(v.polys, s)}"/>`).join('')}</g>` });
+    o += `<rect x="${bx - P.bedX * s / 2}" y="${by - P.bedY * s / 2}" width="${P.bedX * s}" height="${P.bedY * s}" rx="4" fill="var(--plate)"/><text x="${bx - P.bedX * s / 2}" y="${by + P.bedY * s / 2 + 14}">${p.name}${el.parentNode.classList.contains('on') ? `, ${p.down} down` : ''}</text>`;
+    o += `<g transform="translate(${bx} ${by})${p.down === 'front' ? ' scale(1 -1)' : ''}">${p.vis.filter(v => !['engrave', 'halo'].includes(v.mode)).map(v => `<path fill="${v.mode === 'hole' ? 'var(--plate)' : col(v.slot)}" fill-rule="evenodd" d="${pathOf(v.polys, s)}"/>`).join('')}</g>` });
   el.setAttribute('viewBox', `0 0 ${w} ${h}`); el.innerHTML = o }
 function draw2d() { if (!X || root.hidden) return; face($('p-gface')); section($('p-gsec')); plates($('p-gplate')) }
-const paint = () => { tint(); draw2d(); ask() }; new ResizeObserver(() => { draw2d(); render() }).observe($('p-v3d').parentNode);
+const paint = () => { tint(); draw2d(); ask() }; new ResizeObserver(() => { draw2d(); render() }).observe($('p-v3d').parentNode); new ResizeObserver(() => render()).observe(host);
 addEventListener('hashchange', () => { if (!root.hidden) { draw2d(); ask() } });
 
 /* ---------- build ---------- */
 function rebuild() { if (!G) return; const t0 = performance.now();
   try { X = G.build(P) } catch (e) { console.error(e); $('p-st').textContent = 'This combination could not be built. Try Undo.'; return }
   X.ms = performance.now() - t0; scene3(); draw2d(); render();
-  $('p-st').textContent = `${X.parts.map(p => p.name.toLowerCase()).join(' and ').replace(/^./, c => c.toUpperCase())}, about ${(X.vol * .00124).toFixed(0)} g`;
+  $('p-st').textContent = `${X.parts.map(p => p.name.toLowerCase()).join(' and ').replace(/^./, c => c.toUpperCase())}, about ${(X.vol * .00124).toFixed(0)} g`; Shell.tell('plaques');
   sums(); const n = $('p-notes'); n.textContent = ''; X.notes.forEach(t => { const l = document.createElement('li'); l.textContent = t; n.append(l) });
   const cy = $('p-cuty'); cy.min = -Math.floor(X.H / 2); cy.max = Math.floor(X.H / 2); cy.value = P.cutY;
   const w = $('p-which'), o = w.value; w.innerHTML = (X.plates > 1 ? '<option value="-1">Both parts</option>' : '') + X.parts.map((p, i) => `<option value="${i}">${p.name}</option>`).join(''); if ([...w.options].some(q => q.value === o)) w.value = o }
@@ -347,6 +348,7 @@ $('p-file').onchange = async e => { const f = e.target.files[0]; e.target.value 
   try { const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.ins)) throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a plaque design.') } };
 
 panel();
+Shell.add('plaques', {base, json: () => strip(P), load, undo, redo, reset: () => load(DEF()), openFile: () => $('p-file').click(), say, save, vol: () => X ? X.vol : 0, bed: o => { P.bedX = o.bedX; P.bedY = o.bedY; hard() }, home() { cancelAnimationFrame(an); yaw = .25; pit = 1.05; zoom = 1; ask() }, canvas() { render(); return ren && ren.domElement }, draw() { draw2d(); render() }});
 sharedManifold().then(w => { SG = StarGeom(THREE, w); const CG = CoinGeom(THREE, w, SG.getTris); G = PlaqueGeom(THREE, w, CG, SG.getTris); panel(); rebuild(); presetIcons() })
   .catch(e => { console.error(e); $('p-st').textContent = 'The modeller could not start in this browser.' });
 globalThis.__plaque = {rebuild: () => { clearTimeout(tm); rebuild() }, set: o => { P = clean({...P, ...o}); hard() }, pre: k => load({...DEF(), ...PRE[k]()}), PRE: Object.keys(PRE),

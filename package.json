@@ -7,7 +7,9 @@
     "start": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
     "test": "node test/star.test.cjs",
-    "test:browser": "node test/browser.test.mjs"
+    "test:browser": "node test/browser.test.mjs",
+    "test:frames": "node test/frames.test.mjs",
+    "test:ui": "node test/ui.test.mjs"
   },
   "engines": { "node": ">=18" },
   "devDependencies": {

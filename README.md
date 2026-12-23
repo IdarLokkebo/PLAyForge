@@ -11,6 +11,7 @@ A small toolbox of 3D-print generators that runs in the browser. Choose a shape,
 | **Stars** | Christmas tree stars, either full 3D or printed flat and folded like plastic origami, with bevels that match when folded |
 | **Coins** | Coins, tokens and medals with rims, text, shapes or your own SVG files on each side, in several filament colours. Also two-part coins with keys, and spinning rims |
 | **Plaques** | Wall plaques in two parts: a swappable insert and a frame it snaps into. Backlit logos with see-through filament, a black backing, light channels and a halo of light round the insert |
+| **Frames** | Picture frames for photographs and canvases, with side profiles you draw and save, leaf ornaments, turn-clips to hold the picture, and joints for frames larger than the print bed |
 | **Filaments** | Your own filament colours and finishes, shared by the other tools |
 
 ![The coin maker](docs/img/coins.png)
@@ -36,13 +37,13 @@ Then open <http://localhost:8080>.
 - **3MF** with parts and colours in one file.
 - **Design files** (`.json`), to open again later.
 
-Presets and filaments are kept in the browser you use. Clearing its site data removes them, so save designs you want to keep.
+Presets and filaments are kept in the browser you use. Clearing its site data removes them, so save a backup now and then under Settings, Files and backup.
 
 ## Good to know before printing
 
 - All sizes are in millimetres.
 - Star folds have been printed with the default 0.4 mm hinge and 0.15 mm clearance.
-- The snap keys, registration keys, spinning rims, shaped joining strips and plaques are checked in software only. Print a small test first.
+- The snap keys, registration keys, spinning rims, shaped joining strips, plaques and frames are checked in software only. Print a small test first.
 
 ## For developers
 
@@ -50,10 +51,13 @@ The page is plain HTML and JavaScript without a build step. Edit a file in `js/`
 
 | Path | Contents |
 |---|---|
-| `index.html` | Layout and styles of all the tools |
+| `index.html` | Layout of all the tools |
+| `css/app.css` | Colours, themes and styles |
+| `js/shell.js` | Icons, settings, saved designs, file menu, shortcuts and backup |
 | `js/geom.js`, `js/app.js` | Star maker: geometry and export, then controls and views |
 | `js/coin-geom.js`, `js/coin-app.js` | Coin maker: geometry, then controls and views |
 | `js/plaque-geom.js`, `js/plaque-app.js` | Plaque maker: geometry, then controls and views |
+| `js/frame-geom.js`, `js/frame-app.js` | Frame maker: geometry, then controls and views |
 | `js/filaments.js` | Filament library and the preview finishes |
 | `js/panels.js` | Panel columns, hints and open sections |
 | `vendor/` | Libraries and fonts, built by `npm run build` |
@@ -63,6 +67,8 @@ The page is plain HTML and JavaScript without a build step. Edit a file in `js/`
 npm install
 npm test               # star geometry, without a browser
 npm run test:browser   # coins, plaques and the page, in the Chrome on this computer
+npm run test:frames    # picture frames, in the Chrome on this computer
+npm run test:ui        # themes, settings, saved designs and window sizes, in Chrome
 npm run build          # only after changing a library version
 ```
 

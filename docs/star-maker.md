@@ -1,21 +1,23 @@
-# Star maker
+# Star maker (app, version 1, 16 Dec 2026)
 
-Design notes for the Stars tab. Code: `js/geom.js` (geometry, plates, export) and `js/app.js` (controls and views).
+Parametric Christmas star generator. Since 17 Dec 2026 it is the Stars tab of PLAyForge (formerly the artifact "Maker tools"), beside the coin maker (see coin-maker.md). Files: index.html (layout), js/app.js (controls, views, export), js/geom.js (geometry), vendor/manifold.bundle.js (solid modelling library manifold-3d 3.0.1).
 
 ## What it makes
-- **Flat, then fold:** 1 mm panels with bevelled seams, thin hinges and optional glue strips.
-- **Full 3D:** two halves or whole, hollow or solid.
+- Flat, then fold: 1 mm panels with bevelled seams, thin hinges and optional glue strips.
+- Full 3D: two halves or whole, hollow or solid.
 
 ## Geometry decisions
 - One piece per arm is the default. The arm's four faces fan out around the tip, so all folds go the same way and the hinges sit on the outer surface.
-- The bevel on each side is half the bend angle. Folds that bend inwards have the hinge on the inner surface.
-- As single front and back sheets, the angles around the centre often add up to more than 360 degrees, so each sheet is split into sections when needed.
+- Bevel on each side = half the bend angle. Folds that bend inwards have the hinge on the inner surface.
+- Front and back as single sheets: the angles around the centre often add up to more than 360 degrees, so each sheet is split into sections when needed.
 - Curved arms cannot fold along the ridge. Each arm becomes four strips.
-- The 0.4 mm hinge and 0.15 mm clearance seem fine at the sizes printed so far.
-- Joining strips can be oval (default), leaf, diamond, wavy or straight, so they do not look blocky through a lit star. Every shape stays inside the straight rectangle, so the fit is the same. Tips are 0.4 mm blunt, because sharp tips gave faulty STEP files. Not printed yet.
-- "Light inside" in the 3D view shows the strips as shadows. It is a preview only.
+- The printed arms are bevelled to fit exactly. The 0.4 mm hinge and 0.15 mm clearance seem OK at the sizes printed so far (17 Dec 2026).
+
+- Joining strips (18 Dec 2026): shapes oval (default), leaf, diamond, wavy, straight, plus roundness and length, so they do not look blocky through a lit star. All shapes stay inside the old rectangle, so fit is unchanged. Tips are 0.4 mm blunt, because sharp tips broke STEP files. Not printed yet.
+- "Light inside" switch in the 3D view shows the strips as shadows. Preview only.
 
 ## Not done yet
 - Surface textures and cut-out patterns.
-- Sending straight to OrcaSlicer.
-- STEP files of curved stars can contain small surface faults. Their STL files are closed.
+- Sending straight to OrcaSlicer (needs a version that runs on the computer).
+- 3MF is written by the code, but artifact downloads did not allow .3mf. It works when the page runs locally.
+- STEP of curved stars can contain small surface faults. STL is clean.

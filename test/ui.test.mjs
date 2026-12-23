@@ -1,0 +1,57 @@
+// Opens the page in Chrome and checks what surrounds the tools: themes, icons, undo and redo, saved designs,
+// settings, backup and shortcuts, and that nothing runs out of the window at several sizes.
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright-core';
+import {serve} from '../tools/serve.mjs';
+
+const server = await serve(0), url = `http://127.0.0.1:${server.address().port}/`, bad = [];
+const browser = await chromium.launch({...(process.env.CHROME ? {executablePath: process.env.CHROME} : {channel: 'chrome'}), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+const page = await browser.newPage({viewport: {width: 1360, height: 860}, colorScheme: 'light'}); page.setDefaultTimeout(20000);
+page.on('pageerror', e => bad.push('Page error: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) bad.push('Console: ' + m.text()) });
+const ready = () => page.waitForFunction(() => window.__coin?.X && window.__star?.R && window.__plaque?.X, null, {timeout: 60000});
+const ok = (name, v) => { if (!v) bad.push(name); console.log(v ? 'ok  ' : 'FAIL', name) }, ev = (f, a) => page.evaluate(f, a), shown = s => page.isVisible(s);
+// coins saved as presets before the shared shelf existed
+await page.addInitScript(() => { if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem('coin-maker-mine', JSON.stringify([{id: 'a', name: 'Old preset', json: JSON.stringify({w: 25, h: 25, top: {items: []}, bot: {items: []}})}])) } });
+await page.goto(url + '#coins', {timeout: 60000}); await ready();
+
+ok('dark is the default, also on a light computer', await ev(() => { const c = getComputedStyle(document.querySelector('aside')).backgroundColor.match(/\d+/g); return document.documentElement.dataset.theme === 'dark' && c[0] < 60 }));
+await page.click('#theme'); ok('light mode', await ev(() => +getComputedStyle(document.querySelector('#tool-coins aside')).backgroundColor.match(/\d+/)[0] > 220));
+await page.reload({timeout: 60000}); await ready(); ok('the theme is remembered', await ev(() => document.documentElement.dataset.theme === 'light')); await page.click('#theme');
+ok('every header has an icon', await ev(() => [...document.querySelectorAll('summary,.top,.fh h1,.tools a')].every(s => s.querySelector('svg.ic'))));
+
+for (const [t, get, set] of [['coins', '__coin.P.w', '__coin.set({w:44,h:44})'], ['plaques', '__plaque.P.t', '__plaque.set({t:6})'], ['frames', '__frame.P.w', '__frame.set({w:100})']]) {
+  await page.click(`.tools a[href="#${t}"]`); if (t === 'frames') await page.waitForFunction(() => window.__frame?.X, null, {timeout: 60000});
+  const a = await ev(get); await ev(set); const b = await ev(get); await page.keyboard.press('Control+z'); const c = await ev(get); await page.keyboard.press('Control+y'); const d = await ev(get); await page.click(`#tool-${t} [data-sh=undo]`); const e = await ev(get);
+  ok(`undo and redo in ${t}`, a !== b && c === a && d === b && e === a) }
+await page.click('.tools a[href="#stars"]'); await page.fill('#n-n', '7'); await page.waitForTimeout(700); await page.click('#undo'); const n1 = await page.inputValue('#n-n'); await page.click('#redo'); ok('undo and redo in stars', n1 === '5' && await page.inputValue('#n-n') === '7');
+
+await page.click('.tools a[href="#coins"]'); await page.click('#tool-coins [data-sh=file]'); await page.click('.menu [data-do=designs]');
+ok('older coin presets are in My designs', await shown('#shelf >> text=Old preset'));
+await ev(() => __coin.P.w); await page.fill('#sh-n', '<b>Test & coin'); await page.click('#shelf .go'); ok('a design is saved with its picture', await ev(() => document.querySelectorAll('#shelf li').length === 2 && document.querySelectorAll('#shelf li img').length === 1 && !document.querySelector('#shelf li b b')));
+await page.keyboard.press('Escape'); const w0 = await ev(() => __coin.P.w); await ev(() => __coin.set({w: 60, h: 60})); await page.keyboard.press('Control+s'); await page.click('#shelf li:has(img) [data-load]'); ok('a saved design opens again', await ev(() => __coin.P.w) === w0);
+await page.keyboard.press('Control+s'); await page.click('#shelf li:has(img) [data-drop]'); const left = await page.locator('#shelf li').count(); await page.click('#shelf [data-back]'); ok('delete and undo', left === 1 && await page.locator('#shelf li').count() === 2); await page.keyboard.press('Escape');
+
+await page.click('#tool-coins [data-phase=print]'); ok('Design and Print', await shown('#c-ctl [data-t=printer]') && !await shown('#c-ctl [data-t=size]')); await page.keyboard.press('p'); ok('P goes back to Design', await shown('#c-ctl [data-t=size]'));
+await page.keyboard.press('2'); ok('2 opens the second view', await ev(() => document.querySelector('#c-vtop').classList.contains('on'))); await page.keyboard.press('1');
+await page.keyboard.press('h'); ok('H hides the panel', !await shown('#tool-coins aside')); await page.keyboard.press('h');
+
+await page.keyboard.press(','); await page.click('#prefs [data-page=printer]'); await page.selectOption('#prefs [data-set=printer]', 'mk4'); await page.fill('#pr-price', '250'); await page.press('#pr-price', 'Tab'); await page.fill('#pr-currency', 'kr'); await page.press('#pr-currency', 'Tab');
+ok('the printer applies to every tool', await ev(() => [__coin.P, __plaque.P, __frame.P].every(p => p.bedX === 250 && p.bedY === 210)) && await page.inputValue('#n-bedY') === '210');
+ok('the cost shows', /kr$/.test(await page.textContent('#tool-coins .cost')));
+await page.click('#prefs [data-page=look]'); await page.click('#prefs [data-val=blue]'); await page.click('#prefs [data-set=cols][data-val="2"]'); ok('two columns', await ev(() => document.querySelectorAll('#c-ctl .colm').length === 2)); await page.click('#prefs [data-set=cols][data-val=auto]');
+await page.click('#prefs [data-page=files]'); await page.click('#prefs [data-val=stl]'); ok('the main export button changes', await page.textContent('#c-stl') === 'Export STL');
+const [file] = await Promise.all([page.waitForEvent('download'), page.click('#prefs [data-act=backup]')]), path = await file.path(), saved = JSON.parse(await readFile(path, 'utf8'));
+ok('the backup holds designs and settings', saved.data['playforge-designs'] && saved.data['playforge-settings'] && saved.data['coin-maker-1']);
+await page.setInputFiles('#backup-file', {name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"n":5}')}); ok('a wrong file is refused', await shown('#prefs >> text=not a PLAyForge backup'));
+await page.click('#prefs [data-act=clear]'); ok('clearing asks first', await ev(() => !!localStorage.getItem('playforge-designs'))); await Promise.all([page.waitForNavigation({timeout: 60000}), page.click('#prefs [data-act=clear]')]); await ready();
+ok('everything is cleared', await ev(() => __coin.P.bedX === 256 && !JSON.parse(localStorage.getItem('playforge-designs') || '[]').length));
+await Promise.all([page.waitForNavigation({timeout: 60000}), page.setInputFiles('#backup-file', path)]); await ready(); ok('the backup comes back', await ev(() => __coin.P.bedX === 250 && JSON.parse(localStorage.getItem('playforge-designs')).length === 2 && document.documentElement.dataset.accent === 'blue'));
+const [pic] = await Promise.all([page.waitForEvent('download'), page.click('#tool-coins [data-sh=camera]')]), png = await readFile(await pic.path()); ok('a picture is saved', /\.png$/.test(pic.suggestedFilename()) && png.length > 5000 && png[1] === 80);
+
+for (const [w, h] of [[1920, 1000], [1360, 860], [1024, 768], [587, 889], [375, 812]]) { await page.setViewportSize({width: w, height: h});
+  for (const t of ['stars', 'coins', 'plaques', 'frames', 'filaments']) { await page.click(`.tools a[href="#${t}"]`); await page.waitForTimeout(150);
+    const out = await ev(t => { const r = document.getElementById('tool-' + t), o = []; if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight + 1) o.push('page scrolls');
+      for (const e of r.querySelectorAll('.ib,.exp button,.exp select,.tabs [data-v],.vbar>*,.phase button,summary')) { const b = e.getBoundingClientRect(); if (b.width && (b.left < -1 || b.right > innerWidth + 1)) o.push((e.id || e.textContent.trim().slice(0, 20)) + ' outside'); if (e.matches('.exp button,.phase button') && e.scrollWidth > e.clientWidth + 1) o.push(e.textContent + ' cut off') }
+      const h = r.querySelector('h1'); if (h.scrollWidth > h.clientWidth + 1) o.push('title cut off'); const s = r.querySelector('.exp select'); if (s && s.clientWidth < 90) o.push('plate menu cut off'); const c = r.querySelector('.ctl'); if (c && c.clientHeight < 90) o.push(`panel only ${c.clientHeight} high`); return o }, t); if (out.length) bad.push(`${t} at ${w} × ${h}: ${out.join(', ')}`) }
+  console.log('done', `${w} × ${h}`) }
+await browser.close(); server.close(); bad.forEach(b => console.log('FAIL', b)); console.log(bad.length ? `${bad.length} problems` : 'The interface passed'); process.exit(bad.length ? 1 : 0);
