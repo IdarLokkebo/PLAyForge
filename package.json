@@ -1,6 +1,6 @@
 {
   "name": "playforge",
-  "version": "0.1.0",
+  "version": "0.1.0-test1",
   "private": true,
   "description": "Parametric 3D-print generators in the browser: Christmas stars that print flat and fold, and multicolour coins.",
   "scripts": {
