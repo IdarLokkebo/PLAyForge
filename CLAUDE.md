@@ -14,6 +14,9 @@ Tabs in the app today:
 | Frames | New (21 Dec 2026), software-checked only | `docs/frame-maker.md` |
 | Art | New (23 Dec 2026), software-checked only | `docs/art-maker.md` |
 | Handles | New (25 Dec 2026), software-checked only | `docs/handle-maker.md` |
+| Knives | New (25 Dec 2026), software-checked only | `docs/knife-maker.md` |
+| Vessels | New (25 Dec 2026), software-checked only | `docs/vessel-maker.md` |
+| Bases | New (25 Dec 2026), software-checked only | `docs/base-maker.md` |
 | Filaments | v1 | `docs/filament-library.md` |
 
 Side projects in `scripts/`: a Blender measuring script for the adjustable tailor's mannequin (`docs/mannequin.md`), and a Fusion 360 script that draws a football panel pattern.

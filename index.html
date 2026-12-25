@@ -157,14 +157,8 @@
 </main></div>
 <script src="js/shell.js"></script><script src="js/panels.js"></script>
 <script>
-{ // one tool at a time, remembered, and linkable as #stars, #coins, #plaques, #frames, #art, #handles or #filaments
+{ // one tool at a time, remembered, and linkable as #stars, #coins, #plaques, #frames, #art, #handles, #knives, #vessels, #bases or #filaments
 const T=['stars','coins','plaques','frames','art','handles','knives','vessels','bases','filaments'],show=()=>{let t=location.hash.slice(1);if(!T.includes(t)){t='coins';try{const q=localStorage.getItem('maker-tool');if(T.includes(q))t=q}catch(e){}}
-{ // one tool at a time, remembered, and linkable as #stars, #coins, #plaques, #frames, #art, #knives or #filaments
-const T=['stars','coins','plaques','frames','art','knives','filaments'],show=()=>{let t=location.hash.slice(1);if(!T.includes(t)){t='coins';try{const q=localStorage.getItem('maker-tool');if(T.includes(q))t=q}catch(e){}}
-{ // one tool at a time, remembered, and linkable as #stars, #coins, #plaques, #frames, #art, #vessels or #filaments
-const T=['stars','coins','plaques','frames','art','vessels','filaments'],show=()=>{let t=location.hash.slice(1);if(!T.includes(t)){t='coins';try{const q=localStorage.getItem('maker-tool');if(T.includes(q))t=q}catch(e){}}
-{ // one tool at a time, remembered, and linkable as #stars, #coins, #plaques, #frames, #art, #bases or #filaments
-const T=['stars','coins','plaques','frames','art','bases','filaments'],show=()=>{let t=location.hash.slice(1);if(!T.includes(t)){t='coins';try{const q=localStorage.getItem('maker-tool');if(T.includes(q))t=q}catch(e){}}
  for(const k of T)document.getElementById('tool-'+k).hidden=k!==t;
  document.querySelectorAll('.tools a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));document.body.dataset.tool=t;try{localStorage.setItem('maker-tool',t)}catch(e){}};
 addEventListener('hashchange',show);show();
