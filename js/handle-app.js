@@ -11,10 +11,16 @@ const PRE = {
   'Saucepan, comfort': () => ({style: 'comfort', len: 165, w: 28, t: 24, neck: 30, neckT: 65, taper: 10, tipR: 16, lift: 6, swell: 22, grooves: 4, grooveD: 24, mount: 'tab', holes: 2, gap: 24, nut: true, hangD: 7}),
   'Pot, art nouveau': () => ({style: 'nouveau', len: 190, w: 28, t: 19, neck: 32, neckT: 85, taper: 0, tipR: 22, curve: 's', bend: 32, lift: 0, mount: 'tab', tabW: 32, holes: 2, gap: 22, orient: 'flat'}),
   'Kettle loop handle': () => ({shape: 'loop', style: 'simple', span: 170, rise: 80, archM: 2.6, w: 18, t: 13, mount: 'axial', boreD: 4, boreDepth: 12, orient: 'side', material: 'asa', tabW: 22, tabL: 22, holes: 1}),
+  'Pressure cooker side loop': () => ({shape: 'side', sw: 66, sh: 62, bar: 12, backBar: 20, cornerR: 16, t: 18, panR: 110, mount: 'channel', boreD: 4.2, headD: 8, chDepth: 5, pocketL: 13, pocket: 'top', material: 'asa', orient: 'flat'}),
+  'Pan handle with window': () => ({style: 'comfort', len: 190, w: 30, t: 24, neck: 42, neckT: 80, taper: 15, tipR: 18, lift: 10, flare: 40, flareL: 50, panR: 110, swell: 12, mount: 'channel', boreD: 4.2, headD: 8, chDepth: 20, pocketL: 16, pocket: 'top', window: 70, winW: 14, winAt: 62, hangD: 0, material: 'asa'}),
+  'Long flared pan handle': () => ({style: 'simple', len: 200, w: 26, t: 20, neck: 40, neckT: 85, taper: 25, tipR: 20, lift: 6, flare: 70, flareL: 60, panR: 100, mount: 'channel', boreD: 5, headD: 9, chDepth: 22, pocketL: 18, pocket: 'bottom', hangD: 9, hangL: 8, material: 'asa'}),
   'Short grab handle': () => ({style: 'modern', len: 90, w: 22, t: 18, neck: 10, neckT: 100, taper: 0, tipR: 8, lift: 0, mount: 'tab', tabW: 28, tabL: 34, holes: 2, gap: 20, material: 'petg'})};
 
 /* [label, min, max, step, unit] */
-const R = {span: ['Distance between the feet', 40, 320, 1, 'mm'], rise: ['Height of the arch', 30, 220, 1, 'mm'], archM: ['Squareness of the arch', 2, 5, .1, ''], len: ['Length', 50, 320, 1, 'mm'], w: ['Width of the grip', 10, 70, .5, 'mm'], t: ['Thickness of the grip', 6, 50, .5, 'mm'], taper: ['Slimmer towards the end', 0, 60, 1, '%'], tipR: ['Rounding of the end', 0, 60, .5, 'mm'],
+const R = {sw: ['Width along the pan', 30, 140, 1, 'mm'], sh: ['Reach out from the pan', 24, 120, 1, 'mm'], bar: ['Width of the loop bar', 5, 40, .5, 'mm'], backBar: ['Thickness of the back bar', 6, 60, .5, 'mm'], cornerR: ['Round the corners', 1, 50, .5, 'mm'], panR: ['Radius of the pan wall (0 = flat back)', 0, 400, 1, 'mm'],
+  flare: ['Wider at the mounting end', 0, 120, 1, '%'], flareL: ['Flare length', 10, 120, 1, 'mm'], window: ['Cut-out in the grip, length (0 = none)', 0, 140, 1, 'mm'], winW: ['Cut-out width', 4, 40, .5, 'mm'], winAt: ['Cut-out position along the grip', 10, 95, 1, '%'], hangL: ['Hanging slot, extra length', 0, 30, .5, 'mm'],
+  headD: ['Screw head size', 4, 20, .1, 'mm'], chDepth: ['Screw channel depth, from the mounting face', 4, 80, 1, 'mm'], pocketL: ['Pocket length for the head and screwdriver', 8, 40, 1, 'mm'],
+  span: ['Distance between the feet', 40, 320, 1, 'mm'], rise: ['Height of the arch', 30, 220, 1, 'mm'], archM: ['Squareness of the arch', 2, 5, .1, ''], len: ['Length', 50, 320, 1, 'mm'], w: ['Width of the grip', 10, 70, .5, 'mm'], t: ['Thickness of the grip', 6, 50, .5, 'mm'], taper: ['Slimmer towards the end', 0, 60, 1, '%'], tipR: ['Rounding of the end', 0, 60, .5, 'mm'],
   neck: ['Stand-off, a slim neck before the grip', 0, 100, 1, 'mm'], neckT: ['Neck size, % of the grip', 40, 100, 1, '%'],
   bend: ['Curve sideways', -90, 90, 1, '°'], lift: ['Curve up (+) or down (−)', -60, 60, 1, '°'],
   swell: ['Swell in the middle', 0, 60, 1, '%'], grooves: ['Finger grooves underneath', 0, 6, 1, ''], grooveD: ['Depth of the grooves', 0, 60, 1, '%'],
@@ -25,8 +31,8 @@ const STYLES = [['modern', 'Modern'], ['simple', 'Simple'], ['comfort', 'Comfort
 const STYLE_HELP = {modern: 'A squared section with soft edges, flat and clean, that reads as machined.', simple: 'A plain oval bar. The easiest to print and to hold, with nothing to catch on.',
   comfort: 'A rounded section that swells where the hand rests. Use the comfort shaping for finger grooves.', nouveau: 'A slim stem that swells and narrows into a leaf-like end. Use the S curve for the whiplash line.'};
 const MATS = Object.entries(HANDLE_MATERIALS).map(([k, m]) => [k, m[0]]);
-const SHAPES = [['bar', 'Grip handle'], ['loop', 'Loop handle']];
-const E = {shape: SHAPES, style: STYLES, curve: [['arc'], ['s']], mount: [['none'], ['tab'], ['axial']], material: MATS, orient: [['flat'], ['side']]};
+const SHAPES = [['bar', 'Grip handle'], ['loop', 'Kettle loop'], ['side', 'Side loop']];
+const E = {shape: SHAPES, style: STYLES, curve: [['arc'], ['s']], mount: [['none'], ['tab'], ['axial'], ['channel']], pocket: [['top'], ['bottom']], material: MATS, orient: [['flat'], ['side']]};
 
 const rk = k => k;
 const hx = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
@@ -54,30 +60,37 @@ const pick = (k, label, o) => `<label class="pick"><span>${label}</span><select 
 const chk = (k, l) => `<label class="chk"><input type="checkbox" data-p="${k}" ${get(k) ? 'checked' : ''}>${l}</label>`, help = (t, live) => `<p class="h${live ? ' live' : ''}">${t}</p>`;
 const label = (o, v) => (o.find(q => q[0] === v) || ['', ''])[1];
 
-const mountBody = () => { const loop = P.shape === 'loop'; let h = seg('mount', '', [['tab', loop ? 'Ear on each foot' : 'Flat tab'], ['axial', loop ? 'Pin through the feet' : 'Screw into the end'], ['none', 'None']]);
-  if (P.mount === 'tab') h += help(loop ? 'Each foot gets a flat ear pointing outwards with screw holes straight through it. Screw or bolt the ears to the pot.' : 'A flat plate behind the grip with screw holes straight through it. Screw or bolt it to the pot or kettle. Adjust the size, the number of holes and the distance between them to match the plate on your equipment.')
+const mountBody = () => { const loop = P.shape === 'loop', side = P.shape === 'side';
+  let h = seg('mount', '', side ? [['channel', 'Screw channel'], ['none', 'None']] : loop ? [['tab', 'Ear on each foot'], ['axial', 'Pin through the feet'], ['none', 'None']] : [['channel', 'Screw channel'], ['tab', 'Flat tab'], ['axial', 'Blind bore'], ['none', 'None']]);
+  if (P.mount === 'channel') h += help('The screw runs lengthwise towards the pan, along the handle. A channel goes from the mounting face to a U-shaped pocket on the top or the underside, where the screw head and the screwdriver fit. Set the screw size, the head size, how deep the channel is, and how long the pocket is.')
+    + sl('boreD', 'Screw size') + sl('headD') + sl('chDepth') + sl('pocketL') + seg('pocket', 'Pocket opens on the', [['top', 'Top'], ['bottom', 'Underside']]) + sl('clr');
+  else if (P.mount === 'tab') h += help(loop ? 'Each foot gets a flat ear pointing outwards with screw holes straight through it. Screw or bolt the ears to the pot.' : 'A flat plate behind the grip with screw holes straight through it. Screw or bolt it to the pot or kettle. Adjust the size, the number of holes and the distance between them to match the plate on your equipment.')
     + sl('tabW', loop ? 'Ear width' : 0) + sl('tabL', loop ? 'Ear length' : 0) + sl('tabT', loop ? 'Ear thickness' : 0) + sl('holes', loop ? 'Screw holes in each ear' : 0) + sl('holeD') + (P.holes > 1 ? sl('gap') : '') + sl('clr') + chk('csink', 'Countersink the holes on top') + (loop ? '' : chk('nut', 'Nut pocket underneath'));
   else if (P.mount === 'axial') h += (loop ? help('One hole straight through both feet, along the line between them, for a pin or bolt that the lugs of a kettle hold. The handle swings on it.') + sl('boreD', 'Pin size') + sl('boreDepth', 'Pin height above the foot') : help('A blind hole in the end of the neck for a long screw or a threaded stud that goes through the wall of the pot. Check the size against your screw.') + sl('boreD') + sl('boreDepth')) + sl('clr');
   else h += help('No mount. Use it for a handle you glue or hold in place some other way.', 1);
-  return h + (loop ? '' : sl('hangD')) };
+  if (!loop && P.mount !== 'tab') h += sl('panR') + help('Most pans and pots have a round wall. A radius makes the back of the handle curve to fit it. Use the radius of the pan, or 0 for a flat wall.');
+  return h };
+const cutBody = () => sl('window') + (P.window > 0 ? sl('winW') + sl('winAt') : '') + sl('hangD') + (P.hangD > 0 ? sl('hangL') : '') + help('A cut-out lightens the grip and gives the fingers a hold. A hanging hole, or a slot if you add length, is for a hook.');
 const kg = v => v > 50 ? 'over 50 kg' : v.toFixed(1) + ' kg';
 const strengthBody = () => { let h = pick('material', 'Material', MATS) + seg('orient', 'Print it', [['flat', 'Flat'], ['side', 'On its side']]);
   h += help(P.shape === 'loop' ? (P.orient === 'flat' ? 'Standing upright the top of the arch needs supports. The holes in the ears print upright.' : 'On its side the arch needs no supports and is strong against a load pulling down. The ears and pin hole print sideways.') : P.orient === 'flat' ? 'Flat is strongest when the load pushes sideways, and makes the screw holes print upright and clean. The curve up needs supports.' : 'On its side is strongest for a load pushing down, and needs no supports for a curve up. The screw holes print horizontally.');
-  if (X && !X.empty) { const e = X.est; h += help(`With a load ${P.shape === 'loop' ? 'hanging at the top of the arch' : 'at three quarters of the length'}, it holds about ${kg(e.up.kg)} pushing down ${P.shape === 'loop' ? '' : `(weakest at ${e.up.at.toFixed(0)} mm)`} and ${kg(e.side.kg)} sideways.${e.tab ? ` The tab holds about ${kg(e.tab.kg)}.` : ''} A rough estimate from the shape. It is untested in plastic.`, 1) }
+  if (X && !X.empty) { const e = X.est; h += help(`With a load ${P.shape === 'loop' ? 'hanging at the top of the arch' : P.shape === 'side' ? 'pulling the front of the loop down' : 'at three quarters of the length'}, it holds about ${kg(e.up.kg)} pushing down ${P.shape !== 'bar' ? '' : `(weakest at ${e.up.at.toFixed(0)} mm)`} and ${kg(e.side.kg)} sideways.${e.tab ? ` The tab holds about ${kg(e.tab.kg)}.` : ''} A rough estimate from the shape. It is untested in plastic.`, 1) }
   return h };
 const FILS = () => `<ul class="fils"><li class="${colSel ? 'sel' : ''}"><button data-cs="1" aria-expanded="${colSel}"><i style="background:${P.colors[0].hex}"></i><b>${esc(P.colors[0].name)}</b><small>${P.colors[0].finish === 'basic' ? '' : Finish.label(P.colors[0].finish)}</small></button>${colSel ? `<div class="slot"><input type="color" data-col="0" value="${P.colors[0].hex}" aria-label="Colour"><input class="txt" data-cname="0" maxlength="24" value="${esc(P.colors[0].name)}" aria-label="Name of the colour"><select class="txt fin" data-cfin="0" aria-label="Finish">${Finish.options(P.colors[0].finish)}</select><button data-fil="0">From my filaments</button></div>` : ''}</li></ul>`;
 const secs = [
-  ['start', 'Style', () => seg('shape', 'Kind', SHAPES) + seg('style', '', STYLES) + help(STYLE_HELP[P.style], 1) + `<p class="sub">Examples</p><div class="add">${Object.keys(PRE).map(k => `<button data-pre="${k}">${k}</button>`).join('')}</div>`, () => label(STYLES, P.style)],
+  ['start', 'Style', () => seg('shape', 'Kind', SHAPES) + (P.shape === 'side' ? help('A short D-shaped loop with its back to the pan wall, like the ears of a pressure cooker. The screw goes lengthwise towards the pan.', 1) : seg('style', '', STYLES) + help(STYLE_HELP[P.style], 1)) + `<p class="sub">Examples</p><div class="add">${Object.keys(PRE).map(k => `<button data-pre="${k}">${k}</button>`).join('')}</div>`, () => label(STYLES, P.style)],
   ['grip', 'Size and shape', () => P.shape === 'loop' ? sl('span') + sl('rise') + sl('archM') + sl('w', 'Width of the bar') + sl('t', 'Thickness of the bar') + help('An arch standing on two feet, for a kettle bail or a basket. The feet carry the screw tabs or the pin holes. The arch is the same bar as the grip, so the style, the swell and the finger grooves apply.')
-    : sl('len') + sl('w') + sl('t') + sl('taper') + sl('tipR') + sl('neck') + (P.neck > 0 ? sl('neckT') : '') + help('The stand-off keeps the grip away from the hot wall of the pot. A slimmer neck also gives the handle less to conduct.'),
-    () => P.shape === 'loop' ? `${P.span} × ${P.rise} mm arch` : `${P.len} × ${P.w} × ${P.t} mm`, () => true],
-  ['curve', 'Curvature', () => seg('curve', 'Curve line', [['arc', 'Even arc'], ['s', 'S curve']]) + sl('bend') + sl('lift') + help('Sideways curves are seen from above and lift is seen from the side. The curve starts after the stand-off.'), () => `${P.bend}°, ${P.lift}°`, () => P.shape !== 'loop'],
-  ['comfort', 'Comfort shaping', () => sl('swell') + sl('grooves') + (P.grooves > 0 ? sl('grooveD') : '') + help('A swell fills the palm. Finger grooves are on the underside, so the fingers wrap and the handle does not twist.'), () => P.swell || P.grooves ? `${P.swell}%, ${P.grooves} grooves` : 'None'],
-  ['mount', 'Screw holes and mounting', mountBody, () => P.mount === 'tab' ? `${P.holes * (P.shape === 'loop' ? 2 : 1)} × ${P.holeD} mm` : P.mount === 'axial' ? `Bore ${P.boreD} mm` : 'None'],
+    : P.shape === 'side' ? sl('sw') + sl('sh') + sl('t') + sl('bar') + sl('backBar') + sl('cornerR') + help('The back bar carries the screw channel. Give it enough thickness for the pocket. A pan radius under Screw holes and mounting makes the back follow the pan wall.')
+    : sl('len') + sl('w') + sl('t') + sl('taper') + sl('tipR') + sl('neck') + (P.neck > 0 ? sl('neckT') : '') + sl('flare') + (P.flare > 0 ? sl('flareL') : '') + help('The stand-off keeps the grip away from the hot wall of the pot. A slimmer neck also gives the handle less to conduct.'),
+    () => P.shape === 'side' ? `${P.sw} × ${P.sh} × ${P.t} mm` : P.shape === 'loop' ? `${P.span} × ${P.rise} mm arch` : `${P.len} × ${P.w} × ${P.t} mm`, () => true],
+  ['curve', 'Curvature', () => seg('curve', 'Curve line', [['arc', 'Even arc'], ['s', 'S curve']]) + sl('bend') + sl('lift') + help('Sideways curves are seen from above and lift is seen from the side. The curve starts after the stand-off.'), () => `${P.bend}°, ${P.lift}°`, () => P.shape === 'bar'],
+  ['comfort', 'Comfort shaping', () => sl('swell') + sl('grooves') + (P.grooves > 0 ? sl('grooveD') : '') + help('A swell fills the palm. Finger grooves are on the underside, so the fingers wrap and the handle does not twist.'), () => P.swell || P.grooves ? `${P.swell}%, ${P.grooves} grooves` : 'None', () => P.shape !== 'side'],
+  ['cutouts', 'Cut-outs and hanging', cutBody, () => P.window > 0 || P.hangD > 0 ? 'Yes' : 'None', () => P.shape === 'bar'],
+  ['mount', 'Screw holes and mounting', mountBody, () => P.mount === 'channel' ? `Channel ${P.chDepth} mm` : P.mount === 'tab' ? `${P.holes * (P.shape === 'loop' ? 2 : 1)} × ${P.holeD} mm` : P.mount === 'axial' ? `Bore ${P.boreD} mm` : 'None'],
   ['strength', 'Strength and material', strengthBody, () => X && !X.empty ? kg(X.est.up.kg) : ''],
   ['colours', 'Colour', FILS, () => `<i style="background:${P.colors[0].hex}"></i>`],
   ['printer', 'Printer', () => sl('layer') + sl('bedX') + sl('bedY'), () => `${P.layer} mm layers`]];
-const COLS = {1: [['start', 'grip', 'curve', 'comfort', 'mount', 'strength', 'colours', 'printer']], 2: [['start', 'grip', 'curve', 'comfort'], ['mount', 'strength', 'colours', 'printer']], 3: [['start', 'grip', 'curve'], ['comfort', 'mount'], ['strength', 'colours', 'printer']]};
+const COLS = {1: [['start', 'grip', 'curve', 'comfort', 'cutouts', 'mount', 'strength', 'colours', 'printer']], 2: [['start', 'grip', 'curve', 'comfort'], ['cutouts', 'mount', 'strength', 'colours', 'printer']], 3: [['start', 'grip', 'curve'], ['comfort', 'cutouts', 'mount'], ['strength', 'colours', 'printer']]};
 const opens = Panels.open('handle-maker-open', ['start', 'grip']); opens.watch(root);
 const sums = () => secs.forEach(s => { const e = root.querySelector(`[data-sum="${s[0]}"]`); if (e) { const t = s[3](); if (e._t !== t) { e._t = t; e.innerHTML = t } } });
 function panel() {
@@ -184,7 +197,7 @@ function rebuild() { if (!G) return; const t0 = performance.now();
   X.ms = performance.now() - t0;
   if (X.empty) { all.clear(); draw2d(); render(); $('h-st').textContent = 'Nothing to show'; Shell.tell('handles'); panel(); notesOf(X.notes); return }
   scene3(); draw2d(); render();
-  $('h-st').textContent = `${P.shape === 'loop' ? P.span + ' mm wide' : P.len + ' mm long'}, about ${(X.vol * .00124).toFixed(0)} g`; Shell.tell('handles'); panel(); notesOf(X.notes) }
+  $('h-st').textContent = `${P.shape === 'loop' ? P.span + ' mm wide' : P.shape === 'side' ? P.sw + ' × ' + P.sh + ' mm' : P.len + ' mm long'}, about ${(X.vol * .00124).toFixed(0)} g`; Shell.tell('handles'); panel(); notesOf(X.notes) }
 
 /* ---------- files ---------- */
 const inClaude = !!(window.claude && window.claude.use); let dl = null;
@@ -193,7 +206,7 @@ const say = t => $('h-msg').textContent = t;
 async function save(name, data) { try { if (dl) await dl.save({filename: name, data}); else if (inClaude) return say('Saving is not available in this view. Open PLAyForge in claude.ai.');
   else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3) } say(`Saved ${name}`) }
   catch (e) { say(e && e.code === 'declined' ? 'Not saved.' : e && e.code === 'rate_limited' ? 'One moment, then try again.' : 'The file could not be saved here.') } }
-const ascii = s => s.replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[åÅ]/g, 'a').replace(/[^\w -]/g, '').trim() || 'colour', base = () => `handle-${P.shape === 'loop' ? 'loop' : P.style}-${P.shape === 'loop' ? P.span : P.len}mm`;
+const ascii = s => s.replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[åÅ]/g, 'a').replace(/[^\w -]/g, '').trim() || 'colour', base = () => `handle-${P.shape === 'bar' ? P.style : P.shape}-${P.shape === 'loop' ? P.span : P.shape === 'side' ? P.sw : P.len}mm`;
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const onPlate = () => [{slot: 0, name: ascii(P.colors[0].name), rgb: rgb(P.colors[0].hex), tris: X.print, list: [X.print]}];
 function out(ext) { clearTimeout(tm); rebuild(); if (!X || X.empty) return; const L = onPlate(), b = base();
