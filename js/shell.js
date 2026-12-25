@@ -7,6 +7,8 @@ globalThis.Icon = (() => {
     plaques: '<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 7l4.3 2.5v5L12 17l-4.3-2.5v-5z"/>',
     frames: '<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7.5" y="7.5" width="9" height="9"/><path d="M3 3l4.5 4.5M21 3l-4.5 4.5M3 21l4.5-4.5M21 21l-4.5-4.5"/>',
     art: '<path d="M12 3c2.600 3 6 4 8.500 4-.500 5-2.500 10-8.500 14C6 17 4 12 3.500 7 6 7 9.400 6 12 3z"/><path d="M12 8v9M12 12l3-2M12 14.500l-3-2"/>',
+    handles: '<path d="M3 9.500h12c3 0 5.500 1 6 2.500s-.500 2.500-3 2.800L3 14.500z"/><circle cx="6.500" cy="12" r="1.400"/>',
+    mount: '<path d="M3.500 6h8v12h-8z"/><circle cx="7.500" cy="9.500" r="1.200"/><circle cx="7.500" cy="14.500" r="1.200"/><path d="M11.500 12h9"/>',
     anchor: '<path d="M3.500 5h17v4h-17zM6 9v5M18 9v5"/><circle cx="6" cy="17" r="1.600"/><circle cx="18" cy="17" r="1.600"/>',
     hang: '<path d="M12 3.500a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 7.500v3M5 20.500l7-10 7 10z"/>',
     stand: '<path d="M6 3.500h12v11H6zM12 14.500l5 6M9 20.500h9"/>',
@@ -37,7 +39,7 @@ globalThis.Icon = (() => {
     reset: '<path d="M4 4.500v5h5"/><path d="M4.500 9.500A8.300 8.300 0 1 1 4 14"/>', home: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M12 8.500l3 1.700v3.600l-3 1.700-3-1.700v-3.600z"/>',
     camera: '<path d="M3 8h4l1.500-2.500h7L17 8h4v11.500H3z"/><circle cx="12" cy="13.300" r="3.500"/>', strip: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14.500h18M9 14.500V20M15 14.500V20"/>', panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9.500 4v16"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10.500 11v5.500M13.500 11v5.500"/>', keys: '<rect x="2.500" y="6" width="19" height="12.500" rx="2"/><path d="M6.500 10v.01M10 10v.01M14 10v.01M17.500 10v.01M8 14.500h8"/>', look: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'};
-  const same = {style: 'shape', loose: 'loose', edges: 'anchor', fold: 'fold', match: 'match', hang: 'hang', stand: 'stand', artwork: 'layers', faces: 'layers', insert: 'plaques', ins: 'layers', frame: 'frames', frm: 'layers', orn: 'leaf', parts: 'fit', 'Start': 'start', 'Points': 'stars', 'Shape': 'shape', 'Treetop and openings': 'tree', 'Print': 'print', 'Fold and glue guide': 'fold', 'Colours': 'colours', 'Printer': 'printer'};
+  const same = {grip: 'size', curve: 'profile', comfort: 'leaf', strength: 'layers', style: 'shape', loose: 'loose', edges: 'anchor', fold: 'fold', match: 'match', hang: 'hang', stand: 'stand', artwork: 'layers', faces: 'layers', insert: 'plaques', ins: 'layers', frame: 'frames', frm: 'layers', orn: 'leaf', parts: 'fit', 'Start': 'start', 'Points': 'stars', 'Shape': 'shape', 'Treetop and openings': 'tree', 'Print': 'print', 'Fold and glue guide': 'fold', 'Colours': 'colours', 'Printer': 'printer'};
   return n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[same[n] || n] || I.start}</svg>` })();
 
 /* ---------- settings ---------- */
@@ -53,7 +55,7 @@ globalThis.Prefs = (() => {
 
 /* ---------- the tools and what surrounds them ---------- */
 globalThis.Shell = (() => {
-  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
+  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), btn = (sh, icon, label, key) => `<button class="ib" data-sh="${sh}" aria-label="${label}" title="${label}${key ? ` (${key})` : ''}">${Icon(icon)}</button>`;
   const probe = document.createElement('i'); probe.hidden = true;
   // the colour a CSS variable has right now in the preview, for the 3D scenes
@@ -116,7 +118,7 @@ globalThis.Shell = (() => {
       + '<p>Changing these updates all the tools at once. You can still set another bed for one design under Print.</p>' + num('price', 'Filament price per kg', 0, 1e5, '', .01) + `<div class="r"><label for="pr-currency">Currency</label><input class="txt" id="pr-currency" data-set="currency" maxlength="6" value="${esc(Prefs.v.currency)}" placeholder="kr, €, $"></div><p>With a price, the cost shows beside the weight. 0 turns it off.</p>`],
     files: ['file', 'Files and backup', () => seg('format', 'Main export button', [['mf3', '3MF'], ['stl', 'STL'], ['step', 'STEP']]) + '<p>3MF keeps the parts and their names together for OrcaSlicer. The other two stay beside it.</p><div class="seg"><span>Backup</span></div><p>One file with your designs, filaments, profiles and settings. They are stored only in this browser, so save a copy now and then.</p>'
       + `<div class="add"><button data-act="backup">Save a backup</button><button data-act="restore">Restore a backup</button></div><div class="seg"><span>Clear</span></div><p>Removes everything PLAyForge has stored in this browser. This cannot be undone.</p><div class="add"><button data-act="clear">${sure ? 'Yes, delete everything' : 'Delete everything'}</button></div><p role="status">${esc(note)}</p>`],
-    keys: ['keys', 'Shortcuts', () => `<table class="keys">${[['Undo', 'Ctrl', 'Z'], ['Redo', 'Ctrl', 'Y'], ['My designs', 'Ctrl', 'S'], ['Open a file', 'Ctrl', 'O'], ['Export', 'Ctrl', 'E'], ['Switch view', '1', '–', '5'], ['Switch tool', 'Shift', '1', '–', '6'], ['Design or Print', 'P'], ['Reset the view', 'R'], ['Hide or show the panel', 'H'], ['Dark or light', 'T'], ['Settings', ','], ['This list', '?']].map(([l, ...k]) => `<tr><td>${l}</td><td>${k.map(x => x === '–' ? ' to' : `<kbd>${x}</kbd>`).join('')}</td></tr>`).join('')}</table>`]};
+    keys: ['keys', 'Shortcuts', () => `<table class="keys">${[['Undo', 'Ctrl', 'Z'], ['Redo', 'Ctrl', 'Y'], ['My designs', 'Ctrl', 'S'], ['Open a file', 'Ctrl', 'O'], ['Export', 'Ctrl', 'E'], ['Switch view', '1', '–', '5'], ['Switch tool', 'Shift', '1', '–', '7'], ['Design or Print', 'P'], ['Reset the view', 'R'], ['Hide or show the panel', 'H'], ['Dark or light', 'T'], ['Settings', ','], ['This list', '?']].map(([l, ...k]) => `<tr><td>${l}</td><td>${k.map(x => x === '–' ? ' to' : `<kbd>${x}</kbd>`).join('')}</td></tr>`).join('')}</table>`]};
   function prefsDraw() { const y = pd.querySelector('.pp')?.scrollTop || 0, f = document.activeElement?.id;
     pd.innerHTML = `<div class="dh"><h2 id="pr-t">${Icon('settings')}Settings</h2><button class="ib" data-x aria-label="Close">${Icon('close')}</button></div><div class="pb"><div class="pn">${Object.entries(PAGES).map(([k, p]) => `<button data-page="${k}" aria-pressed="${k === page}">${Icon(p[0])}${p[1]}</button>`).join('')}</div><div class="pp">${PAGES[page][2]()}</div></div>`; pd.querySelector('.pp').scrollTop = y; if (f && $(f)) $(f).focus() }
   const settings = p => { page = p || page; sure = false; note = ''; prefsDraw(); if (!pd.open) pd.showModal() };
@@ -130,12 +132,12 @@ globalThis.Shell = (() => {
     if (d.act === 'restore') bf.click();
     if (d.act === 'clear') { if (!sure) { sure = true; return prefsDraw() } mineKeys().forEach(k => localStorage.removeItem(k)); leave() } });
   pd.addEventListener('change', e => { const t = e.target, k = t.dataset.set; if (!k) return; if (t.type === 'checkbox') return change(k, t.checked); if (t.type === 'number') { const v = parseFloat(t.value); return Number.isFinite(v) ? change(k, v) : prefsDraw() } change(k, t.value) });
-  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
+  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame|art|handle)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
   const bf = document.createElement('input'); bf.type = 'file'; bf.accept = '.json'; bf.hidden = true; bf.id = 'backup-file'; document.body.append(bf);
   bf.onchange = async () => { const f = bf.files[0]; bf.value = ''; if (!f) return; const was = {}; let o;
     try { o = JSON.parse(await f.text()); if (o.app !== 'PLAyForge' || !o.data || typeof o.data !== 'object') throw 0 } catch (e) { note = 'That file is not a PLAyForge backup.'; return prefsDraw() }
     for (const k of mineKeys()) was[k] = localStorage.getItem(k);
-    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
+    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame|art|handle)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
     catch (e) { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in was) localStorage.setItem(k, was[k]); note = 'The backup did not fit in this browser. Nothing was changed.'; prefsDraw() } };
 
   /* ---------- buttons and keys ---------- */
@@ -146,7 +148,7 @@ globalThis.Shell = (() => {
     if (s === 'file') { menu.showPopover(); const r = b.getBoundingClientRect(); menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.right - menu.offsetWidth)) + 'px'; menu.style.top = r.bottom + 6 + 'px' } });
   addEventListener('keydown', e => { if (document.querySelector('dialog[open]')) return; const t = e.target, typing = t.matches && t.matches('textarea,select,input:not([type=checkbox]):not([type=range]):not([type=color])'), c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), h = now(); let f = null;
     if (c && !e.altKey) { if (h) f = {s: designs, o: files.open, e: () => h.root.querySelector('.exp .fav').click(), ...(typing ? {} : {z: () => e.shiftKey ? h.redo() : h.undo(), y: h.redo})}[k] }
-    else if (!typing && !e.altKey) { const n = /^Digit([1-6])$/.exec(e.code); if (n && e.shiftKey) f = () => location.hash = '#' + TOOLS[n[1] - 1]; else if (n && h) f = () => h.root.querySelectorAll('.tabs [data-v]')[n[1] - 1]?.click();
+    else if (!typing && !e.altKey) { const n = /^Digit([1-7])$/.exec(e.code); if (n && e.shiftKey) f = () => location.hash = '#' + TOOLS[n[1] - 1]; else if (n && h) f = () => h.root.querySelectorAll('.tabs [data-v]')[n[1] - 1]?.click();
       else f = {',': () => settings(), '?': () => settings('keys'), t: flip, ...(h ? {r: h.home, h: panel, p: () => phase(document.body.dataset.phase === 'print' ? 'design' : 'print')} : {})}[k] }
     if (f) { e.preventDefault(); f() } });
   document.querySelectorAll('[data-icon]').forEach(e => e.insertAdjacentHTML('afterbegin', Icon(e.dataset.icon)));

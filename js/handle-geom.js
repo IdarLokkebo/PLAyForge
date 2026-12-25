@@ -1,0 +1,126 @@
+/* Handle maker geometry: grips for kettles, pans, pots and other equipment.
+   The handle is modelled in use: it starts at the origin and runs along +x, the width is y and the thickness is z.
+   A swept grip (rings joined into one closed mesh) with an optional mounting tab, an axial screw bore or a hanging hole.
+   The part sent to the printer is the same body turned flat or onto its side, with its lowest point at z = 0. */
+globalThis.HANDLE_DEFAULTS = () => ({
+  style: 'modern', len: 140, w: 26, t: 22, neck: 25, neckT: 70, taper: 10, tipR: 12,
+  curve: 'arc', bend: 0, lift: 12, swell: 0, grooves: 0, grooveD: 25,
+  mount: 'tab', tabW: 34, tabL: 40, tabT: 5, holes: 2, holeD: 4.2, gap: 22, csink: true, nut: false, clr: .2,
+  boreD: 5, boreDepth: 25, hangD: 0,
+  material: 'petg', orient: 'flat', layer: .2,
+  colors: [{name: 'Grey', hex: '#8b929b', finish: 'matte'}],
+  bedX: 256, bedY: 256});
+
+// name, allowed bending stress across the layers (MPa, a cautious value for printed parts), and the temperature to stay well under
+globalThis.HANDLE_MATERIALS = {pla: ['PLA', 25, 50], petg: ['PETG', 22, 70], asa: ['ASA or ABS', 20, 90], pa: ['Nylon or PA-CF', 40, 120]};
+
+globalThis.HandleGeom = (THREE, wasm, tris) => {
+const {Manifold, CrossSection: CS, Mesh} = wasm, TAU = Math.PI * 2, RAD = Math.PI / 180;
+let pool = [];
+const K = m => (pool.push(m), m);
+const free = () => { pool.forEach(m => { try { m.delete() } catch (e) {} }); pool = [] };
+const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x) };
+const bump = (v, c, w) => Math.exp(-(((v - c) / w) ** 2));
+const spow = (x, e) => Math.sign(x) * Math.abs(x) ** e;
+const M = 48; // points round each ring
+
+/* the size of the grip at distance s from its start: half width, half thickness above and below the middle, and how square the section is */
+function sizes(P, s) {
+  const a0 = P.w / 2, b0 = P.t / 2, len = P.len, nk = Math.min(P.neck, len - 15), v = Math.min(1, Math.max(0, (s - nk) / (len - nk))), tp = P.taper / 100;
+  let a, bt, bb, n;
+  if (P.style === 'modern') { n = 4; a = 1 - tp * v; bt = bb = 1 - .3 * tp * v }
+  else if (P.style === 'simple') { n = 2.2; a = bt = bb = 1 - .6 * tp * v }
+  else if (P.style === 'comfort') { n = 2.5; a = bt = bb = 1 - .6 * tp * v }
+  else { // art nouveau: a slim stem, a soft belly, a narrow waist and a leaf-like end
+    n = 2; a = .62 + .5 * bump(v, .34, .2) + .75 * bump(v, .92, .13); bt = bb = .85 + .25 * bump(v, .34, .2) + .2 * bump(v, .92, .13); a *= 1 - .3 * tp * v }
+  const sw = P.swell / 100 * Math.sin(Math.PI * v) ** 1.3; a *= 1 + sw; bt *= 1 + .7 * sw; bb *= 1 + .7 * sw;
+  if (P.grooves > 0) { let g = 0; for (let k = 0; k < P.grooves; k++) g = Math.max(g, bump(v, .15 + .7 * (k + .5) / P.grooves, .28 / P.grooves)); bb *= Math.max(.35, 1 - P.grooveD / 100 * g) }
+  const nf = nk < 1 ? 1 : s <= nk ? P.neckT / 100 : P.neckT / 100 + (1 - P.neckT / 100) * sm((s - nk) / Math.max(8, .25 * (len - nk)));
+  let e = 1; if (P.tipR > 0 && s > len - P.tipR) { const w = (s - (len - P.tipR)) / P.tipR; e = Math.max(.05, Math.sqrt(Math.max(0, 1 - w * w))) }
+  return {a: a0 * a * nf * e, bt: b0 * bt * nf * e, bb: b0 * bb * nf * e, n}
+}
+const headings = (P, s) => { const nk = Math.min(P.neck, P.len - 15), t = Math.max(0, (s - nk) / (P.len - nk)), sh = P.curve === 's' ? Math.sin(TAU * t) : t; return [P.bend * sh * RAD, P.lift * sh * RAD] };
+const ring = sz => [...Array(M)].map((_, j) => { const t = TAU * j / M, c = Math.cos(t), s = Math.sin(t), e = 2 / sz.n; return [sz.a * spow(c, e), (s >= 0 ? sz.bt : sz.bb) * spow(s, e)] });
+
+// second moment of a section about its own middle, for bending up and down (y) and sideways (x)
+function section(p) {
+  let A = 0, cx = 0, cy = 0, ix = 0, iy = 0;
+  for (let i = 0; i < p.length; i++) { const [x0, y0] = p[i], [x1, y1] = p[(i + 1) % p.length], c = x0 * y1 - x1 * y0;
+    A += c / 2; cx += (x0 + x1) * c / 6; cy += (y0 + y1) * c / 6; ix += c * (y0 * y0 + y0 * y1 + y1 * y1) / 12; iy += c * (x0 * x0 + x0 * x1 + x1 * x1) / 12 }
+  cx /= A; cy /= A; ix -= A * cy * cy; iy -= A * cx * cx;
+  const ymax = Math.max(...p.map(q => Math.abs(q[1] - cy))), xmax = Math.max(...p.map(q => Math.abs(q[0] - cx)));
+  return {A, Zy: ix / ymax, Zx: iy / xmax} }
+
+function build(P) { try { return build2(P) } finally { free() } }
+function build2(P) {
+  const notes = [], len = P.len, nk = Math.min(P.neck, len - 15), N = Math.max(30, Math.min(90, Math.round(len / 3)));
+  /* the swept grip */
+  let pos = [0, 0, 0]; const R = [], ds = len / N;
+  for (let i = 0; i <= N; i++) {
+    const s = i * ds, [th, ph] = headings(P, s), T = [Math.cos(ph) * Math.cos(th), Math.cos(ph) * Math.sin(th), Math.sin(ph)];
+    let S = [-T[1], T[0], 0]; const l = Math.hypot(S[0], S[1]) || 1; S = S.map(x => x / l); const U = [T[1] * S[2] - T[2] * S[1], T[2] * S[0] - T[0] * S[2], T[0] * S[1] - T[1] * S[0]];
+    R.push({s, pos: pos.slice(), T, S, U, sz: sizes(P, s)});
+    const [tm, pm] = headings(P, s + ds / 2); pos = [pos[0] + Math.cos(pm) * Math.cos(tm) * ds, pos[1] + Math.cos(pm) * Math.sin(tm) * ds, pos[2] + Math.sin(pm) * ds] }
+  const verts = [], idx = [];
+  for (const r of R) { r.poly = ring(r.sz); for (const [x, y] of r.poly) verts.push(r.pos[0] + r.S[0] * x + r.U[0] * y, r.pos[1] + r.S[1] * x + r.U[1] * y, r.pos[2] + r.S[2] * x + r.U[2] * y) }
+  const c0 = verts.length / 3; verts.push(...R[0].pos); const c1 = c0 + 1; verts.push(...R[N].pos);
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = (i + 1) * M + (j + 1) % M, d = (i + 1) * M + j; idx.push(a, b, c, a, c, d) }
+  for (let j = 0; j < M; j++) { idx.push(c0, (j + 1) % M, j); idx.push(c1, N * M + j, N * M + (j + 1) % M) }
+  const mesh = new Mesh({numProp: 3, vertProperties: Float32Array.from(verts), triVerts: Uint32Array.from(idx)});
+  let body = K(new Manifold(mesh));
+  if (body.isEmpty()) return {empty: true, notes: ['The grip could not be built. Try a larger size or a gentler curve.']};
+
+  /* the mount */
+  const t0 = R[0].sz, tabT = Math.min(P.tabT, 2 * Math.min(t0.bt, t0.bb)), hole = P.holeD + P.clr;
+  const cyl = (d, h, at, axis = [0, 0, 1]) => { // a cylinder centred on `at`, pointing along `axis`
+    const c = K(Manifold.cylinder(h, d / 2, d / 2, 40, true)), z = new THREE.Vector3(...axis).normalize(), x = Math.abs(z.x) < .9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), y = new THREE.Vector3().crossVectors(z, x).normalize();
+    x.crossVectors(y, z); const mat = new THREE.Matrix4().makeBasis(x, y, z).setPosition(...at); return K(c.transform(mat.elements)) };
+  if (P.mount === 'tab') {
+    const r = Math.min(4, P.tabW / 2 - .5, P.tabL / 2 - .5), cs = K(CS.square([P.tabL - 2 * r, P.tabW - 2 * r], true)), rr = K(cs.offset(r, 'Round', 2, 24));
+    body = K(body.add(K(K(rr.extrude(tabT)).translate([-P.tabL / 2 + 1, 0, -tabT / 2]))));
+    if (tabT < P.tabT - .01) notes.push(`The tab is ${tabT.toFixed(1)} mm thick, as thick as the narrow neck allows. Make the neck thicker for a thicker tab.`);
+    const span = P.gap * (P.holes - 1); let gap = P.gap;
+    if (span + hole + 5 > P.tabL - 1) { gap = P.holes > 1 ? Math.max(0, (P.tabL - 6 - hole) / (P.holes - 1)) : 0; notes.push(`The holes would not fit in the tab, so they sit ${gap.toFixed(1)} mm apart. Make the tab longer, or the distance smaller.`) }
+    if (hole + 5 > P.tabW) notes.push('The tab is narrow for the screw holes. Make it wider.');
+    for (let k = 0; k < P.holes; k++) { const x = -P.tabL / 2 + 1 + (k - (P.holes - 1) / 2) * gap;
+      body = K(body.subtract(cyl(hole, tabT + 2, [x, 0, 0])));
+      if (P.csink) { const d = Math.min(tabT, hole * .55), cone = K(Manifold.cylinder(d, hole / 2, hole / 2 + d, 40, false)); body = K(body.subtract(K(cone.translate([x, 0, tabT / 2 - d])))) }
+      if (P.nut) { const af = P.holeD * 1.6 + .3, dd = Math.min(Math.max(0, tabT - 1.2), P.holeD * .8), hx = K(CS.circle(af / Math.cos(Math.PI / 6) / 2, 6)); body = K(body.subtract(K(K(hx.extrude(dd + .2)).translate([x, 0, -tabT / 2 - .2])))) } }
+    if (P.nut && tabT < 3) notes.push('A nut pocket needs a thicker tab, about 3 mm or more.')
+  } else if (P.mount === 'axial') {
+    const bore = P.boreD + P.clr, wall = Math.min(t0.a, t0.bt, t0.bb) - bore / 2;
+    body = K(body.subtract(cyl(bore, P.boreDepth + 1, [P.boreDepth / 2 - .5, 0, 0], [1, 0, 0])));
+    if (wall < 2) notes.push(`The wall round the screw bore is only ${Math.max(0, wall).toFixed(1)} mm. Make the neck thicker or the bore smaller.`) }
+  if (P.hangD > 0) { const sh = len - Math.max(P.tipR, P.hangD / 2 + 4), r = R.reduce((b, q) => Math.abs(q.s - sh) < Math.abs(b.s - sh) ? q : b), room = Math.min(r.sz.a * 2, len - r.s);
+    body = K(body.subtract(cyl(P.hangD, 2 * Math.max(r.sz.bt, r.sz.bb) + 4, r.pos, r.U)));
+    if (r.sz.a * 2 < P.hangD + 5) notes.push('The end is too narrow for the hanging hole. Make the grip wider or the hole smaller.') }
+  if (body.isEmpty() || body.volume() < 10) return {empty: true, notes: ['Nothing is left of the handle. Try other sizes.']};
+
+  /* checks */
+  const rad = P.bend ? len / Math.abs(P.bend * RAD) : 1e9; if (P.curve === 'arc' && rad < P.w * .9 && P.bend) notes.push('The curve is tighter than the width of the grip, so the inside of the bend folds on itself. Use a smaller bend or a longer handle.');
+  if (P.orient === 'flat' && Math.abs(P.lift) > 3) notes.push('A lifted handle printed flat needs supports under the rising part. Print it on its side to avoid them.');
+  if (P.orient === 'side' && Math.abs(P.bend) > 3) notes.push('A sideways curve printed on its side needs supports. Print it flat to avoid them.');
+  if (P.orient === 'side' && P.mount !== 'none') notes.push('On its side the screw holes print horizontally. Test the fit and open them with a drill if needed.');
+  const mat = HANDLE_MATERIALS[P.material] || HANDLE_MATERIALS.petg;
+  notes.push(`Printed plastic is not food safe or heat safe. Keep it away from flames and surfaces hotter than about ${mat[2]} °C (${mat[0]}), and use the stand-off to keep heat away from the grip.`);
+
+  /* strength: the load hangs at three quarters of the length. Printed parts are weakest across the layers. */
+  const Lp = len * .75, across = 1, along = 1.8, est = {};
+  for (const [key, zk, f] of [['up', 'Zy', P.orient === 'flat' ? across : along], ['side', 'Zx', P.orient === 'flat' ? along : across]]) {
+    let best = 1e9, at = 0; for (const r of R) { const lever = Lp - r.s; if (lever < 8) continue; const F = mat[1] * f * section(r.poly)[zk] / lever; if (F < best) { best = F; at = r.s } }
+    est[key] = {kg: best / 9.81, at} }
+  if (P.mount === 'tab') { const hh = Math.max(1, P.tabW - hole), lever = Lp + P.tabL / 2, F = mat[1] * (P.orient === 'flat' ? across : along) * hh * tabT * tabT / 6 / lever; est.tab = {kg: F / 9.81} }
+  if (est.up.kg < 1.5) notes.push(`Weak: it holds about ${est.up.kg.toFixed(1)} kg at three quarters of its length. Make it thicker or shorter, or print it in a stronger material.`);
+
+  /* views of the design, turned for the printer */
+  const top = K(body.project()), side = K(K(body.rotate([-90, 0, 0])).project());
+  let pm = body; pm = P.orient === 'side' ? K(pm.rotate([90, 0, 0])) : pm;
+  const b = pm.boundingBox(); pm = K(pm.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]]));
+  const pb = pm.boundingBox(), W = pb.max[0] - pb.min[0], D = pb.max[1] - pb.min[1];
+  if (W > P.bedX - 2 || D > P.bedY - 2) notes.push(`The handle is ${Math.ceil(W)} × ${Math.ceil(D)} mm on the plate, larger than the bed. Try printing it at an angle in the slicer, or make it shorter.`);
+  const tr = tris(body), pt = tris(pm), vol = body.volume(), db = body.boundingBox();
+  return {empty: false, notes, tris: tr, print: pt, vol, est, W, D, hgt: pb.max[2], bb: {min: db.min, max: db.max}, top: top.toPolygons(), side: side.toPolygons(),
+    rings: R.map(r => ({s: r.s, poly: r.poly, a: r.sz.a, bt: r.sz.bt, bb: r.sz.bb})), mat, tabT, hole, nk,
+    parts: [{name: 'Handle', key: 'handle', bodies: [{slot: 0, tris: pt, vol}]}]} }
+return {build, free};
+};

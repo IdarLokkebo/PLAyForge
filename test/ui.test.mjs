@@ -23,7 +23,7 @@ for (const look of ['dark', 'light']) {
     const root = document.documentElement, host = look === 'dark' ? 'light' : 'dark', low = []; Prefs.set({theme: look}); root.dataset.theme = host; root.style.colorScheme = host;
     const probe = document.body.appendChild(document.createElement('i')), lum = v => { probe.style.color = `var(${v})`; const [r, g, b] = getComputedStyle(probe).color.match(/[\d.]+/g).map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b };
     const ratio = (a, b) => { a = lum(a); b = lum(b); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) }, was = document.body.dataset.tool, right = (lum('--bg') < .1) === (look === 'dark');
-    for (const t of ['stars', 'coins', 'plaques', 'frames', 'art', 'filaments']) { document.body.dataset.tool = t; if (Math.min(ratio('--acc', '--bg'), ratio('--on', '--acc')) < 4.5) low.push(t) }
+    for (const t of ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'filaments']) { document.body.dataset.tool = t; if (Math.min(ratio('--acc', '--bg'), ratio('--on', '--acc')) < 4.5) low.push(t) }
     document.body.dataset.tool = was; probe.remove(); delete root.dataset.theme; root.style.colorScheme = ''; Prefs.set({theme: 'dark'}); return {right, low} }, look);
   ok(`${look} wins over the viewer's own theme`, r.right); ok(`accents are readable in ${look}${r.low.length ? ': not ' + r.low : ''}`, !r.low.length) }
 ok('every header has an icon', await ev(() => [...document.querySelectorAll('summary,.top,.fh h1,.tools a')].every(s => s.querySelector('svg.ic'))));
