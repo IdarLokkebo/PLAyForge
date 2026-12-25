@@ -36,6 +36,9 @@ Patterns are drawn flat and bent onto both sides of the grip: chevrons, dots, ro
 - Belt loop: a printed tunnel for a belt of a given width and thickness, glued to the back. It prints standing with the tunnel vertical.
 - Parts that are longer than the bed are turned to sit diagonally; ones that still do not fit get a note.
 
+## Handle to scabbard joint
+Some knives have a handle front that is angled, sloped or curved. **Handle to scabbard joint** sets an angle (-60 to 60°, positive leans the top of the face towards the blade) and a curve (positive scoops the face, negative domes it). The handle front and the scabbard mouth follow the same line, so they stay matched. Straight (0°, 0 mm) is the default. The mouth distance is measured along the middle of the blade. **Untested** in plastic.
+
 ## Fit tests
 *Print: Quick fit tests* swaps the model for thin plates, by default 4 layers (0.8 mm):
 1. **Tang outline:** a hole the shape of the tang, with clearance. Lay the real tang in it.

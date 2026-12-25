@@ -14,6 +14,7 @@ globalThis.KNIFE_DEFAULTS = () => ({
   deco: {preset: 'none', mode: 'engrave', depth: .8, from: .12, to: .88, size: 12, gap: 8, lw: 1.6, both: true, svg: null, svgN: 3},
   blade: {len: 160, w: 30, t: 3.5, tip: 'drop', svg: null, flip: false, svgW: 0},
   scab: {wall: 6, top: 2.6, clr: .35, round: 1.8, mouthAt: 8, tipGap: 3, closure: 'screws', n: 6, d: 3, pegH: 3, drain: true, loop: 'tunnel', bW: 40, bT: 5, loopAt: .35},
+  front: {angle: 0, curve: 0},
   fit: {layers: 4, len: 50},
   colors: [{name: 'Walnut', hex: '#7a4e2d', finish: 'matte'}, {name: 'Bone', hex: '#e8e0cc', finish: 'basic'}, {name: 'Leather', hex: '#4a3426', finish: 'matte'}, {name: 'Brass', hex: '#c9a24a', finish: 'metal'}],
   slotH: 0, slotD: 1, slotS: 2, layer: .2, bedX: 256, bedY: 256});
@@ -62,10 +63,15 @@ function profile(P) {
   const surf = (x, y) => { const d = dims(x), t = Math.abs(y - d.yc) / d.a; return t >= 1 ? 0 : d.b * Math.pow(1 - Math.pow(t, d.n), 1 / d.n) };
   return {dims, surf, rings, L} }
 const section = (d, x, n = 44) => [...Array(n)].map((_, i) => { const t = i / n * TAU, c = Math.cos(t), s = Math.sin(t); return [x, d.yc + d.a * Math.sign(c) * Math.pow(Math.abs(c), 2 / d.n), d.b * Math.sign(s) * Math.pow(Math.abs(s), 2 / d.n)] });
-function gripSolid(pf) {
-  const xs = new Set(), N = Math.max(8, Math.ceil(pf.L / 1.4)); for (let i = 0; i <= N; i++) xs.add(+(pf.L * i / N).toFixed(3));
+/* where the handle meets the blade: the front face is a line that can lean and bow, x = x0 + f(y). Handle and scabbard mouth share it. */
+const frontOf = (P, hRef) => { const F = P.front, t = Math.tan(F.angle * Math.PI / 180), h = Math.max(8, hRef), f = y => { const q = Math.max(-h, Math.min(h, y)); return t * q - F.curve * (q / h) ** 2 };
+  return {f, on: Math.abs(F.angle) > .01 || Math.abs(F.curve) > .01, ext: Math.abs(t) * h + Math.abs(F.curve) + 1} };
+// the side of the face that keeps material: x >= x0 + f(y) (back = false: x <= x0 + f(y))
+const frontCS = (fr, x0, back, far = 1e4) => { const pts = []; for (let i = 0; i <= 40; i++) { const y = -120 + 240 * i / 40; pts.push([x0 + fr.f(y), y]) } const e = back ? far : -far; return cs([...pts, [e, 120], [e, -120]]) };
+function gripSolid(pf, extra = 0) {
+  const xs = new Set(), LL = pf.L + extra, N = Math.max(8, Math.ceil(LL / 1.4)); for (let i = 0; i <= N; i++) xs.add(+(LL * i / N).toFixed(3));
   for (const c of pf.rings) for (const k of [-.5, -.25, 0, .25, .5]) xs.add(+(c + k * 1.8).toFixed(3));
-  const X = [...xs].filter(x => x >= 0 && x <= pf.L).sort((a, b) => a - b), S = X.map(x => section(pf.dims(x), x)), seg = [];
+  const X = [...xs].filter(x => x >= 0 && x <= LL).sort((a, b) => a - b), S = X.map(x => section(pf.dims(x), x)), seg = [];
   for (let i = 0; i + 1 < X.length; i++) seg.push(K(Manifold.hull([...S[i], ...S[i + 1]])));
   return MU(seg) }
 
@@ -88,6 +94,7 @@ function bladeShape(P) {
   if (B.tip === 'clip' || B.tip === 'drop') dn[N][1] = up[N][1] = w * .1 - (B.tip === 'clip' ? 0 : 0);
   const pts = [...up, ...dn.reverse()].filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 1e-4);
   return cs(pts) }
+const bladeHalf = c => { const b = c.bounds(); return (b.max[1] - b.min[1]) / 2 };
 const widthAt = (c, x, w = 1.5) => { const s = and(c, cs(rect(x - w / 2, -1e4, x + w / 2, 1e4))); if (s.isEmpty()) return 0; const b = s.bounds(); return b.max[1] - b.min[1] };
 const spanAt = (c, x, w = 1.5) => { const s = and(c, cs(rect(x - w / 2, -1e4, x + w / 2, 1e4))); if (s.isEmpty()) return null; const b = s.bounds(); return [b.min[1], b.max[1]] };
 
@@ -126,12 +133,12 @@ function build(P) {
   R.side = {holes: P.holes.map(h => ({...h}))}; R.L = L;
   const addPart = (key, name, bodies, o = {}) => { bodies = bodies.filter(b => b.m && !b.m.isEmpty()); if (bodies.length) parts.push({key, name, bodies, print: true, at: [0, 0, 0], ex: [0, 0, 0], ...o}) };
   if (wantH) {
-    const solid = gripSolid(pf), tb = tang.bounds(), outline = K(solid.project());
+    const fr = frontOf(P, bladeHalf(blade)); let solid = gripSolid(pf, fr.on ? fr.ext : 0); if (fr.on) solid = and(solid, ext(frontCS(fr, L, false), -200, 200)); const tb = tang.bounds(), outline = K(solid.project());
     // the tang must stay inside the grip with wall left over
     const inner = grow(outline, -1.6), out = minus2(and(tang, cs(rect(-1e3, -1e3, L - 1.8, 1e3))), inner); if (out && out > .5) notes.push(`The tang pokes out of the grip, or leaves less than 1.6 mm of wall at the side, over ${out.toFixed(0)} mm².`);
     let thin = 1e9; for (let x = Math.max(0, tb.min[0]); x <= L; x += 4) thin = Math.min(thin, pf.dims(x).b * 2 - (T.t + 2 * tc)); if (thin < 3) notes.push(`The grip is only ${Math.max(0, thin / 2).toFixed(1)} mm thick on each side of the tang at its thinnest. Make the grip thicker or the tang thinner.`);
     if (tb.min[0] < 0) notes.push('The tang is longer than the grip.');
-    const pocket = MU([ext(grow(tang, tc), -T.t / 2 - tc, T.t / 2 + tc), ext(cs(rect(L - 1, T.y - T.wBase, L + 2, T.y + T.wBase)), -T.t / 2 - tc, T.t / 2 + tc)]);
+    const pocket = MU([ext(grow(tang, tc), -T.t / 2 - tc, T.t / 2 + tc), ext(cs(rect(L - 1, T.y - T.wBase, L + 2 + (fr.on ? fr.ext : 0), T.y + T.wBase)), -T.t / 2 - tc, T.t / 2 + tc)]);
     const mb = Math.max(...[0, L / 2, L].map(x => pf.dims(x).b)) + 4, cut = [pocket];
     for (const h of P.holes) { cut.push(cyl(h.d / 2, 2 * mb, h.x, h.y, -mb));
       if (h.head > h.d && h.hd > 0) for (const s of [1, -1]) { const zs = Math.max(h.d, pf.surf(h.x, h.y)); const c = cyl(h.head / 2, h.hd + 4, h.x, h.y, zs - h.hd); cut.push(s > 0 ? c : K(c.mirror([0, 0, 1]))) } }
@@ -193,8 +200,8 @@ const minus2 = (a, b) => { const d = K(a.subtract(b)); return d.isEmpty() ? 0 : 
 /* ---------- the scabbard ---------- */
 function scabbard(P, blade, notes) {
   const S = P.scab, B = P.blade, clr = S.clr, w = S.wall, m0 = S.mouthAt, pd = B.t / 2 + clr, Ht = pd + S.top, r = Math.max(0, Math.min(S.round, S.top, Ht * .6)), bb = blade.bounds();
-  const sp = spanAt(blade, m0 + .5) || [bb.min[1], bb.max[1]], lead = cs(rect(m0 - 12, sp[0], m0 + 1, sp[1]));
-  const clip = cs(rect(m0, -1e4, 1e4, 1e4)), bl = grow(blade, clr);
+  const sp = spanAt(blade, m0 + .5) || [bb.min[1], bb.max[1]], fr = frontOf(P, bladeHalf(blade)), lead = cs(rect(m0 - 12 - fr.ext, sp[0], m0 + 1 + fr.ext, sp[1]));
+  const clip = fr.on ? frontCS(fr, m0, true) : cs(rect(m0, -1e4, 1e4, 1e4)), bl = grow(blade, clr);
   const pocket = U([bl, grow(lead, clr), K(bl.translate([S.tipGap, 0]))]), body2 = and(pocket, clip), outer = and(grow(body2, w), clip);
   const slab = (o, z0, z1) => ext(o, z0, z1);
   const steps = [slab(outer, 0, Ht - r)]; for (let j = 0; j < 6 && r > 0; j++) { const za = Ht - r + j * r / 6, zb = Ht - r + (j + 1) * r / 6, zm = j * r / 6 + r / 12, ins = r - Math.sqrt(Math.max(0, r * r - zm * zm)); steps.push(slab(grow(outer, -ins), za - .02, zb)) }
@@ -202,7 +209,7 @@ function scabbard(P, blade, notes) {
   // where the closing screws or pins go: along the middle of the rim, away from the mouth
   const ring = pathsOf(grow(body2, w / 2)).sort((a, b) => b.length - a.length)[0] || [], pts = [], hole = [];
   if (S.closure !== 'glue' && ring.length) { const dense = []; for (let i = 0; i < ring.length; i++) { const a = ring[i], c = ring[(i + 1) % ring.length], n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / .5)); for (let j = 0; j < n; j++) dense.push([a[0] + (c[0] - a[0]) * j / n, a[1] + (c[1] - a[1]) * j / n]) }
-    const ok = dense.filter(p => p[0] > m0 + 3); for (let k = 0; k < S.n && ok.length; k++) pts.push(ok[Math.min(ok.length - 1, Math.floor((k + .5) * ok.length / S.n))]) }
+    const ok = dense.filter(p => p[0] > m0 + fr.f(p[1]) + 3); for (let k = 0; k < S.n && ok.length; k++) pts.push(ok[Math.min(ok.length - 1, Math.floor((k + .5) * ok.length / S.n))]) }
   const mk = side => { const cutters = [cavity]; let add = [];
     for (const [x, y] of pts) {
       if (S.closure === 'screws') { if (side === 'A') { cutters.push(cyl((S.d + .3) / 2, Ht + 2, x, y, -1), K(K(Manifold.cylinder(1.6, (S.d + .3) / 2, S.d * .95, 24)).translate([x, y, Ht - 1.6 + .01]))) } else cutters.push(cyl(S.d * .4, Ht - .8 + 1, x, y, -1)) }
