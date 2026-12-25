@@ -15,11 +15,25 @@ let win, port, server, updating = false, quitting = false;
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
+const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.json': 'application/json'};
+function listen(p) {
+  const root = path.join(__dirname, '..');
+  const s = require('node:http').createServer((q, r) => {
+    try {
+      const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = path.normalize(path.join(root, u === '/' ? 'index.html' : u));
+      if (!f.startsWith(root + path.sep) || /[\\/](desktop|node_modules)[\\/]/.test(f)) throw 0;
+      fs.readFile(f, (err, buf) => err ? r.writeHead(404).end('Not found') : r.writeHead(200, {'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache'}).end(buf));
+    } catch { r.writeHead(404).end('Not found'); }
+  });
+  return new Promise((ok, no) => s.once('error', no).listen(p, '127.0.0.1', () => ok(s)));
+}
 async function startServer() {
-  const {serve} = await import(require('node:url').pathToFileURL(path.join(__dirname, '..', 'tools', 'serve.mjs')).href);
-  for (let p = PORT; p < PORT + 20; p++) { try { server = await serve(p); return p; } catch (e) { if (e.code !== 'EADDRINUSE') throw e; } }
+  for (let p = PORT; p < PORT + 20; p++) { try { server = await listen(p); return p; } catch (e) { if (e.code !== 'EADDRINUSE') throw e; } }
   throw new Error('No free port');
 }
+const log = m => { try { fs.appendFileSync(path.join(data(), 'playforge.log'), new Date().toISOString() + ' ' + m + '\n'); } catch {} };
+const fail = e => { log('FATAL ' + (e && e.stack || e)); try { dialog.showErrorBox('PLAyForge could not start', String(e && e.stack || e).slice(0, 800) + '\n\nDetails: ' + path.join(data(), 'playforge.log')); } catch {} app.exit(1); };
+process.on('uncaughtException', fail); process.on('unhandledRejection', fail);
 
 const dump = async () => { try { return JSON.parse(await win.webContents.executeJavaScript('JSON.stringify(localStorage)')); } catch { return null; } };
 async function saveMirror() {
@@ -93,6 +107,7 @@ function menu() {
 }
 
 app.whenReady().then(async () => {
+  log('starting ' + app.getVersion());
   port = await startServer();
   win = new BrowserWindow({width: 1400, height: 900, minWidth: 900, minHeight: 600, backgroundColor: '#14162a', title: 'PLAyForge', webPreferences: {contextIsolation: true, sandbox: true}});
   menu();
@@ -103,6 +118,12 @@ app.whenReady().then(async () => {
   win.on('close', async e => { if (quitting) return; e.preventDefault(); quitting = true; try { await saveMirror(); } catch {} win.destroy(); });
   setInterval(() => { if (!updating) saveMirror(); }, 60000);
   await win.loadURL(`http://127.0.0.1:${port}/`);
+  log('window loaded');
+  if (process.env.PLAYFORGE_SMOKE) { // CI check: the page really rendered, then quit
+    await new Promise(r => setTimeout(r, 4000));
+    const t = await win.webContents.executeJavaScript('document.title+"|"+document.querySelectorAll(".tools a").length+"|"+!!window.THREE');
+    fs.writeFileSync(process.env.PLAYFORGE_SMOKE, t); quitting = true; app.exit(0);
+  }
   if (app.isPackaged) setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 5000);
-});
+}).catch(fail);
 app.on('window-all-closed', () => { if (server) server.close(); app.quit(); });

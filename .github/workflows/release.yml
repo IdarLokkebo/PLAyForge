@@ -25,6 +25,22 @@ jobs:
           v=$(node -p "require('./package.json').version")
           [ "${GITHUB_REF_NAME#v}" = "$v" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1; }
       - run: npx electron-builder --win nsis --publish never
+      - name: Install it silently and check that a window really opens
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist -Filter "PLAyForge Setup *.exe" | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList "/S" -PassThru
+          if (-not $p.WaitForExit(180000)) { throw "Installer did not finish in 3 minutes" }
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\PLAyForge\PLAyForge.exe"
+          if (-not (Test-Path $exe)) { throw "Not installed at $exe" }
+          $out = Join-Path $env:RUNNER_TEMP "smoke.txt"
+          $env:PLAYFORGE_SMOKE = $out
+          $app = Start-Process $exe -PassThru
+          if (-not $app.WaitForExit(90000)) { $app.Kill(); Get-Content "$env:APPDATA\PLAyForge\playforge.log" -ErrorAction SilentlyContinue; throw "App never opened a window" }
+          Get-Content "$env:APPDATA\PLAyForge\playforge.log"
+          $r = Get-Content $out
+          Write-Host "Page says: $r"
+          if ($r -ne "PLAyForge|10|true") { throw "Page did not render as expected: $r" }
       - uses: actions/upload-artifact@v4
         with:
           name: PLAyForge-installer
