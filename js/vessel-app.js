@@ -34,7 +34,7 @@ const R = {layer: ['Layer height', .05, .4, .01, 'mm'], clr: ['Fit clearance', .
   'cont.w': ['Width', 25, 200, .5, 'mm'], 'cont.d': ['Depth', 25, 200, .5, 'mm'], 'cont.h': ['Height', 15, 200, .5, 'mm'], 'cont.wall': ['Wall thickness', 1.2, 8, .1, 'mm'], 'cont.floor': ['Floor thickness', 1.2, 10, .1, 'mm'], 'cont.corner': ['Round the corners', 0, 40, .5, 'mm'],
   'cont.lidT': ['Lid top thickness', 1.6, 10, .2, 'mm'], 'cont.lidWall': ['Lid wall', 1.6, 6, .1, 'mm'], 'cont.lipH': ['Lid skirt depth', 4, 30, .5, 'mm'], 'cont.plugH': ['Plug depth', 3, 25, .5, 'mm'], 'cont.pitch': ['Thread pitch', 2, 8, .1, 'mm'], 'cont.depth': ['Thread depth', 1, 3, .1, 'mm'], 'cont.thLen': ['Thread length', 5, 30, .5, 'mm']};
 const E = {kind: [['bottle'], ['container']], 'bottle.closure': [['cork'], ['screw'], ['plug'], ['snap'], ['none']], 'bottle.cork.top': [['plain'], ['knurled'], ['hex']], 'bottle.screw.top': [['plain'], ['knurled'], ['hex']], 'bottle.snap.top': [['plain'], ['knurled'], ['hex']],
-  'cont.shape': [['round'], ['square'], ['rect'], ['hex']], 'cont.lid': [['screw'], ['fit'], ['slip'], ['none']], 'cont.top': [['plain'], ['knurled'], ['hex']]};
+  'bottle.screw.thread': [['custom'], ...Object.keys(VESSEL_THREADS).map(k => [k])], 'cont.thread': [['custom'], ...Object.keys(VESSEL_THREADS).map(k => [k])], 'cont.shape': [['round'], ['square'], ['rect'], ['hex']], 'cont.lid': [['screw'], ['fit'], ['slip'], ['none']], 'cont.top': [['plain'], ['knurled'], ['hex']]};
 const MAXPTS = 24;
 
 /* ---------- loading and checking designs ---------- */
@@ -80,16 +80,24 @@ const bottleShape = () => seg('bottle.solid', '', [[false, 'Fillable'], [true, '
 const contShape = () => seg('cont.shape', '', SHAPES) + `<p class="sub">Popular widths</p><div class="add">${[40, 60, 80, 100, 120].map(w => `<button data-w="${w}" aria-pressed="${P.cont.w === w}">${w} mm</button>`).join('')}</div>` + sl('cont.w') + (P.cont.shape === 'rect' ? sl('cont.d') : '') + sl('cont.h') + (P.cont.shape === 'round' ? '' : sl('cont.corner')) + help(ml(), 1);
 const wallBody = () => P.kind === 'bottle' ? (P.bottle.solid ? help('An ornamental bottle has no inside.', 1) : sl('bottle.wall') + sl('bottle.floor') + help('Four lines of a 0.4 mm nozzle (1.6 mm) is the least that holds liquid. Print with 100 % flow checked and the walls sealed.')) : sl('cont.wall') + sl('cont.floor');
 const topPick = k => seg(k, 'Top of the closure', TOPS);
+/* thread choice, shared by screw caps and screw lids: fine, medium or coarse, or a standard size that shop caps and jars fit */
+const SIZES = {bottle: {fine: [2, .9], medium: [3.5, 1.4], coarse: [6, 2.2]}, cont: {fine: [2.5, 1], medium: [4, 1.5], coarse: [8, 2.5]}};
+const threadBlock = (pre, kind, o = {}) => { const k = pre + '.thread', cur = get(k), st = VESSEL_THREADS[cur], sz = SIZES[kind], on = n => cur === 'custom' && get(pre + '.pitch') === sz[n][0] && get(pre + '.depth') === sz[n][1];
+  let h = `<div class="seg"><span>Thread size</span><div>${['fine', 'medium', 'coarse'].map(n => `<button data-thr="${n}" data-kind="${kind}" aria-pressed="${on(n)}">${n[0].toUpperCase() + n.slice(1)}</button>`).join('')}</div></div>`
+    + help('Fine threads (2 to 2.5 mm apart) are neat but weaker, and a 0.4 mm nozzle prints them less cleanly. Coarse threads are stronger and print reliably, but do not fit shop caps or jars.', 1);
+  if (!o.noStd) h += `<label class="pick"><span>Standard size</span><select data-p="${k}" id="v-${k.replace(/\./g, '-')}"><option value="custom" ${cur === 'custom' ? 'selected' : ''}>My own, set below</option>${Object.entries(VESSEL_THREADS).map(([id, t]) => `<option value="${id}" ${cur === id ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>`;
+  if (st) return h + help(`${esc(st.label)}: thread ${st.T} mm across, neck ${st.E} mm, pitch ${st.pitch} mm. The neck or container is set to this size. Nominal values, <b>not yet tested</b> against real caps.`, 1);
+  return h + sl(pre + '.pitch') + sl(pre + '.depth') };
 const closureBody = () => { const B = P.bottle; if (P.kind === 'container') { const c = P.cont; let h = seg('cont.lid', 'Lid', LIDS);
     h += help({screw: 'A thread on the container and in the lid. The lid wall, the thread depth and the opening are worked out so that the lid is as wide as the container.', fit: 'A plug on the underside of the lid presses into the opening. The lid sits flat on the rim.', slip: 'The top of the container is stepped in and the lid slips over it, so the two end up flush.', none: 'No lid.'}[c.lid], 1);
     if (c.lid === 'screw' && c.shape !== 'round') h += help('Screw lids need a round container. This one is given a fitted lid instead.', 1);
-    if (c.lid !== 'none') { h += sl('cont.lidT') + topPick('cont.top'); if (c.lid === 'screw') h += sl('cont.pitch') + sl('cont.depth') + sl('cont.thLen') + sl('cont.lidWall'); if (c.lid === 'slip') h += sl('cont.lipH') + sl('cont.lidWall'); if (c.lid === 'fit') h += sl('cont.plugH') }
+    if (c.lid !== 'none') { h += sl('cont.lidT') + topPick('cont.top'); if (c.lid === 'screw') h += threadBlock('cont', 'cont', {noStd: c.shape !== 'round'}) + sl('cont.thLen') + sl('cont.lidWall'); if (c.lid === 'slip') h += sl('cont.lipH') + sl('cont.lidWall'); if (c.lid === 'fit') h += sl('cont.plugH') }
     return h }
   if (B.solid) return help('Ornamental bottles are solid and have no closure.', 1);
   let h = seg('bottle.closure', '', CLOSURES);
   if (B.closure === 'cork') h += help('A tapered plug with a head. It is printed head down, so it needs no supports. Sealing rings give it something to grip.', 1) + sl('bottle.cork.len') + sl('bottle.cork.taper') + sl('bottle.cork.rings') + sl('bottle.cork.over') + sl('bottle.cork.ht') + topPick('bottle.cork.top');
-  if (B.closure === 'screw') h += help('A cap with a thread inside that screws onto a thread on the neck.', 1) + sl('bottle.screw.pitch') + sl('bottle.screw.depth') + sl('bottle.screw.len') + sl('bottle.screw.wall') + sl('bottle.screw.ht') + topPick('bottle.screw.top');
-  if (B.closure === 'plug') h += help('A plug with a thread on its own stem that screws into a thread inside the neck.', 1) + sl('bottle.screw.pitch') + sl('bottle.screw.depth') + sl('bottle.screw.len') + sl('bottle.screw.over') + sl('bottle.screw.ht') + topPick('bottle.screw.top');
+  if (B.closure === 'screw') h += help('A cap with a thread inside that screws onto a thread on the neck.', 1) + threadBlock('bottle.screw', 'bottle') + sl('bottle.screw.len') + sl('bottle.screw.wall') + sl('bottle.screw.ht') + topPick('bottle.screw.top');
+  if (B.closure === 'plug') h += help('A plug with a thread on its own stem that screws into a thread inside the neck.', 1) + threadBlock('bottle.screw', 'bottle', {noStd: true}) + sl('bottle.screw.len') + sl('bottle.screw.over') + sl('bottle.screw.ht') + topPick('bottle.screw.top');
   if (B.closure === 'snap') h += help('A cap that slips over the neck and clicks onto a small bead.', 1) + sl('bottle.snap.depth') + sl('bottle.snap.bead') + sl('bottle.snap.pos') + sl('bottle.snap.wall') + sl('bottle.snap.ht') + topPick('bottle.snap.top');
   if (B.closure === 'none') h += help('No closure.', 1);
   return h };
@@ -133,8 +141,12 @@ root.addEventListener('change', e => { const t = e.target, k = t.dataset.p;
   if (t.dataset.cfin) { P.colors[t.dataset.cfin].finish = t.value; paint(); commit(); return }
   if (t.dataset.ptz) { sortPts(); return hard() } if (t.dataset.ptr) return hard();
   if (!k) return;
+  if (t.tagName === 'SELECT') { set(k, t.value); if (/thread$/.test(k)) stdApply(); return hard() }
   if (t.type === 'checkbox') { set(k, t.checked); hard() }
   else { const r = R[k], v = parseFloat(t.value); if (Number.isFinite(v)) set(k, Math.min(r[2], Math.max(r[1], v))); if (t.type === 'number' || /rings/.test(k)) { panel(); kick() } later() } });
+// a standard thread fixes the neck of a bottle and the width of a container
+function stdApply() { if (P.kind === 'bottle') { const t = VESSEL_THREADS[P.bottle.screw.thread]; if (t) { P.bottle.pts[P.bottle.pts.length - 1][0] = t.E / 2; P.bottle.screw.pitch = t.pitch; P.bottle.screw.depth = +((t.T - t.E) / 2).toFixed(2) } }
+  else { const t = VESSEL_THREADS[P.cont.thread]; if (t) { P.cont.pitch = t.pitch; P.cont.depth = +((t.T - t.E) / 2).toFixed(2); P.cont.w = Math.max(P.cont.w, Math.ceil(4 * (t.E / 2 + (t.T - t.E) / 2 + P.clr + P.cont.lidWall)) / 2) } } }
 const apply = o => { P = clean(mix(DEF(), {...o, colors: P.colors, layer: P.layer, clr: P.clr, bedX: P.bedX, bedY: P.bedY, tests: P.tests})); selPt = 0; hard() };
 let svgFor = 'trace';
 root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -144,6 +156,7 @@ root.addEventListener('click', e => { const b = e.target.closest('button'); if (
   if (d.ptdel) { const L = P.bottle.pts; if (L.length > 2 && +d.ptdel > 0) { L.splice(+d.ptdel, 1); selPt = Math.min(selPt, L.length - 1); hard() } return }
   if (d.w) { P.cont.w = +d.w; P.cont.h = Math.max(15, Math.round(P.cont.w * .8)); if (P.cont.shape === 'rect') P.cont.d = Math.round(P.cont.w * .66); return hard() }
   if (d.seg) { const v = d.val === 'true' ? true : d.val === 'false' ? false : isNaN(+d.val) ? d.val : +d.val; set(d.seg, v); return hard() }
+  if (d.thr) { const [pi, de] = SIZES[d.kind][d.thr], pre = d.kind === 'bottle' ? 'bottle.screw' : 'cont'; set(pre + '.thread', 'custom'); set(pre + '.pitch', pi); set(pre + '.depth', de); return hard() }
   if (d.fil) return Filaments.pick(f => { P.colors[d.fil] = {...f, name: f.name.slice(0, 24)}; hard() });
   if (d.pre) return apply(PRE[d.pre]());
   switch (d.act) {
