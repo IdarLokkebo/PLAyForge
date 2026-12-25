@@ -1,0 +1,108 @@
+// PLAyForge desktop shell: runs the same page from a small local server inside a window.
+// Presets live in the window's own storage (inside the user's app-data folder, never in the program folder),
+// so installing an update does not touch them. They are also mirrored to presets-backup.json,
+// and copied into backups/ before every update.
+const {app, BrowserWindow, Menu, dialog, shell} = require('electron');
+const {autoUpdater} = require('electron-updater');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const PORT = 47821; // fixed, so the page keeps the same address (and so the same saved presets) every time
+const data = () => app.getPath('userData');
+const mirror = () => path.join(data(), 'presets-backup.json');
+let win, port, server, updating = false, quitting = false;
+
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
+async function startServer() {
+  const {serve} = await import(require('node:url').pathToFileURL(path.join(__dirname, '..', 'tools', 'serve.mjs')).href);
+  for (let p = PORT; p < PORT + 20; p++) { try { server = await serve(p); return p; } catch (e) { if (e.code !== 'EADDRINUSE') throw e; } }
+  throw new Error('No free port');
+}
+
+const dump = async () => { try { return JSON.parse(await win.webContents.executeJavaScript('JSON.stringify(localStorage)')); } catch { return null; } };
+async function saveMirror() {
+  const d = await dump();
+  if (d && Object.keys(d).length) fs.writeFileSync(mirror(), JSON.stringify({app: app.getVersion(), at: new Date().toISOString(), keys: d}));
+}
+async function snapshot(tag) { // a dated copy that is kept
+  await saveMirror();
+  if (!fs.existsSync(mirror())) return;
+  const dir = path.join(data(), 'backups'); fs.mkdirSync(dir, {recursive: true});
+  fs.copyFileSync(mirror(), path.join(dir, `presets-${new Date().toISOString().replace(/[:.]/g, '-')}-${tag}.json`));
+  const all = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort();
+  for (const f of all.slice(0, Math.max(0, all.length - 15))) fs.unlinkSync(path.join(dir, f));
+}
+async function putKeys(keys) {
+  await win.webContents.executeJavaScript(`(()=>{const k=${JSON.stringify(keys)};for(const n in k)localStorage.setItem(n,k[n])})()`);
+  win.webContents.reload();
+}
+async function restoreIfEmpty() { // e.g. the window's storage was cleared, or the port had to change
+  const d = await dump();
+  if (d && !Object.keys(d).length && fs.existsSync(mirror())) {
+    try { await putKeys(JSON.parse(fs.readFileSync(mirror(), 'utf8')).keys); } catch {}
+  }
+}
+
+async function exportPresets() {
+  const r = await dialog.showSaveDialog(win, {title: 'Save my presets', defaultPath: 'playforge-presets.json', filters: [{name: 'PLAyForge presets', extensions: ['json']}]});
+  if (r.canceled) return;
+  fs.writeFileSync(r.filePath, JSON.stringify({playforge: 1, keys: await dump()}, null, 1));
+}
+async function importPresets() {
+  const r = await dialog.showOpenDialog(win, {title: 'Load presets', properties: ['openFile'], filters: [{name: 'PLAyForge presets', extensions: ['json']}]});
+  if (r.canceled) return;
+  try {
+    const j = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')), k = j.keys;
+    if (!k || typeof k !== 'object') throw 0;
+    const ok = await dialog.showMessageBox(win, {type: 'question', buttons: ['Load', 'Cancel'], defaultId: 1, message: 'Load these presets?', detail: 'Presets with the same name in this app are replaced. A backup of the current ones is saved first.'});
+    if (ok.response) return;
+    await snapshot('before-import');
+    await putKeys(Object.fromEntries(Object.entries(k).map(([a, b]) => [a, String(b)])));
+  } catch { dialog.showErrorBox('PLAyForge', 'That file is not a PLAyForge presets file.'); }
+}
+
+// ---- updates: only stable GitHub releases (pre-releases and drafts are ignored)
+autoUpdater.autoDownload = false;
+autoUpdater.allowPrerelease = false;
+autoUpdater.autoInstallOnAppQuit = false;
+let manual = false;
+autoUpdater.on('update-available', async info => {
+  const r = await dialog.showMessageBox(win, {type: 'info', buttons: ['Update now', 'Later'], defaultId: 0, message: `PLAyForge ${info.version} is available`, detail: `You have ${app.getVersion()}. Your presets are backed up and kept.`});
+  if (!r.response) { updating = true; autoUpdater.downloadUpdate().catch(e => { updating = false; dialog.showErrorBox('PLAyForge', 'The update could not be downloaded.\n' + e.message); }); }
+});
+autoUpdater.on('update-not-available', () => { if (manual) dialog.showMessageBox(win, {type: 'info', message: 'You have the latest version.', detail: 'PLAyForge ' + app.getVersion()}); manual = false; });
+autoUpdater.on('error', e => { updating = false; if (manual) dialog.showErrorBox('PLAyForge', 'Could not check for updates.\n' + (e.message || e).toString().slice(0, 300)); manual = false; });
+autoUpdater.on('update-downloaded', async () => {
+  const r = await dialog.showMessageBox(win, {type: 'info', buttons: ['Restart and update', 'Later'], defaultId: 0, message: 'Update ready', detail: 'PLAyForge restarts to finish. Your presets stay.'});
+  if (!r.response) { await snapshot('before-update-' + app.getVersion()); quitting = true; autoUpdater.quitAndInstall(); }
+  else autoUpdater.autoInstallOnAppQuit = true;
+});
+const checkNow = () => { if (!app.isPackaged) return dialog.showMessageBox(win, {message: 'Updates only work in the installed app.'}); manual = true; autoUpdater.checkForUpdates().catch(() => {}); };
+
+function menu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    {label: 'File', submenu: [
+      {label: 'Save my presets to a file…', click: exportPresets}, {label: 'Load presets from a file…', click: importPresets},
+      {label: 'Open the backups folder', click: () => { fs.mkdirSync(path.join(data(), 'backups'), {recursive: true}); shell.openPath(path.join(data(), 'backups')); }},
+      {type: 'separator'}, {role: 'quit'}]},
+    {label: 'View', submenu: [{role: 'reload'}, {role: 'togglefullscreen'}, {role: 'zoomIn'}, {role: 'zoomOut'}, {role: 'resetZoom'}, ...(app.isPackaged ? [] : [{role: 'toggleDevTools'}])]},
+    {label: 'Help', submenu: [{label: 'Check for updates…', click: checkNow}, {label: 'About PLAyForge ' + app.getVersion(), click: () => dialog.showMessageBox(win, {message: 'PLAyForge ' + app.getVersion(), detail: 'https://github.com/IdarLokkebo/PLAyForge'})}]},
+  ]));
+}
+
+app.whenReady().then(async () => {
+  port = await startServer();
+  win = new BrowserWindow({width: 1400, height: 900, minWidth: 900, minHeight: 600, backgroundColor: '#14162a', title: 'PLAyForge', webPreferences: {contextIsolation: true, sandbox: true}});
+  menu();
+  win.webContents.setWindowOpenHandler(({url}) => { if (/^https:/.test(url)) shell.openExternal(url); return {action: 'deny'}; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(`http://127.0.0.1:${port}/`)) { e.preventDefault(); if (/^https:/.test(url)) shell.openExternal(url); } });
+  win.webContents.session.on('will-download', (_e, item) => { /* exports save through the normal save dialog */ });
+  win.webContents.once('did-finish-load', () => { restoreIfEmpty(); });
+  win.on('close', async e => { if (quitting) return; e.preventDefault(); quitting = true; try { await saveMirror(); } catch {} win.destroy(); });
+  setInterval(() => { if (!updating) saveMirror(); }, 60000);
+  await win.loadURL(`http://127.0.0.1:${port}/`);
+  if (app.isPackaged) setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 5000);
+});
+app.on('window-all-closed', () => { if (server) server.close(); app.quit(); });

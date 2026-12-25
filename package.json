@@ -1,6 +1,6 @@
 {
   "name": "playforge",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Parametric 3D-print generators in the browser: Christmas stars that print flat and fold, and multicolour coins.",
   "scripts": {
@@ -14,7 +14,9 @@
     "test:handles": "node test/handles.test.mjs",
     "test:knife": "node test/knife.test.mjs",
     "test:vessels": "node test/vessel.test.mjs",
-    "test:base": "node test/base.test.mjs"
+    "test:base": "node test/base.test.mjs",
+    "desktop": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
   },
   "engines": {
     "node": ">=18"
@@ -23,10 +25,60 @@
     "@fontsource/cinzel": "5.3.1",
     "@fontsource/familjen-grotesk": "5.3.1",
     "@fontsource/pirata-one": "5.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "esbuild": "0.28.2",
     "manifold-3d": "3.0.1",
     "opentype.js": "1.3.4",
     "playwright-core": "1.56.0",
     "three": "0.160.0"
+  },
+  "main": "desktop/main.cjs",
+  "author": "Idar Lokkebo",
+  "homepage": "https://github.com/IdarLokkebo/PLAyForge",
+  "build": {
+    "appId": "no.idar.playforge",
+    "productName": "PLAyForge",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**",
+      "tools/serve.mjs",
+      "index.html",
+      "css/**",
+      "js/**",
+      "vendor/**",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "PLAyForge"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "IdarLokkebo",
+        "repo": "PLAyForge",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
