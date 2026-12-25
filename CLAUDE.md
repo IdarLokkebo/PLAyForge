@@ -79,7 +79,7 @@ From the repo root: `npm start`, then open http://localhost:8080. Always use tha
 - Plaques: hanging hooks/keyholes; splitting inserts larger than the bed; clearance 0.15 mm, key bite and halo bridges not printed yet.
 - Frames: nothing printed yet (joint clearance 0.15 mm, keys, pins, sloped lip, keyholes, turn-clips, ledge screw holes); printed backing board; separate ornaments; round frames.
 - Art: nothing printed yet (grooves 0.4 mm hinge, stand leg and pin clearance 0.2 mm, bridges, rails); splitting art larger than the bed; stencil colour inlays.
-- Vessels: nothing printed yet (thread clearance 0.2 mm and shape, cork taper and sealing rings, snap bead, 45° shoulders inside containers); watertightness; threads on non-round containers; bottles that are not round.
+- Vessels: nothing printed yet (thread clearance 0.2 mm and shape, standard thread sizes against real caps and jars, cork taper and sealing rings, snap bead, 45° shoulders inside containers); watertightness; threads on non-round containers; bottles that are not round.
 - Filaments: type, amount left, brand.
 
 ## Other references

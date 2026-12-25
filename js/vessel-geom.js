@@ -6,9 +6,16 @@ globalThis.VESSEL_DEFAULTS = () => ({
   colors: [{name: 'Body', hex: '#6fa9bd', finish: 'basic'}, {name: 'Closure', hex: '#c9a46b', finish: 'matte'}],
   bottle: {preset: 'Apothecary flask', pts: [[20, 0], [27, 3], [30, 12], [30, 40], [27, 56], [18, 66], [12, 72]], smooth: true, neckLen: 14, wall: 2.4, floor: 2.4, solid: false,
     closure: 'screw', cork: {len: 14, taper: .8, rings: 2, over: 4, ht: 6, top: 'plain'},
-    screw: {pitch: 3.5, depth: 1.4, len: 9, top: 'knurled', wall: 2, ht: 4, over: 4},
+    screw: {thread: 'custom', pitch: 3.5, depth: 1.4, len: 9, top: 'knurled', wall: 2, ht: 4, over: 4},
     snap: {depth: 9, bead: .4, pos: 4, wall: 2, ht: 4, top: 'plain'}},
-  cont: {preset: 'Round 60 mm', shape: 'round', w: 60, d: 60, h: 50, wall: 2, floor: 2, corner: 8, lid: 'screw', lidT: 3, lidWall: 2, lipH: 8, plugH: 6, pitch: 4, depth: 1.5, thLen: 9, top: 'knurled'}});
+  cont: {preset: 'Round 60 mm', shape: 'round', w: 60, d: 60, h: 50, wall: 2, floor: 2, corner: 8, lid: 'screw', thread: 'custom', lidT: 3, lidWall: 2, lipH: 8, plugH: 6, pitch: 4, depth: 1.5, thLen: 9, top: 'knurled'}});
+
+/* Standard thread sizes: T is the outside of the thread, E the neck under it, both in mm. They come from published bottle and jar finish charts
+   (SPI/GPI 400 and 410 series, PCO 1881, Mason jars) and are nominal: untested against real caps. */
+globalThis.VESSEL_THREADS = {
+  '18-415': {label: '18-415, small dropper or spray', T: 17.7, E: 15.5, pitch: 3.175}, '20-410': {label: '20-410', T: 19.7, E: 17.5, pitch: 3.175}, '24-410': {label: '24-410, pump or spray', T: 23.7, E: 21.5, pitch: 3.175},
+  '28-400': {label: '28-400, common bottle cap', T: 27.4, E: 25, pitch: 4.23}, '38-400': {label: '38-400, wide bottle cap', T: 37.2, E: 34.8, pitch: 4.23}, 'PCO-1881': {label: 'PCO 1881, soda bottle', T: 27.4, E: 24.9, pitch: 2.7},
+  'Mason-70': {label: 'Mason jar, regular mouth (70-450)', T: 69.85, E: 66.25, pitch: 6.35}, 'Mason-86': {label: 'Mason jar, wide mouth (86-450)', T: 85.85, E: 82.25, pitch: 6.35}};
 
 globalThis.VesselGeom = (THREE, wasm, CG, tris) => {
 const {Manifold, CrossSection: CS} = wasm, TAU = Math.PI * 2, r4 = v => Math.round(v * 1e4) / 1e4;
@@ -97,8 +104,11 @@ const finish = (parts, notes, extra) => {
 function bottle(P) {
   const B = P.bottle, notes = [], clr = P.clr, lh = P.layer, W = B.wall;
   const pts = B.pts.map(p => p.slice()).sort((a, b) => a[1] - b[1]); pts[0][1] = 0;
+  const cl = B.solid ? 'none' : B.closure, C = B.cork, N = B.snap;
+  const std = cl === 'screw' ? VESSEL_THREADS[B.screw.thread] : null;   // a neck made to a standard: its size, depth and pitch are fixed
+  if (std) { pts[pts.length - 1][0] = std.E / 2; notes.push(`Neck made for a ${std.label} thread: the thread is ${std.T} mm across. Standard caps from a shop should fit; check with the thread test ring first.`) }
+  const S = std ? {...B.screw, pitch: std.pitch, depth: +((std.T - std.E) / 2).toFixed(3)} : B.screw;
   const top = pts[pts.length - 1], rN = top[0], zN = top[1];
-  const cl = B.solid ? 'none' : B.closure, S = B.screw, C = B.cork, N = B.snap;
   let neckLen = B.neckLen;
   const thLen = Math.min(S.len, Math.max(3, neckLen - 2));
   if (cl === 'screw' || cl === 'plug') { if (neckLen < S.len + 3) { neckLen = S.len + 3; notes.push(`The neck is lengthened to ${neckLen.toFixed(0)} mm so the thread fits.`) } }
@@ -180,7 +190,10 @@ function bottle(P) {
 
 /* ===================================================== containers ===================================================== */
 function container(P) {
-  const c = P.cont, clr = P.clr, notes = [], h = c.h;
+  let c = P.cont; const clr = P.clr, notes = [], h = c.h;
+  const std = c.lid === 'screw' && c.shape === 'round' ? VESSEL_THREADS[c.thread] : null;
+  if (std) { const d = (std.T - std.E) / 2, w = Math.max(c.w, Math.ceil(2 * 2 * (std.E / 2 + d + clr + c.lidWall)) / 2); c = {...c, pitch: std.pitch, depth: +d.toFixed(3), w};
+    notes.push(w > P.cont.w ? `Widened to ${w} mm so the lid wall fits round a ${std.label} thread.` : `Made for a ${std.label} thread (${std.T} mm across).`) }
   let lid = c.lid; const R = c.w / 2;
   if (lid === 'screw' && c.shape !== 'round') { lid = 'fit'; notes.push('A screw lid needs a round container, so this one has a fitted lid.') }
   const S = boxShape(c.shape, c.w, c.d, c.corner), inner0 = grow(S, -c.wall);
@@ -189,7 +202,7 @@ function container(P) {
   let body, cav, lidM = null, name = 'Lid', asmDz = 0, asmRot = 0;
   const fl = c.floor, lt = c.lidT;
   if (lid === 'screw') {
-    const th = Math.min(c.thLen, h - fl - 8), collar = th + 2, zb = h - collar, rc = R - c.lidWall - clr - c.depth, rb = Math.min(R - c.wall, rc - 1.2);
+    const th = Math.min(c.thLen, h - fl - 8), collar = th + 2, zb = h - collar, rc = std ? std.E / 2 : R - c.lidWall - clr - c.depth, rb = Math.min(R - c.wall, rc - 1.2);
     if (rc < 4) notes.push('The container is too narrow for this thread. Make it wider or the thread shallower.');
     if (h - fl < 14) notes.push('The container is short for a screw lid.');
     body = uni(ext(S, 0, zb), ext(cs(circ(rc, 96)), zb - .01, h), thread(rc - .3, c.depth + .3, c.pitch, h - th, th, 0, 'both'));
@@ -219,7 +232,7 @@ function container(P) {
   parts.push({name: 'Container', key: 'bottle', slot: 0, m: bodyM});
   if (lidM) parts.push({name, key: 'closure', slot: 1, m: lidM, asm: {dz: asmDz, rot: asmRot}});
   if (c.wall < 1.2) notes.push('The walls are thinner than three lines of a 0.4 mm nozzle.');
-  if (lid === 'screw' && P.tests) { const th = Math.min(c.thLen, h - fl - 8), rc = R - c.lidWall - clr - c.depth;
+  if (lid === 'screw' && P.tests) { const th = Math.min(c.thLen, h - fl - 8), rc = std ? std.E / 2 : R - c.lidWall - clr - c.depth;
     parts.push({name: 'Thread test ring', key: 'test-ring', slot: 0, test: true, m: sub(uni(ext(cs(circ(rc - .3)), 0, th + 3), thread(rc - .3, c.depth + .3, c.pitch, 1.5, th, 0, 'both')), ext(cs(circ(Math.max(1.5, rc - 3))), -1, th + 5))}) }
   const outline = [[0, 0], [R, 0], [R, h]];
   return finish(parts, notes, {kind: 'container', H: h, W0: c.w, H0: h, D, cap: capVol, outline, closure: lid, thread: lid === 'screw' ? {pitch: c.pitch, depth: c.depth} : null});
