@@ -10,9 +10,12 @@
     "test:browser": "node test/browser.test.mjs",
     "test:frames": "node test/frames.test.mjs",
     "test:ui": "node test/ui.test.mjs",
-    "test:art": "node test/art.test.mjs"
+    "test:art": "node test/art.test.mjs",
+    "test:vessels": "node test/vessel.test.mjs"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "devDependencies": {
     "@fontsource/cinzel": "5.3.1",
     "@fontsource/familjen-grotesk": "5.3.1",
