@@ -10,7 +10,7 @@ const path = require('node:path');
 const PORT = 47821; // fixed, so the page keeps the same address (and so the same saved presets) every time
 const data = () => app.getPath('userData');
 const mirror = () => path.join(data(), 'presets-backup.json');
-let win, port, server, updating = false, quitting = false;
+let splash, win, port, server, updating = false, quitting = false;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -31,8 +31,12 @@ async function startServer() {
   for (let p = PORT; p < PORT + 20; p++) { try { server = await listen(p); return p; } catch (e) { if (e.code !== 'EADDRINUSE') throw e; } }
   throw new Error('No free port');
 }
+const SPLASH = `<body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#14162a;color:#e8eaf6;font:600 22px system-ui,sans-serif;-webkit-app-region:drag;border:1px solid #2a2e45;box-sizing:border-box">
+<div>PLAyForge</div><div style="font:14px system-ui;opacity:.7">Loading, one moment…</div>
+<div style="width:260px;height:6px;border-radius:3px;background:#2a2e45;overflow:hidden"><div style="width:40%;height:100%;border-radius:3px;background:#ffc457;animation:m 1.2s ease-in-out infinite alternate"></div></div>
+<style>@keyframes m{from{margin-left:0}to{margin-left:60%}}</style></body>`;
 const log = m => { try { fs.appendFileSync(path.join(data(), 'playforge.log'), new Date().toISOString() + ' ' + m + '\n'); } catch {} };
-const fail = e => { log('FATAL ' + (e && e.stack || e)); try { dialog.showErrorBox('PLAyForge could not start', String(e && e.stack || e).slice(0, 800) + '\n\nDetails: ' + path.join(data(), 'playforge.log')); } catch {} app.exit(1); };
+const fail = e => { if (splash) try { splash.destroy(); } catch {} log('FATAL ' + (e && e.stack || e)); try { dialog.showErrorBox('PLAyForge could not start', String(e && e.stack || e).slice(0, 800) + '\n\nDetails: ' + path.join(data(), 'playforge.log')); } catch {} app.exit(1); };
 process.on('uncaughtException', fail); process.on('unhandledRejection', fail);
 
 const dump = async () => { try { return JSON.parse(await win.webContents.executeJavaScript('JSON.stringify(localStorage)')); } catch { return null; } };
@@ -109,7 +113,10 @@ function menu() {
 app.whenReady().then(async () => {
   log('starting ' + app.getVersion());
   port = await startServer();
-  win = new BrowserWindow({width: 1400, height: 900, minWidth: 900, minHeight: 600, backgroundColor: '#14162a', title: 'PLAyForge', webPreferences: {contextIsolation: true, sandbox: true}});
+  splash = new BrowserWindow({width: 420, height: 240, frame: false, resizable: false, movable: true, show: false, backgroundColor: '#14162a', alwaysOnTop: true, skipTaskbar: true, icon: path.join(__dirname, 'icon.png')});
+  splash.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(SPLASH));
+  splash.once('ready-to-show', () => splash && splash.show());
+  win = new BrowserWindow({show: false, width: 1400, height: 900, minWidth: 900, minHeight: 600, backgroundColor: '#14162a', title: 'PLAyForge', icon: path.join(__dirname, 'icon.png'), webPreferences: {contextIsolation: true, sandbox: true}});
   menu();
   win.webContents.setWindowOpenHandler(({url}) => { if (/^https:/.test(url)) shell.openExternal(url); return {action: 'deny'}; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(`http://127.0.0.1:${port}/`)) { e.preventDefault(); if (/^https:/.test(url)) shell.openExternal(url); } });
@@ -119,6 +126,7 @@ app.whenReady().then(async () => {
   setInterval(() => { if (!updating) saveMirror(); }, 60000);
   await win.loadURL(`http://127.0.0.1:${port}/`);
   log('window loaded');
+  win.show(); if (splash) { splash.destroy(); splash = null; }
   if (process.env.PLAYFORGE_SMOKE) { // CI check: the page really rendered, then quit
     await new Promise(r => setTimeout(r, 4000));
     const t = await win.webContents.executeJavaScript('document.title+"|"+document.querySelectorAll(".tools a").length+"|"+!!window.THREE');
