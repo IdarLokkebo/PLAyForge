@@ -1,9 +1,11 @@
-# Builds the Windows installer and attaches it to a GitHub release.
-# Push a tag like v0.1.0 for a stable release (the app updates itself from these),
-# or v0.1.0-test1 for a test build that installed apps ignore (it is marked as a pre-release).
+# Builds the Windows installer.
+# - Push to claude/installer (or run it by hand): builds, and keeps the installer as a download on the run page (Artifacts).
+# - Push a tag like v0.2.0: also publishes it as a GitHub release, which is what installed apps update from.
+#   A version with a dash (v0.2.0-test1) is a pre-release that installed apps ignore.
 name: Windows installer
 on:
   push:
+    branches: [claude/installer]
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -17,11 +19,24 @@ jobs:
         with: {node-version: 22, cache: npm}
       - run: npm ci
       - name: Check the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
           v=$(node -p "require('./package.json').version")
           [ "${GITHUB_REF_NAME#v}" = "$v" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1; }
-      - run: npx electron-builder --win nsis --publish always
+      - run: npx electron-builder --win nsis --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PLAyForge-installer
+          path: |
+            dist/PLAyForge Setup *.exe
+            dist/latest.yml
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          EP_PRE_RELEASE: ${{ contains(github.ref_name, '-') }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          pre=""; case "$v" in *-*) pre="--prerelease";; esac
+          gh release create "v$v" $pre --title "PLAyForge $v" --notes "Windows installer for PLAyForge $v." dist/PLAyForge\ Setup\ $v.exe dist/PLAyForge\ Setup\ $v.exe.blockmap dist/latest.yml
