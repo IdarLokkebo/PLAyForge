@@ -11,7 +11,8 @@
     "test:frames": "node test/frames.test.mjs",
     "test:ui": "node test/ui.test.mjs",
     "test:art": "node test/art.test.mjs",
-    "test:handles": "node test/handles.test.mjs"
+    "test:handles": "node test/handles.test.mjs",
+    "test:knife": "node test/knife.test.mjs"
   },
   "engines": {
     "node": ">=18"

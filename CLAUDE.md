@@ -54,16 +54,18 @@ js/art-app.js           art UI, views, export
 js/art-colour.js        colour suggestions from the surroundings (OKLCH)
 js/handle-geom.js       handle geometry: swept grip, mounting tab, screw bore, hanging hole, strength estimate
 js/handle-app.js        handle UI, views, export
+js/knife-geom.js        knife geometry: grip, tang slot, decoration, scabbard, belt loop, fit tests
+js/knife-app.js         knife UI, styles, views, export
 js/filaments.js         filament library + shared `Finish` (preview material)
 vendor/                 three.min.js, manifold.bundle.js (manifold-3d 3.0.1),
                         shapes.bundle.js (SVG import + 3 fonts), Familjen Grotesk fonts
 ```
 The interface is described in `docs/interface.md`. Every new tool registers with `Shell.add()`.
 
-Script order matters: shell → panels → three → manifold → geom → shapes → coin-geom → plaque-geom → frame-geom → art-geom → art-colour → filaments → app → coin-app → plaque-app → frame-app → art-app → handle-geom → handle-app.
+Script order matters: shell → panels → three → manifold → geom → shapes → coin-geom → plaque-geom → frame-geom → art-geom → art-colour → knife-geom → filaments → app → coin-app → plaque-app → frame-app → art-app → handle-geom → handle-app. → knife-app
 
 ### Running it
-From the repo root: `npm start`, then open http://localhost:8080. Always use that address, because the browser stores filaments and presets per address. Tests: `npm test` (stars) and `npm run test:browser` (coins, plaques and the page, in Chrome) and `npm run test:frames` (frames, in Chrome) and `npm run test:art` (art, in Chrome) and `npm run test:handles` (handles, in Chrome) and `npm run test:ui` (interface, in Chrome); run `npm ci` once first. Use a local server rather than opening the file directly, so the WebAssembly in manifold loads reliably.
+From the repo root: `npm start`, then open http://localhost:8080. Always use that address, because the browser stores filaments and presets per address. Tests: `npm test` (stars) and `npm run test:browser` (coins, plaques and the page, in Chrome) and `npm run test:frames` (frames, in Chrome) and `npm run test:art` (art, in Chrome) and `npm run test:handles` (handles, in Chrome) and `npm run test:knife` (knives, in Chrome) and `npm run test:ui` (interface, in Chrome); run `npm ci` once first. Use a local server rather than opening the file directly, so the WebAssembly in manifold loads reliably.
 
 ### Things that change now it runs locally
 - **Filament library:** in Claude it used the artifact database (`window.claude.use('db')`). Locally it falls back to localStorage key `maker-filaments`, so the library starts empty. The `inClaude` branch in `filaments.js` can stay or be removed.
@@ -79,6 +81,7 @@ From the repo root: `npm start`, then open http://localhost:8080. Always use tha
 - Plaques: hanging hooks/keyholes; splitting inserts larger than the bed; clearance 0.15 mm, key bite and halo bridges not printed yet.
 - Frames: nothing printed yet (joint clearance 0.15 mm, keys, pins, sloped lip, keyholes, turn-clips, ledge screw holes); printed backing board; separate ornaments; round frames.
 - Art: nothing printed yet (grooves 0.4 mm hinge, stand leg and pin clearance 0.2 mm, bridges, rails); splitting art larger than the bed; stencil colour inlays.
+- Knives: nothing printed yet (tang slot clearance 0.25 mm, blade pocket clearance 0.35 mm, pins, scale recess bridge, belt loop glue joint); scabbard decoration; guards and bolsters as parts.
 - Filaments: type, amount left, brand.
 
 ## Other references

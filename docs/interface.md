@@ -6,7 +6,7 @@ Code: `css/app.css` (look), `js/shell.js` (icons, settings, designs, shortcuts),
 
 ## Why it looks like this
 - Greys around the preview and white-grey lights in it, so filament colours are not tinted. The old blue background and lights did that.
-- One accent colour per tool, the same families as before: stars orange, coins teal, plaques red, frames gold, art blue, filaments pink. Only the main export button is filled with it. In `css/app.css` the art accent is `--arts`; `--art` is the colour of the flat artwork in the previews.
+- One accent colour per tool, the same families as before: stars orange, coins teal, plaques red, frames gold, art blue, knives green, filaments pink. Only the main export button is filled with it. In `css/app.css` the art accent is `--arts` and the knives accent `--knives`; `--art` is the colour of the flat artwork in the previews.
 - The chosen appearance is kept in `data-look` on `<html>`, not `data-theme`, because Claude sets `data-theme` on pages it shows and would override it.
 - The model gets the most room (Onshape, Shapr3D). Fixed places for navigation, file actions and view actions.
 
