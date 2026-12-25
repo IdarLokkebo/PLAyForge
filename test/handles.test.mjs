@@ -43,6 +43,10 @@ const variants = [...(await page.evaluate(() => __handle.PRE)).map(k => [k, {}, 
   ['On its side', {}, set({orient: 'side', lift: 25, hangD: 0})],
   ['Thin and long', {}, set({len: 300, w: 12, t: 8, neck: 0})],
   ['Big and sturdy', {}, set({len: 120, w: 50, t: 40, tipR: 30})],
+  ['Loop with ears', {genus: 4}, set({shape: 'loop', mount: 'tab', holes: 2, tabL: 34, tabW: 20, span: 170, rise: 80, orient: 'side', w: 16, t: 12})],
+  ['Loop with a pin hole', {genus: 2}, set({shape: 'loop', mount: 'axial', boreD: 4, boreDepth: 12, orient: 'side', w: 16, t: 12})],
+  ['Loop, square and tall', {}, set({shape: 'loop', mount: 'none', archM: 4.5, rise: 160, span: 120, style: 'comfort', swell: 30, grooves: 3})],
+  ['Loop, art nouveau upright', {}, set({shape: 'loop', mount: 'tab', style: 'nouveau', orient: 'flat', w: 20, t: 14, holes: 1})],
   ['Long on a small bed', {}, set({len: 300, bedX: 200, bedY: 200})]];
 let n = 0, fails = 0;
 for (const [name, want, code] of variants) {
