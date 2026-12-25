@@ -27,6 +27,7 @@ const check = want => page.evaluate(async want => {
   made.forEach(q => q.delete());
   return {why, notes: X.notes, kg: X.est.up.kg, ms: Math.round(X.ms), genus: 0} }, want);
 
+const fresh = o => `__handle.pre('Kettle, modern');` + set(o);
 const set = o => `__handle.set(${JSON.stringify(o)});`;
 const variants = [...(await page.evaluate(() => __handle.PRE)).map(k => [k, {}, `__handle.pre(${JSON.stringify(k)})`]),
   ...['modern', 'simple', 'comfort', 'nouveau'].map(s => [`Style ${s}`, {genus: 2}, set({style: s, mount: 'tab', holes: 2, hangD: 0, bend: 0, lift: 0, swell: 0, grooves: 0})]),
@@ -47,6 +48,14 @@ const variants = [...(await page.evaluate(() => __handle.PRE)).map(k => [k, {}, 
   ['Loop with a pin hole', {genus: 2}, set({shape: 'loop', mount: 'axial', boreD: 4, boreDepth: 12, orient: 'side', w: 16, t: 12})],
   ['Loop, square and tall', {}, set({shape: 'loop', mount: 'none', archM: 4.5, rise: 160, span: 120, style: 'comfort', swell: 30, grooves: 3})],
   ['Loop, art nouveau upright', {}, set({shape: 'loop', mount: 'tab', style: 'nouveau', orient: 'flat', w: 20, t: 14, holes: 1})],
+  ['Screw channel, top pocket', {genus: 1}, fresh({shape: 'bar', style: 'modern', mount: 'channel', neck: 45, chDepth: 18, pocketL: 16, pocket: 'top', hangD: 0, window: 0, lift: 0, bend: 0, panR: 0})],
+  ['Screw channel, underside pocket and pan radius', {genus: 1}, fresh({shape: 'bar', mount: 'channel', neck: 45, pocket: 'bottom', panR: 100, flare: 50, flareL: 50, hangD: 0, lift: 0})],
+  ['Window in the grip', {genus: 2}, fresh({shape: 'bar', mount: 'channel', neck: 45, window: 40, winW: 12, winAt: 55, hangD: 0, panR: 0, flare: 0, lift: 0})],
+  ['Hanging slot', {genus: 3}, fresh({shape: 'bar', mount: 'channel', neck: 45, window: 40, winAt: 45, winW: 12, hangD: 8, hangL: 10, tipR: 14, lift: 0})],
+  ['Pan radius on a blind bore', {genus: 0}, fresh({shape: 'bar', mount: 'axial', panR: 80, window: 0, hangD: 0, flare: 0, lift: 0})],
+  ['Side loop with channel', {genus: 2}, fresh({shape: 'side', mount: 'channel', sw: 66, sh: 62, bar: 12, backBar: 20, t: 18, panR: 110, chDepth: 5, pocketL: 13, boreD: 4.2, headD: 8, orient: 'flat', window: 0, hangD: 0})],
+  ['Side loop, flat back, no mount', {genus: 1}, fresh({shape: 'side', mount: 'none', panR: 0})],
+  ['Side loop on its side', {genus: 1}, fresh({shape: 'side', mount: 'none', orient: 'side'})],
   ['Long on a small bed', {}, set({len: 300, bedX: 200, bedY: 200})]];
 let n = 0, fails = 0;
 for (const [name, want, code] of variants) {

@@ -11,6 +11,16 @@ Replacement or new handles for kettles, pans, pots and other equipment. One swep
 - **Grip handle:** a bar fixed at one end (pans, pots, kettle side handles).
 - **Loop handle:** an arch on two feet for a kettle bail or a basket. Distance between the feet, height, and squareness of the arch (2 = ellipse). The arch is the same bar, so style, size, swell and grooves apply. Mounting is an ear on each foot with screw holes, or one pin hole through both feet along the line between them (pin size and height). Printed on its side it needs no supports; upright the top needs them. Strength: a load hanging at the top, fixed feet, about F × span / 8.
 
+- **Side loop:** a short D-shaped frame with its back to the pan wall, like the ears of a pressure cooker. Width along the pan, reach out, thickness, bar width, back bar thickness, corner rounding. Prints flat.
+
+## Screw channel (towards the pan)
+Most modern pan handles are fixed by a screw that runs lengthwise towards the pan, not across the handle. **Screw channel** cuts a hole from the mounting face along the handle, ending in a U-shaped **pocket** on the top or underside for the screw head and the screwdriver. Settings: screw size, head size, channel depth, pocket length, pocket side, clearance. For a grip handle the channel is straight, so the stand-off (neck) must be at least channel depth plus pocket length (a note says so). The side loop uses the same channel in its back bar.
+
+**Pan radius** makes the back of the handle concave to fit a round pan wall (grip handle and side loop, not with a flat tab). **Wider at the mounting end** (flare) widens the start of a grip like the flat end of a long pan handle.
+
+## Cut-outs
+A cut-out (window) through the grip with its length, width and position, and a hanging hole that can be stretched into a slot.
+
 ## Grip
 - **Styles:** Modern (squared section, soft edges), Simple (plain oval bar), Comfort (rounded, swells under the hand), Art nouveau (slim stem, belly, waist, leaf-like end). A style sets the shape of the section and how its size changes along the grip.
 - **Size:** length, width, thickness, slimmer towards the end, rounding of the end.
