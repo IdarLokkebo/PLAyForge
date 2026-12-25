@@ -62,7 +62,7 @@ vendor/                 three.min.js, manifold.bundle.js (manifold-3d 3.0.1),
 ```
 The interface is described in `docs/interface.md`. Every new tool registers with `Shell.add()`.
 
-Script order matters: shell → panels → three → manifold → geom → shapes → coin-geom → plaque-geom → frame-geom → art-geom → art-colour → knife-geom → filaments → app → coin-app → plaque-app → frame-app → art-app → handle-geom → handle-app. → knife-app
+Script order matters: shell → panels → three → manifold → geom → shapes → coin-geom → plaque-geom → frame-geom → art-geom → art-colour → knife-geom → filaments → app → coin-app → plaque-app → frame-app → art-app → handle-geom → handle-app → knife-app.
 
 ### Running it
 From the repo root: `npm start`, then open http://localhost:8080. Always use that address, because the browser stores filaments and presets per address. Tests: `npm test` (stars) and `npm run test:browser` (coins, plaques and the page, in Chrome) and `npm run test:frames` (frames, in Chrome) and `npm run test:art` (art, in Chrome) and `npm run test:handles` (handles, in Chrome) and `npm run test:knife` (knives, in Chrome) and `npm run test:ui` (interface, in Chrome); run `npm ci` once first. Use a local server rather than opening the file directly, so the WebAssembly in manifold loads reliably.
