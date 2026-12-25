@@ -6,6 +6,7 @@ globalThis.Icon = (() => {
     coins: '<ellipse cx="12" cy="7" rx="8.5" ry="4"/><path d="M3.5 7v5c0 2.2 3.8 4 8.5 4s8.5-1.8 8.5-4V7M3.5 12v5c0 2.2 3.8 4 8.5 4s8.5-1.8 8.5-4v-5"/>',
     plaques: '<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 7l4.3 2.5v5L12 17l-4.3-2.5v-5z"/>',
     frames: '<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7.5" y="7.5" width="9" height="9"/><path d="M3 3l4.5 4.5M21 3l-4.5 4.5M3 21l4.5-4.5M21 21l-4.5-4.5"/>',
+    knives: '<path d="M3.500 20.500l9-9M12.500 11.500l6.500-8c1.500 1.500 2 3 2 4.500l-6.500 6.500zM8.500 15.500l2 2"/><path d="M3 21l2-2"/>',
     art: '<path d="M12 3c2.600 3 6 4 8.500 4-.500 5-2.500 10-8.500 14C6 17 4 12 3.500 7 6 7 9.400 6 12 3z"/><path d="M12 8v9M12 12l3-2M12 14.500l-3-2"/>',
     anchor: '<path d="M3.500 5h17v4h-17zM6 9v5M18 9v5"/><circle cx="6" cy="17" r="1.600"/><circle cx="18" cy="17" r="1.600"/>',
     hang: '<path d="M12 3.500a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 7.500v3M5 20.500l7-10 7 10z"/>',
@@ -37,7 +38,7 @@ globalThis.Icon = (() => {
     reset: '<path d="M4 4.500v5h5"/><path d="M4.500 9.500A8.300 8.300 0 1 1 4 14"/>', home: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M12 8.500l3 1.700v3.600l-3 1.700-3-1.700v-3.600z"/>',
     camera: '<path d="M3 8h4l1.500-2.500h7L17 8h4v11.500H3z"/><circle cx="12" cy="13.300" r="3.500"/>', strip: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14.500h18M9 14.500V20M15 14.500V20"/>', panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9.500 4v16"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10.500 11v5.500M13.500 11v5.500"/>', keys: '<rect x="2.500" y="6" width="19" height="12.500" rx="2"/><path d="M6.500 10v.01M10 10v.01M14 10v.01M17.500 10v.01M8 14.500h8"/>', look: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'};
-  const same = {style: 'shape', loose: 'loose', edges: 'anchor', fold: 'fold', match: 'match', hang: 'hang', stand: 'stand', artwork: 'layers', faces: 'layers', insert: 'plaques', ins: 'layers', frame: 'frames', frm: 'layers', orn: 'leaf', parts: 'fit', 'Start': 'start', 'Points': 'stars', 'Shape': 'shape', 'Treetop and openings': 'tree', 'Print': 'print', 'Fold and glue guide': 'fold', 'Colours': 'colours', 'Printer': 'printer'};
+  const same = {style: 'shape', loose: 'loose', edges: 'anchor', fold: 'fold', match: 'match', hang: 'hang', stand: 'stand', artwork: 'layers', faces: 'layers', insert: 'plaques', ins: 'layers', frame: 'frames', frm: 'layers', orn: 'leaf', parts: 'fit', measure: 'size', grip: 'profile', build: 'fit', deco: 'leaf', scab: 'anchor', 'Start': 'start', 'Points': 'stars', 'Shape': 'shape', 'Treetop and openings': 'tree', 'Print': 'print', 'Fold and glue guide': 'fold', 'Colours': 'colours', 'Printer': 'printer'};
   return n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[same[n] || n] || I.start}</svg>` })();
 
 /* ---------- settings ---------- */
@@ -53,7 +54,7 @@ globalThis.Prefs = (() => {
 
 /* ---------- the tools and what surrounds them ---------- */
 globalThis.Shell = (() => {
-  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
+  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'knives', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), btn = (sh, icon, label, key) => `<button class="ib" data-sh="${sh}" aria-label="${label}" title="${label}${key ? ` (${key})` : ''}">${Icon(icon)}</button>`;
   const probe = document.createElement('i'); probe.hidden = true;
   // the colour a CSS variable has right now in the preview, for the 3D scenes
@@ -130,12 +131,12 @@ globalThis.Shell = (() => {
     if (d.act === 'restore') bf.click();
     if (d.act === 'clear') { if (!sure) { sure = true; return prefsDraw() } mineKeys().forEach(k => localStorage.removeItem(k)); leave() } });
   pd.addEventListener('change', e => { const t = e.target, k = t.dataset.set; if (!k) return; if (t.type === 'checkbox') return change(k, t.checked); if (t.type === 'number') { const v = parseFloat(t.value); return Number.isFinite(v) ? change(k, v) : prefsDraw() } change(k, t.value) });
-  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
+  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame|art|knife)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
   const bf = document.createElement('input'); bf.type = 'file'; bf.accept = '.json'; bf.hidden = true; bf.id = 'backup-file'; document.body.append(bf);
   bf.onchange = async () => { const f = bf.files[0]; bf.value = ''; if (!f) return; const was = {}; let o;
     try { o = JSON.parse(await f.text()); if (o.app !== 'PLAyForge' || !o.data || typeof o.data !== 'object') throw 0 } catch (e) { note = 'That file is not a PLAyForge backup.'; return prefsDraw() }
     for (const k of mineKeys()) was[k] = localStorage.getItem(k);
-    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
+    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame|art|knife)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
     catch (e) { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in was) localStorage.setItem(k, was[k]); note = 'The backup did not fit in this browser. Nothing was changed.'; prefsDraw() } };
 
   /* ---------- buttons and keys ---------- */

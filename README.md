@@ -12,6 +12,7 @@ A small toolbox of 3D-print generators that runs in the browser. Choose a shape,
 | **Coins** | Coins, tokens and medals with rims, text, shapes or your own SVG files on each side, in several filament colours. Also two-part coins with keys, and spinning rims |
 | **Plaques** | Wall plaques in two parts: a swappable insert and a frame it snaps into. Backlit logos with see-through filament, a black backing, light channels and a halo of light round the insert |
 | **Frames** | Picture frames for photographs and canvases, with side profiles you draw and save, leaf ornaments, turn-clips to hold the picture, and joints for frames larger than the print bed |
+| **Knives** | Handles (two scales or one piece) and scabbards for your own blade, sized from measurements or SVG drawings of the tang and blade, with styles (Nordic, Viking, tactical, simplistic, comfort, art nouveau, elvish), carved, inlaid or raised decoration, and thin fit-test prints to try the real tang and blade against |
 | **Art** | Stencil-like art for walls, corners and beams, hanging, or standing up. Loose pieces are joined with bridges, rails give an edge to fix to, fold grooves bend it round soft or sharp corners, and a colour helper suggests filament colours for the room |
 | **Filaments** | Your own filament colours and finishes, shared by the other tools |
 
@@ -60,6 +61,7 @@ The page is plain HTML and JavaScript without a build step. Edit a file in `js/`
 | `js/plaque-geom.js`, `js/plaque-app.js` | Plaque maker: geometry, then controls and views |
 | `js/frame-geom.js`, `js/frame-app.js` | Frame maker: geometry, then controls and views |
 | `js/art-geom.js`, `js/art-app.js`, `js/art-colour.js` | Art maker: geometry, controls and views, colour suggestions |
+| `js/knife-geom.js`, `js/knife-app.js` | Knife maker: handle, scabbard and fit-test geometry, controls and views |
 | `js/filaments.js` | Filament library and the preview finishes |
 | `js/panels.js` | Panel columns, hints and open sections |
 | `vendor/` | Libraries and fonts, built by `npm run build` |
