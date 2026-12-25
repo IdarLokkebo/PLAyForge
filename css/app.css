@@ -4,14 +4,14 @@
 :root{color-scheme:dark!important;
  --app:light-dark(#dfe2e5,#121315);--bg:light-dark(#fbfcfc,#1b1d20);--raise:light-dark(#f0f2f4,#23262a);--field:light-dark(#e6e9ec,#2b2f34);--hover:light-dark(#dadee2,#363b41);
  --line:light-dark(#d3d7dc,#31353b);--ink:light-dark(#1a1d21,#eceef0);--mut:light-dark(#555d66,#a3aab3);--on:light-dark(#fff,#141517);--shadow:light-dark(#1a1d2126,#0008);
- --stars:light-dark(#c2410c,#ff8f61);--coins:light-dark(#0b6e69,#52cfc0);--plaques:light-dark(#a3213a,#ff8599);--frames:light-dark(#80510f,#e6b45c);--filaments:light-dark(#8a2a6b,#ef93cf);--arts:light-dark(#1d5fae,#7db8f5);--handles:light-dark(#3b6d1f,#9ad27a);--knives:light-dark(#4d6b2a,#a8cf74);--vessels:light-dark(#3f6f12,#a6d96a);
+ --stars:light-dark(#c2410c,#ff8f61);--coins:light-dark(#0b6e69,#52cfc0);--plaques:light-dark(#a3213a,#ff8599);--frames:light-dark(#80510f,#e6b45c);--filaments:light-dark(#8a2a6b,#ef93cf);--arts:light-dark(#1d5fae,#7db8f5);--handles:light-dark(#3b6d1f,#9ad27a);--knives:light-dark(#4d6b2a,#a8cf74);--vessels:light-dark(#3f6f12,#a6d96a);--bases:light-dark(#2f6b2a,#97d26f);
  --acc:var(--coins);--edge:#15171a}
 :root[data-look=light]{color-scheme:light!important}:root[data-look=auto]{color-scheme:light dark!important}
 /* the preview area: follows the theme, or stays as chosen in Settings */
 :root{--v0:light-dark(#f3f4f5,#43474d);--v1:light-dark(#cfd3d7,#26292d);--vt:light-dark(#2b3036,#e4e7ea);--dim:light-dark(#6b737c,#a9b0b8);--grid:light-dark(#c3c8cd,#494e55);--plate:light-dark(#b9bfc5,#565c64);--art:light-dark(#fff,#c9ced4);--sel:light-dark(#1a1d21,#fff)}
 :root[data-backdrop=light] .views{color-scheme:light}:root[data-backdrop=dark] .views{color-scheme:dark}
 :root[data-backdrop=grey] .views{--v0:#a4a9ae;--v1:#7f858b;--vt:#15171a;--dim:#2f343a;--grid:#8f959b;--plate:#686e75;--art:#e4e7ea;--sel:#fff}
-body[data-tool=stars]{--acc:var(--stars)}body[data-tool=coins]{--acc:var(--coins)}body[data-tool=plaques]{--acc:var(--plaques)}body[data-tool=frames]{--acc:var(--frames)}body[data-tool=art]{--acc:var(--arts)}body[data-tool=handles]{--acc:var(--handles)}body[data-tool=knives]{--acc:var(--knives)}body[data-tool=vessels]{--acc:var(--vessels)}body[data-tool=filaments]{--acc:var(--filaments)}
+body[data-tool=stars]{--acc:var(--stars)}body[data-tool=coins]{--acc:var(--coins)}body[data-tool=plaques]{--acc:var(--plaques)}body[data-tool=frames]{--acc:var(--frames)}body[data-tool=art]{--acc:var(--arts)}body[data-tool=handles]{--acc:var(--handles)}body[data-tool=knives]{--acc:var(--knives)}body[data-tool=vessels]{--acc:var(--vessels)}body[data-tool=bases]{--acc:var(--bases)}body[data-tool=filaments]{--acc:var(--filaments)}
 :root[data-accent=orange] body{--acc:var(--stars)}:root[data-accent=teal] body{--acc:var(--coins)}:root[data-accent=red] body{--acc:var(--plaques)}:root[data-accent=gold] body{--acc:var(--frames)}:root[data-accent=pink] body{--acc:var(--filaments)}:root[data-accent=blue] body{--acc:var(--arts)}
 
 *{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
@@ -153,3 +153,5 @@ dialog h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}dialo
  .pb{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:12px}.pn{flex-direction:row;overflow-x:auto;scrollbar-width:none}.pn button{flex:none}
 }
 @media(max-width:420px){[data-sh=panel]{display:none}.tools a,.tools button{font-size:11px}.tabs>[data-v]{padding:0 6px;font-size:13px}.tabs{gap:0}.tabs .ib{min-width:32px;padding:0 6px}}
+
+.tex{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px;margin-bottom:12px}.tex button{border:0;background:var(--field);border-radius:8px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;line-height:1.1;color:var(--mut);min-width:0}.tex button:hover{background:var(--hover)}.tex button[aria-pressed=true]{background:var(--acc);color:var(--on)}.tex img{width:100%;aspect-ratio:1;border-radius:5px;display:block;image-rendering:auto}.tex span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
