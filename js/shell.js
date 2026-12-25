@@ -7,6 +7,9 @@ globalThis.Icon = (() => {
     plaques: '<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 7l4.3 2.5v5L12 17l-4.3-2.5v-5z"/>',
     frames: '<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7.5" y="7.5" width="9" height="9"/><path d="M3 3l4.5 4.5M21 3l-4.5 4.5M3 21l4.5-4.5M21 21l-4.5-4.5"/>',
     art: '<path d="M12 3c2.600 3 6 4 8.500 4-.500 5-2.500 10-8.500 14C6 17 4 12 3.500 7 6 7 9.400 6 12 3z"/><path d="M12 8v9M12 12l3-2M12 14.500l-3-2"/>',
+    bases: '<path d="M4 20.500h16M6 20.500l1.500-4.500h9l1.500 4.500M9 16l-.500-3.500h7L15 16"/><circle cx="12" cy="7.500" r="3.500"/>',
+    textures: '<path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/>',
+    model: '<circle cx="12" cy="6" r="3"/><path d="M8 21l1.500-9h5l1.500 9zM6 21h12"/>',
     anchor: '<path d="M3.500 5h17v4h-17zM6 9v5M18 9v5"/><circle cx="6" cy="17" r="1.600"/><circle cx="18" cy="17" r="1.600"/>',
     hang: '<path d="M12 3.500a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 7.500v3M5 20.500l7-10 7 10z"/>',
     stand: '<path d="M6 3.500h12v11H6zM12 14.500l5 6M9 20.500h9"/>',
@@ -53,7 +56,7 @@ globalThis.Prefs = (() => {
 
 /* ---------- the tools and what surrounds them ---------- */
 globalThis.Shell = (() => {
-  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
+  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'bases', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), btn = (sh, icon, label, key) => `<button class="ib" data-sh="${sh}" aria-label="${label}" title="${label}${key ? ` (${key})` : ''}">${Icon(icon)}</button>`;
   const probe = document.createElement('i'); probe.hidden = true;
   // the colour a CSS variable has right now in the preview, for the 3D scenes

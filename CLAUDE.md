@@ -13,6 +13,7 @@ Tabs in the app today:
 | Plaques | New (20 Dec 2026), software-checked only | `docs/plaque-maker.md` |
 | Frames | New (21 Dec 2026), software-checked only | `docs/frame-maker.md` |
 | Art | New (23 Dec 2026), software-checked only | `docs/art-maker.md` |
+| Bases | New (25 Dec 2026), software-checked only | `docs/base-maker.md` |
 | Filaments | v1 | `docs/filament-library.md` |
 
 Side projects in `scripts/`: a Blender measuring script for the adjustable tailor's mannequin (`docs/mannequin.md`), and a Fusion 360 script that draws a football panel pattern.
@@ -51,16 +52,20 @@ js/frame-app.js         frame UI, profile editor, views, export
 js/art-geom.js          art geometry: stencils, bridges, rails, grooves, hanging holes, stand
 js/art-app.js           art UI, views, export
 js/art-colour.js        colour suggestions from the surroundings (OKLCH)
+js/base-tex.js          base textures and masks (pure functions, also run in Node)
+js/base-geom.js         base geometry: outline, profile, textured top, hole, magnet, colour parts
+js/base-model.js        reading STL, OBJ and 3MF to preview, and placing the model
+js/base-app.js          base UI, views, export
 js/filaments.js         filament library + shared `Finish` (preview material)
 vendor/                 three.min.js, manifold.bundle.js (manifold-3d 3.0.1),
                         shapes.bundle.js (SVG import + 3 fonts), Familjen Grotesk fonts
 ```
 The interface is described in `docs/interface.md`. Every new tool registers with `Shell.add()`.
 
-Script order matters: shell → panels → three → manifold → geom → shapes → coin-geom → plaque-geom → frame-geom → art-geom → art-colour → filaments → app → coin-app → plaque-app → frame-app → art-app.
+Script order matters: shell → panels → three → manifold → geom → shapes → coin-geom → plaque-geom → frame-geom → art-geom → art-colour → base-tex → base-geom → base-model → filaments → app → coin-app → plaque-app → frame-app → art-app → base-app.
 
 ### Running it
-From the repo root: `npm start`, then open http://localhost:8080. Always use that address, because the browser stores filaments and presets per address. Tests: `npm test` (stars) and `npm run test:browser` (coins, plaques and the page, in Chrome) and `npm run test:frames` (frames, in Chrome) and `npm run test:art` (art, in Chrome) and `npm run test:ui` (interface, in Chrome); run `npm ci` once first. Use a local server rather than opening the file directly, so the WebAssembly in manifold loads reliably.
+From the repo root: `npm start`, then open http://localhost:8080. Always use that address, because the browser stores filaments and presets per address. Tests: `npm test` (stars) and `npm run test:browser` (coins, plaques and the page, in Chrome) and `npm run test:frames` (frames, in Chrome) and `npm run test:art` (art, in Chrome) and `npm run test:base` (bases, in Chrome) and `npm run test:ui` (interface, in Chrome); run `npm ci` once first. Use a local server rather than opening the file directly, so the WebAssembly in manifold loads reliably.
 
 ### Things that change now it runs locally
 - **Filament library:** in Claude it used the artifact database (`window.claude.use('db')`). Locally it falls back to localStorage key `maker-filaments`, so the library starts empty. The `inClaude` branch in `filaments.js` can stay or be removed.
@@ -76,6 +81,7 @@ From the repo root: `npm start`, then open http://localhost:8080. Always use tha
 - Plaques: hanging hooks/keyholes; splitting inserts larger than the bed; clearance 0.15 mm, key bite and halo bridges not printed yet.
 - Frames: nothing printed yet (joint clearance 0.15 mm, keys, pins, sloped lip, keyholes, turn-clips, ledge screw holes); printed backing board; separate ornaments; round frames.
 - Art: nothing printed yet (grooves 0.4 mm hinge, stand leg and pin clearance 0.2 mm, bridges, rails); splitting art larger than the bed; stencil colour inlays.
+- Bases: nothing printed yet (grid size, thin joints, magnet clearance, flared sides); textures on the sides; hollowing; cutting the model footprint out; dragging profile points.
 - Filaments: type, amount left, brand.
 
 ## Other references
