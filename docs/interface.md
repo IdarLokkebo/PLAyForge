@@ -13,12 +13,16 @@ Code: `css/app.css` (look), `js/shell.js` (icons, settings, designs, shortcuts),
 ## Layout
 | Place | Holds |
 |---|---|
-| Rail on the left (along the bottom in small windows) | The six tools, Hints, Dark/Light, Settings |
+| Rail on the left (along the bottom in small windows) | Two small buttons pinned at the top: the PLAyForge logo (menu: Settings, Light or Dark mode, Shortcuts, Close PLAyForge in the installed app only) and hide or show the panel. Below, the tools in colour-coded groups that fold: Trinkets (Stars, Coins), Artwork (Plaques, Frames, Art), Gear (Handles, Knives), Holders (Vessels, Bases, Cases). Options at the bottom: Filaments and Hints |
 | Panel | Undo, redo, File menu; **Design** and **Print** sections; export |
-| Preview | View names, weight and cost, reset view, save a picture, small views, hide panel |
+| Preview | View names, weight and cost, reset view, save a picture, small views |
 
 - Print holds: Print, Fit and keys, Pieces and joints, Fold and glue guide, Printer. Everything else is Design. With two or three columns both are shown together.
 - The star section "Printer and colours" is now two: Colours and Printer.
+
+## Tool rail groups (26 Dec 2026)
+- The grouping is a first guess, easy to change: groups are the `.grp` sections in the `<nav class="tools">` in `index.html` (name, `--g` colour, links). Folded groups are kept in `playforge-rail` and still show the open tool.
+- The menu is built in `js/shell.js` (`sys`). Close PLAyForge calls `window.close()` and only appears when the page runs in Electron.
 
 ## Settings
 - **Appearance:** dark (default), light or same as computer; accent colour; text size; panel columns; explanations.

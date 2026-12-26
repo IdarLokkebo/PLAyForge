@@ -27,4 +27,3 @@ Inside width, depth and height (30 to 220, 300 mm), glass thickness (2 to 8 mm, 
 - Wall cabinet (shadow box with a hinged glass door) and a hood over a base. The Frames tab's shadow box covers the wall case without a door.
 - A shelf inside, corner posts, a hinge, magnets, a lit plinth, a glass lid (the lid is printed).
 - Hollow plinth to save plastic (the slicer's infill does that for now; the weight shown is for a solid part).
-- Shift+number reaches only the first ten tools, so Cases is reached from the tool list.
