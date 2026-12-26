@@ -53,6 +53,7 @@
     ],
     "asar": true,
     "win": {
+      "artifactName": "PLAyForge-Setup-${version}.exe",
       "target": [
         {
           "target": "nsis",

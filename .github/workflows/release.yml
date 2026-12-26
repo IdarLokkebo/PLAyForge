@@ -30,7 +30,7 @@ jobs:
       - name: Install it silently and check that a window really opens
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist -Filter "PLAyForge Setup *.exe" | Select-Object -First 1
+          $setup = Get-ChildItem dist -Filter "PLAyForge-Setup-*.exe" | Select-Object -First 1
           $p = Start-Process $setup.FullName -ArgumentList "/S" -PassThru
           if (-not $p.WaitForExit(180000)) { throw "Installer did not finish in 3 minutes" }
           $exe = Join-Path $env:LOCALAPPDATA "Programs\PLAyForge\PLAyForge.exe"
@@ -47,7 +47,7 @@ jobs:
         with:
           name: PLAyForge-installer
           path: |
-            dist/PLAyForge Setup *.exe
+            dist/PLAyForge-Setup-*.exe
             dist/latest.yml
       - name: Publish the release
         if: github.event_name == 'workflow_dispatch' && inputs.publish
@@ -59,4 +59,4 @@ jobs:
           if gh release view "v$v" >/dev/null 2>&1; then echo "Release v$v already exists. Raise the version in package.json first."; exit 1; fi
           pre=""; case "$v" in *-*) pre="--prerelease";; esac
           title="PLAyForge $v"; [ "${{ inputs.test_release }}" = "true" ] && title="PLAyForge $v (test release)"
-          gh release create "v$v" $pre --target "$GITHUB_SHA" --title "$title" --notes "Windows installer for PLAyForge $v. Unsigned: Windows shows an unknown-publisher warning." "dist/PLAyForge Setup $v.exe" "dist/PLAyForge Setup $v.exe.blockmap" dist/latest.yml
+          gh release create "v$v" $pre --target "$GITHUB_SHA" --title "$title" --notes "Windows installer for PLAyForge $v. Unsigned: Windows shows an unknown-publisher warning." "dist/PLAyForge-Setup-$v.exe" "dist/PLAyForge-Setup-$v.exe.blockmap" dist/latest.yml
