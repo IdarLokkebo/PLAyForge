@@ -227,6 +227,12 @@ function run(P) {
         fix = {x, r, d}; if (made) notes.push(`For the turn-clips: ${made} pan-head screws of ${D} mm, at most ${Math.floor(d + P.clipT)} mm long.`) } }
     if (missed) notes.push(`${missed} ${M.float ? 'screw holes' : 'turn-clips'} left out, because a joint, a corner or a keyhole is in the way.`) }
 
+  /* ===== loose back panel for a shadow box: sits in the pocket behind the contents, held by the turn-clips ===== */
+  if (P.back && !M.float) { const bw = A + M.rw - .2, bh = B + M.rw - .2, r = Math.min(4, bw, bh) , panel = ext(K(CS.square([2 * (bw - r), 2 * (bh - r)], true)).offset(r, 'Round', 2, 24), 0, P.backT);
+    extra.push({name: 'Back panel', m: panel});
+    if (!P.clips) notes.push('The back panel needs the turn-clips to stay in place. Switch them on.');
+    if (P.backT > M.rd - .5) notes.push('The back panel is as thick as the whole depth, so nothing fits in front of it. Make the depth bigger.');
+    else notes.push(`The back panel takes ${+P.backT.toFixed(1)} mm of the depth. Glass, picture and contents must fit in ${+(M.rd - P.backT).toFixed(1)} mm in front of it.`) }
   if (cuts.length) F.cut(K(Manifold.union(cuts.filter(m => m && !m.isEmpty())))); // all at once, much quicker than one by one
 
   /* ===== collect the pieces ===== */
