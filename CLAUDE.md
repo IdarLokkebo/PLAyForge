@@ -11,7 +11,7 @@ Tabs in the app today:
 | Stars | v1, printed and tested | `docs/star-maker.md` |
 | Coins | v1, partly tested | `docs/coin-maker.md` |
 | Plaques | New (20 Dec 2026), software-checked only | `docs/plaque-maker.md` |
-| Frames | New (21 Dec 2026), software-checked only | `docs/frame-maker.md` |
+| Frames | New (21 Dec 2026), software-checked only; shadow box added 26 Dec | `docs/frame-maker.md` |
 | Art | New (23 Dec 2026), software-checked only | `docs/art-maker.md` |
 | Handles | New (25 Dec 2026), software-checked only | `docs/handle-maker.md` |
 | Knives | New (25 Dec 2026), software-checked only | `docs/knife-maker.md` |
