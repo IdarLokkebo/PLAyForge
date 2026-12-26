@@ -15,8 +15,8 @@ await page.addInitScript(() => { if (!localStorage.getItem('seeded')) { localSto
 await page.goto(url + '#coins', {timeout: 60000}); await ready();
 
 ok('dark is the default, also on a light computer', await ev(() => { const c = getComputedStyle(document.querySelector('aside')).backgroundColor.match(/\d+/g); return document.documentElement.dataset.look === 'dark' && c[0] < 60 }));
-await page.click('#theme'); ok('light mode', await ev(() => +getComputedStyle(document.querySelector('#tool-coins aside')).backgroundColor.match(/\d+/)[0] > 220));
-await page.reload({timeout: 60000}); await ready(); ok('the theme is remembered', await ev(() => document.documentElement.dataset.look === 'light')); await page.click('#theme');
+await page.click('#sys'); await page.click('.menu [data-do=theme]'); ok('light mode', await ev(() => +getComputedStyle(document.querySelector('#tool-coins aside')).backgroundColor.match(/\d+/)[0] > 220));
+await page.reload({timeout: 60000}); await ready(); ok('the theme is remembered', await ev(() => document.documentElement.dataset.look === 'light')); await page.click('#sys'); await page.click('.menu [data-do=theme]');
 // Claude's viewer puts its own data-theme and color-scheme on the page; the app's choice has to win, and every accent must be readable
 for (const look of ['dark', 'light']) {
   const r = await ev(look => {
@@ -63,4 +63,14 @@ for (const [w, h] of [[1920, 1000], [1360, 860], [1024, 768], [587, 889], [375, 
       for (const e of r.querySelectorAll('.ib,.exp button,.exp select,.tabs [data-v],.vbar>*,.phase button,summary')) { const b = e.getBoundingClientRect(); if (b.width && (b.left < -1 || b.right > innerWidth + 1)) o.push((e.id || e.textContent.trim().slice(0, 20)) + ' outside'); if (e.matches('.exp button,.phase button') && e.scrollWidth > e.clientWidth + 1) o.push(e.textContent + ' cut off') }
       const h = r.querySelector('h1'); if (h.scrollWidth > h.clientWidth + 1) o.push('title cut off'); const s = r.querySelector('.exp select'); if (s && s.clientWidth < 90) o.push('plate menu cut off'); const c = r.querySelector('.ctl'); if (c && c.clientHeight < 90) o.push(`panel only ${c.clientHeight} high`); return o }, t); if (out.length) bad.push(`${t} at ${w} × ${h}: ${out.join(', ')}`) }
   console.log('done', `${w} × ${h}`) }
+// the tool rail: pinned buttons, system menu, folding groups
+await page.setViewportSize({width: 1360, height: 560}); await page.click('.tools a[href="#coins"]');
+ok('rail: menu and panel buttons are half size and stay put', await ev(() => { const a = document.querySelector('#sys').getBoundingClientRect(), b = document.querySelector('.pin [data-sh=panel]').getBoundingClientRect(), l = document.querySelector('.tools .list'); l.scrollTop = 9999; const a2 = document.querySelector('#sys').getBoundingClientRect(); return a.width <= 36 && a.top === a2.top && b.width <= 36 && b.left > a.left }));
+ok('rail: Filaments and Hints are in their own group', await ev(() => { const g = document.querySelector('[data-g=options]'); return !!g.querySelector('a[href="#filaments"]') && !!g.querySelector('#hints') && document.querySelectorAll('.tools .grp:not([data-g=options]) a').length === 9 }));
+await page.click('#sys'); ok('rail: the menu offers Settings, light or dark, and no Close in a browser', await ev(() => { const t = [...document.querySelectorAll('.menu')].map(m => m.textContent).join(); return /Settings/.test(t) && /(Light|Dark) mode/.test(t) && !/Close PLAyForge/.test(t) })); await page.click('#sys');
+await page.click('.menu [data-do=settings]').catch(() => {}); if (await shown('#prefs')) { ok('rail: Settings opens from the menu', true); await page.keyboard.press('Escape') } else { await page.click('#sys'); await page.click('.menu [data-do=settings]'); ok('rail: Settings opens from the menu', await shown('#prefs')); await page.keyboard.press('Escape') }
+await page.click('[data-g=trinkets] .sep'); ok('rail: a group folds', !await shown('.tools a[href="#stars"]') && await ev(() => document.querySelector('[data-g=trinkets] .sep').getAttribute('aria-expanded') === 'false'));
+await page.reload({timeout: 60000}); await ready(); ok('rail: the fold is remembered', !await shown('.tools a[href="#stars"]')); await page.click('[data-g=trinkets] .sep'); ok('rail: and unfolds', await shown('.tools a[href="#stars"]'));
+await page.click('.pin [data-sh=panel]'); ok('rail: the panel button hides the panel', !await shown('#tool-coins aside')); await page.click('.pin [data-sh=panel]');
+await page.setViewportSize({width: 1360, height: 860});
 await browser.close(); server.close(); bad.forEach(b => console.log('FAIL', b)); console.log(bad.length ? `${bad.length} problems` : 'The interface passed'); process.exit(bad.length ? 1 : 0);
