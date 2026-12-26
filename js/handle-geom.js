@@ -7,6 +7,7 @@ globalThis.HANDLE_DEFAULTS = () => ({
   curve: 'arc', bend: 0, lift: 12, swell: 0, grooves: 0, grooveD: 25,
   mount: 'tab', tabW: 34, tabL: 40, tabT: 5, holes: 2, holeD: 4.2, gap: 22, csink: true, nut: false, clr: .2,
   boreD: 5, boreDepth: 25, hangD: 0,
+  knob: 'dome', kd: 44, kh: 28, ridges: 0, ridgeD: 2, kmount: 'blind', kdepth: 14, kHead: 8, kHeadD: 4,
   material: 'petg', orient: 'flat', layer: .2,
   colors: [{name: 'Grey', hex: '#8b929b', finish: 'matte'}],
   bedX: 256, bedY: 256});
@@ -93,9 +94,46 @@ function buildSide(P) {
   const est = {up: {kg: 2 * mat[1] * fl * zbar / sh / 9.81, at: 0}, side: {kg: mat[1] * fl * zback / Math.max(10, sh) / 9.81, at: 0}};
   if (est.up.kg < 1.5) notes.push(`Weak: it holds about ${est.up.kg.toFixed(1)} kg. Make the bar of the loop wider or thicker.`);
   return finish(P, body, notes, est, [{s: 0, poly: rect(bar, t), a: bar / 2, bt: t / 2, bb: t / 2}, {s: 1, poly: rect(back, t), a: back / 2, bt: t / 2, bb: t / 2}], mat) }
+/* a lid knob: a profile turned round the z axis, base on the plate, with a screw hole in the base (blind) or right through (with a recess for the screw head on top) */
+function buildKnob(P) {
+  const notes = [], R = P.kd / 2, H = P.kh, bore = P.boreD + P.clr, lip = Math.min(2, H / 4), pts = [], N = 40;
+  const arc = (r0, z0, rx, rz, a0, a1, n) => { for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push([r0 + rx * Math.cos(a), z0 + rz * Math.sin(a)]) } };
+  if (P.knob === 'ball') { // a round ball on a short neck
+    const rb = Math.min(R, H * .5 - .5), nr = Math.max(bore / 2 + 3, Math.min(rb * .6, R * .45)), cz = H - rb;
+    const zn = cz - Math.sqrt(Math.max(0, rb * rb - nr * nr)); pts.push([0, 0], [nr, 0], [nr, Math.max(.5, zn)]);
+    const ang = Math.atan2(Math.max(.5, zn) - cz, nr); arc(0, cz, rb, rb, ang, Math.PI / 2, N);
+    if (rb < R - .01) notes.push(`A ball can only be ${(2 * rb).toFixed(0)} mm wide at this height. Make the knob taller or the diameter smaller.`);
+    notes.push('The underside of the ball overhangs. Print it with supports, or tree supports, under the ball. The screw hole stays upright.');
+  } else { // dome and flat top: half a superellipse on a short straight edge
+    const e = P.knob === 'flat' ? 5 : 2.2, top = H - lip, n = N * 2; pts.push([0, 0], [R, 0], [R, lip]);
+    for (let i = 1; i <= n; i++) { const a = Math.PI / 2 * i / n; pts.push([R * Math.pow(Math.cos(a), 2 / e), lip + top * Math.pow(Math.sin(a), 2 / e)]) } }
+  pts.push([0, pts[pts.length - 1][1]]);
+  // drop points that are not strictly outwards-and-up duplicates
+  const clean = pts.filter((q, i) => !i || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > .01);
+  let body = K(K(new CS([clean], 'NonZero')).revolve(96));
+  if (P.ridges > 0) { const fd = Math.max(1, P.ridgeD * 2), rr = P.knob === 'ball' ? Math.min(R, H * .5) : R;
+    for (let i = 0; i < P.ridges; i++) { const a = TAU * i / P.ridges; body = K(body.subtract(K(K(Manifold.cylinder(H + 4, fd / 2, fd / 2, 16, false)).translate([(rr + fd * .2) * Math.cos(a), (rr + fd * .2) * Math.sin(a), -2])))) }
+    if (P.ridges * fd * 1.1 > TAU * R) notes.push('The grip ridges overlap. Use fewer or smaller ones.') }
+  const depth = P.kmount === 'through' ? H + 2 : Math.min(P.kdepth, H - 3);
+  body = K(body.subtract(K(K(Manifold.cylinder(depth + 1, bore / 2, bore / 2, 36, false)).translate([0, 0, -1]))));
+  if (P.kmount === 'through') { const hd = P.kHead + 1, rd = Math.min(P.kHeadD, H - 4);
+    body = K(body.subtract(K(K(Manifold.cylinder(rd + 2, hd / 2, hd / 2, 36, false)).translate([0, 0, H - rd])))) }
+  else if (P.kdepth > H - 3) notes.push(`The screw hole is shortened to ${(H - 3).toFixed(0)} mm so it does not break through the top. Make the knob taller for a deeper hole.`);
+  const wall = R - bore / 2; if (wall < 4) notes.push('Very little plastic is left round the screw hole. Make the knob wider or the screw smaller.');
+  if (P.knob !== 'ball' && P.ridges > 0 && P.knob === 'dome') notes.push('On a dome the ridges only show on the lower edge. A flat top shows them best.');
+  if (body.isEmpty() || body.volume() < 10) return {empty: true, notes: ['Nothing is left of the knob. Try other sizes.']};
+  const mat = HANDLE_MATERIALS[P.material] || HANDLE_MATERIALS.petg;
+  notes.push(`Printed plastic is not food safe or heat safe. A lid knob gets hot from the steam. Keep it under about ${mat[2]} °C (${mat[0]}), and check the screw size against yours before printing many.`);
+  notes.push('Printed base down, so the screw hole is upright. A metal washer or a nut on the inside of the lid spreads the load.');
+  // a rough pull-off estimate: a screw biting into a printed hole (a small share of the plastic's strength over the thread area), or the head bearing on the recess; sideways push: bending of the neck section at the base of the knob
+  const rn = Math.max(bore / 2 + 1, P.knob === 'ball' ? Math.max(bore / 2 + 3, Math.min(R * .5, H * .3)) : R * .95), Zn = Math.PI * (rn ** 4 - (bore / 2) ** 4) / 4 / rn, lever = H * .7;
+  const est = {up: {kg: P.kmount === 'through' ? mat[1] * .3 * Math.PI * (P.kHead * P.kHead - P.boreD * P.boreD) / 4 / 9.81 : mat[1] * .08 * Math.PI * P.boreD * depth / 9.81, at: 0}, side: {kg: mat[1] * Zn / lever / 9.81, at: 0}};
+  const circ = r => [...Array(48)].map((_, j) => [r * Math.cos(TAU * j / 48), r * Math.sin(TAU * j / 48)]);
+  return finish({...P, orient: 'flat'}, body, notes, est, [{s: 0, poly: circ(R), a: R, bt: R, bb: R}], mat) }
 function build(P) { try { return build2(P) } finally { free() } }
 function build2(P) {
   if (P.shape === 'side') return buildSide(P);
+  if (P.shape === 'knob') return buildKnob(P);
   const notes = [], len = P.shape === 'loop' ? Math.PI * (P.span / 2 + P.rise) * .8 : P.len, nk = Math.min(P.neck, len - 15), N = Math.max(30, Math.min(90, Math.round(len / 3)));
   /* the swept grip */
   const loop = P.shape === 'loop'; let pos = [0, 0, 0]; const R = [], ds = len / N;
