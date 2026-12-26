@@ -21,7 +21,7 @@ globalThis.Icon = (() => {
     match: '<circle cx="9" cy="10" r="6"/><circle cx="15" cy="14" r="6"/>',
     filaments: '<circle cx="11" cy="12" r="8.5"/><circle cx="11" cy="12" r="3"/><path d="M11 6.5a5.5 5.5 0 0 1 5.5 5.5M19.5 12v6.5a2 2 0 0 0 2 2"/>',
     settings: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
-    hints: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.9 2.5c-.9.5-1.3 1-1.3 1.9M12 17v.01"/>',
+    chev: '<path d="M6 9l6 6 6-6"/>', hints: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.9 2.5c-.9.5-1.3 1-1.3 1.9M12 17v.01"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     moon: '<path d="M20.5 14.3A8.7 8.7 0 0 1 9.7 3.5a8.7 8.7 0 1 0 10.8 10.8z"/>',
     start: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7M13.5 17h7"/>',
@@ -69,13 +69,13 @@ globalThis.Shell = (() => {
   function add(name, h) {
     T[name] = h; const r = h.root = $('tool-' + name), tabs = r.querySelector('.tabs');
     r.querySelector('.top').insertAdjacentHTML('afterend', `<div class="phase" role="group" aria-label="Panel"><button data-phase="design">${Icon('shape')}Design</button><button data-phase="print">${Icon('print')}Print</button></div>`);
-    tabs.insertAdjacentHTML('beforeend', `<span class="cost"></span><span class="sp1"></span>${btn('home', 'home', 'Reset the view', 'R')}${btn('camera', 'camera', 'Save a picture')}${btn('strip', 'strip', 'Small views')}${btn('panel', 'panel', 'Hide or show the panel', 'H')}`);
+    tabs.insertAdjacentHTML('beforeend', `<span class="cost"></span><span class="sp1"></span>${btn('home', 'home', 'Reset the view', 'R')}${btn('camera', 'camera', 'Save a picture')}${btn('strip', 'strip', 'Small views')}`);
     draw(); tell(name) }
   // called by a tool after every rebuild
   function tell(name) { const h = T[name]; if (!h) return; const g = h.vol() * .00124, p = Prefs.v.price, e = h.root.querySelector('.cost'), c = g * p / 1000; e.textContent = p && g ? `${c.toFixed(c < 10 ? 2 : 0)} ${Prefs.v.currency}`.trim() : ''; e.title = 'Filament cost at the weight shown, before purge and supports' }
   function phase(p) { document.body.dataset.phase = p; document.querySelectorAll('[data-phase]').forEach(b => { if (b !== document.body) b.setAttribute('aria-pressed', b.dataset.phase === p) }) }
   function draw() {
-    phase(document.body.dataset.phase || 'design'); const th = $('theme'), d = Prefs.dark(); th.innerHTML = `${Icon(d ? 'sun' : 'moon')}${d ? 'Light' : 'Dark'}`; th.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode');
+    phase(document.body.dataset.phase || 'design'); const d = Prefs.dark(); sys.querySelector('[data-do=theme]').innerHTML = `${Icon(d ? 'sun' : 'moon')}${d ? 'Light mode' : 'Dark mode'}<kbd>T</kbd>`;
     document.querySelectorAll('.exp .row button').forEach(b => { const f = b.id.split('-').pop(), fav = f === (b.parentNode.querySelector('[id$=mf3]').hidden && Prefs.v.format === 'mf3' ? 'stl' : Prefs.v.format), l = {stl: 'STL', step: 'STEP', mf3: '3MF'}[f]; b.classList.toggle('fav', fav); b.textContent = fav ? 'Export ' + l : l; b.setAttribute('aria-label', 'Export ' + l) });
     document.querySelectorAll('[data-sh=strip]').forEach(b => b.setAttribute('aria-pressed', Prefs.v.strip)); document.querySelectorAll('[data-sh=panel]').forEach(b => b.setAttribute('aria-pressed', !document.body.classList.contains('nopanel')));
     for (const k in T) { tell(k); if (!T[k].root.hidden) T[k].draw() } }
@@ -147,7 +147,16 @@ globalThis.Shell = (() => {
 
   /* ---------- buttons and keys ---------- */
   const flip = () => Prefs.set({theme: Prefs.dark() ? 'light' : 'dark'}), panel = () => { document.body.classList.toggle('nopanel'); draw() };
-  $('theme').onclick = flip; $('settings').onclick = () => settings();
+  /* the PLAyForge menu on the logo: settings, light or dark, close */
+  const sys = document.createElement('div'); sys.className = 'menu'; sys.popover = 'auto'; document.body.append(sys);
+  const app = /Electron\//.test(navigator.userAgent); // Close only makes sense in the installed program, not in a browser tab
+  sys.innerHTML = item('settings', 'settings', 'Settings', ',') + `<button data-do="theme"></button>` + item('keys', 'keys', 'Shortcuts', '?') + (app ? '<hr>' + item('close', 'close', 'Close PLAyForge') : '');
+  sys.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sys.hidePopover(); ({settings: () => settings(), theme: flip, keys: () => settings('keys'), close: () => window.close()})[b.dataset.do]() });
+  $('sys').onclick = () => { if (sys.matches(':popover-open')) return sys.hidePopover(); sys.showPopover(); const r = $('sys').getBoundingClientRect(), tall = innerWidth < 761; sys.style.left = Math.max(8, tall ? r.left : r.left) + 'px'; sys.style.top = tall ? Math.max(8, r.top - sys.offsetHeight - 6) + 'px' : r.bottom + 6 + 'px' };
+  /* tool groups on the rail fold away; the choice is kept */
+  const KR = 'playforge-rail'; let shut = []; try { shut = JSON.parse(localStorage.getItem(KR)) || [] } catch (e) {}
+  const fold = () => document.querySelectorAll('.tools .grp').forEach(g => { const c = shut.includes(g.dataset.g); g.classList.toggle('shut', c); g.querySelector('.sep').setAttribute('aria-expanded', !c) }); fold();
+  document.querySelector('.tools .list').addEventListener('click', e => { const b = e.target.closest('.sep'); if (!b) return; const g = b.parentNode.dataset.g; shut = shut.includes(g) ? shut.filter(x => x !== g) : [...shut, g]; try { localStorage.setItem(KR, JSON.stringify(shut)) } catch (x) {} fold() });
   document.addEventListener('click', e => { const b = e.target.closest('[data-sh],button[data-phase]'); if (!b) return; if (b.dataset.phase) return phase(b.dataset.phase); const h = now(), s = b.dataset.sh;
     if (s === 'home') h.home(); if (s === 'camera') shoot(h); if (s === 'strip') Prefs.set({strip: !Prefs.v.strip}); if (s === 'panel') panel(); if (s === 'undo') h.undo(); if (s === 'redo') h.redo();
     if (s === 'file') { menu.showPopover(); const r = b.getBoundingClientRect(); menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.right - menu.offsetWidth)) + 'px'; menu.style.top = r.bottom + 6 + 'px' } });
