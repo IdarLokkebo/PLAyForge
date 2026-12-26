@@ -12,3 +12,4 @@ exports/
 # private: both hold body measurements, and the repo is public
 docs/mannequin.md
 scripts/mannequin/
+dist/

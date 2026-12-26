@@ -1,0 +1,62 @@
+# Builds the Windows installer.
+# - Every push to claude/installer or main that touches the app: builds, and keeps the installer as a download on the run page (Artifacts).
+# - Releasing: Actions > Windows installer > Run workflow, tick "Publish as a GitHub release". Nothing is published any other way.
+#   The release is named after "version" in package.json and its title says it is a test while "test release" is ticked.
+name: Windows installer
+on:
+  push:
+    branches: [claude/installer, main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish as a GitHub release (installed apps update from stable releases)
+        type: boolean
+        default: false
+      test_release:
+        description: Mark the release title as a test release
+        type: boolean
+        default: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npx electron-builder --win nsis --publish never
+      - name: Install it silently and check that a window really opens
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist -Filter "PLAyForge Setup *.exe" | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList "/S" -PassThru
+          if (-not $p.WaitForExit(180000)) { throw "Installer did not finish in 3 minutes" }
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\PLAyForge\PLAyForge.exe"
+          if (-not (Test-Path $exe)) { throw "Not installed at $exe" }
+          $out = Join-Path $env:RUNNER_TEMP "smoke.txt"
+          $env:PLAYFORGE_SMOKE = $out
+          $app = Start-Process $exe -PassThru
+          if (-not $app.WaitForExit(90000)) { $app.Kill(); Get-Content "$env:APPDATA\PLAyForge\playforge.log" -ErrorAction SilentlyContinue; throw "App never opened a window" }
+          Get-Content "$env:APPDATA\PLAyForge\playforge.log"
+          $r = Get-Content $out
+          Write-Host "Page says: $r"
+          if ($r -ne "PLAyForge|10|true") { throw "Page did not render as expected: $r" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PLAyForge-installer
+          path: |
+            dist/PLAyForge Setup *.exe
+            dist/latest.yml
+      - name: Publish the release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if gh release view "v$v" >/dev/null 2>&1; then echo "Release v$v already exists. Raise the version in package.json first."; exit 1; fi
+          pre=""; case "$v" in *-*) pre="--prerelease";; esac
+          title="PLAyForge $v"; [ "${{ inputs.test_release }}" = "true" ] && title="PLAyForge $v (test release)"
+          gh release create "v$v" $pre --target "$GITHUB_SHA" --title "$title" --notes "Windows installer for PLAyForge $v. Unsigned: Windows shows an unknown-publisher warning." "dist/PLAyForge Setup $v.exe" "dist/PLAyForge Setup $v.exe.blockmap" dist/latest.yml
