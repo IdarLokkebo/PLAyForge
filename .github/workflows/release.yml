@@ -1,13 +1,21 @@
 # Builds the Windows installer.
-# - Push to claude/installer (or run it by hand): builds, and keeps the installer as a download on the run page (Artifacts).
-# - Push a tag like v0.2.0: also publishes it as a GitHub release, which is what installed apps update from.
-#   A version with a dash (v0.2.0-test1) is a pre-release that installed apps ignore.
+# - Every push to claude/installer or main that touches the app: builds, and keeps the installer as a download on the run page (Artifacts).
+# - Releasing: Actions > Windows installer > Run workflow, tick "Publish as a GitHub release". Nothing is published any other way.
+#   The release is named after "version" in package.json and its title says it is a test while "test release" is ticked.
 name: Windows installer
 on:
   push:
-    branches: [claude/installer]
-    tags: ['v*']
+    branches: [claude/installer, main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish as a GitHub release (installed apps update from stable releases)
+        type: boolean
+        default: false
+      test_release:
+        description: Mark the release title as a test release
+        type: boolean
+        default: true
 permissions:
   contents: write
 jobs:
@@ -18,12 +26,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm}
       - run: npm ci
-      - name: Check the tag matches package.json
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: |
-          v=$(node -p "require('./package.json').version")
-          [ "${GITHUB_REF_NAME#v}" = "$v" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1; }
       - run: npx electron-builder --win nsis --publish never
       - name: Install it silently and check that a window really opens
         shell: pwsh
@@ -48,11 +50,13 @@ jobs:
             dist/PLAyForge Setup *.exe
             dist/latest.yml
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           v=$(node -p "require('./package.json').version")
+          if gh release view "v$v" >/dev/null 2>&1; then echo "Release v$v already exists. Raise the version in package.json first."; exit 1; fi
           pre=""; case "$v" in *-*) pre="--prerelease";; esac
-          gh release create "v$v" $pre --title "PLAyForge $v" --notes "Windows installer for PLAyForge $v." dist/PLAyForge\ Setup\ $v.exe dist/PLAyForge\ Setup\ $v.exe.blockmap dist/latest.yml
+          title="PLAyForge $v"; [ "${{ inputs.test_release }}" = "true" ] && title="PLAyForge $v (test release)"
+          gh release create "v$v" $pre --target "$GITHUB_SHA" --title "$title" --notes "Windows installer for PLAyForge $v. Unsigned: Windows shows an unknown-publisher warning." "dist/PLAyForge Setup $v.exe" "dist/PLAyForge Setup $v.exe.blockmap" dist/latest.yml

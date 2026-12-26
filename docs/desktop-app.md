@@ -8,8 +8,7 @@
 
 ## Releasing
 
-1. Set `version` in `package.json` (for example `0.2.0`) and commit.
-2. Push a tag `v0.2.0`. The workflow in `.github/workflows/release.yml` builds `PLAyForge Setup 0.2.0.exe` on Windows and attaches it, with `latest.yml`, to a release.
-3. A tag with a dash, such as `v0.2.0-test1`, becomes a pre-release that installed apps ignore.
+1. Raise `version` in `package.json` and merge it to main.
+2. GitHub > Actions > Windows installer > Run workflow, tick "Publish as a GitHub release". It builds, smoke-tests and publishes `PLAyForge Setup X.exe` with `latest.yml`.
 
 Run it without installing: `npm run desktop`. The installer is not signed, so Windows shows an "unknown publisher" warning once.
