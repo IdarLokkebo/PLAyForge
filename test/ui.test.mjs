@@ -23,7 +23,7 @@ for (const look of ['dark', 'light']) {
     const root = document.documentElement, host = look === 'dark' ? 'light' : 'dark', low = []; Prefs.set({theme: look}); root.dataset.theme = host; root.style.colorScheme = host;
     const probe = document.body.appendChild(document.createElement('i')), lum = v => { probe.style.color = `var(${v})`; const [r, g, b] = getComputedStyle(probe).color.match(/[\d.]+/g).map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b };
     const ratio = (a, b) => { a = lum(a); b = lum(b); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) }, was = document.body.dataset.tool, right = (lum('--bg') < .1) === (look === 'dark');
-    for (const t of ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'filaments']) { document.body.dataset.tool = t; if (Math.min(ratio('--acc', '--bg'), ratio('--on', '--acc')) < 4.5) low.push(t) }
+    for (const t of ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'filaments']) { document.body.dataset.tool = t; if (Math.min(ratio('--acc', '--bg'), ratio('--on', '--acc')) < 4.5) low.push(t) }
     document.body.dataset.tool = was; probe.remove(); delete root.dataset.theme; root.style.colorScheme = ''; Prefs.set({theme: 'dark'}); return {right, low} }, look);
   ok(`${look} wins over the viewer's own theme`, r.right); ok(`accents are readable in ${look}${r.low.length ? ': not ' + r.low : ''}`, !r.low.length) }
 ok('every header has an icon', await ev(() => [...document.querySelectorAll('summary,.top,.fh h1,.tools a')].every(s => s.querySelector('svg.ic'))));
@@ -58,7 +58,7 @@ await Promise.all([page.waitForNavigation({timeout: 60000}), page.setInputFiles(
 const [pic] = await Promise.all([page.waitForEvent('download'), page.click('#tool-coins [data-sh=camera]')]), png = await readFile(await pic.path()); ok('a picture is saved', /\.png$/.test(pic.suggestedFilename()) && png.length > 5000 && png[1] === 80);
 
 for (const [w, h] of [[1920, 1000], [1360, 860], [1024, 768], [587, 889], [375, 812]]) { await page.setViewportSize({width: w, height: h});
-  for (const t of ['stars', 'coins', 'plaques', 'frames', 'bases', 'filaments']) { await page.click(`.tools a[href="#${t}"]`); await page.waitForTimeout(150);
+  for (const t of ['stars', 'coins', 'plaques', 'frames', 'bases', 'cases', 'filaments']) { await page.click(`.tools a[href="#${t}"]`); await page.waitForTimeout(150);
     const out = await ev(t => { const r = document.getElementById('tool-' + t), o = []; if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight + 1) o.push('page scrolls');
       for (const e of r.querySelectorAll('.ib,.exp button,.exp select,.tabs [data-v],.vbar>*,.phase button,summary')) { const b = e.getBoundingClientRect(); if (b.width && (b.left < -1 || b.right > innerWidth + 1)) o.push((e.id || e.textContent.trim().slice(0, 20)) + ' outside'); if (e.matches('.exp button,.phase button') && e.scrollWidth > e.clientWidth + 1) o.push(e.textContent + ' cut off') }
       const h = r.querySelector('h1'); if (h.scrollWidth > h.clientWidth + 1) o.push('title cut off'); const s = r.querySelector('.exp select'); if (s && s.clientWidth < 90) o.push('plate menu cut off'); const c = r.querySelector('.ctl'); if (c && c.clientHeight < 90) o.push(`panel only ${c.clientHeight} high`); return o }, t); if (out.length) bad.push(`${t} at ${w} × ${h}: ${out.join(', ')}`) }
