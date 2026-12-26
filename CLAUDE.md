@@ -13,7 +13,7 @@ Tabs in the app today:
 | Plaques | New (20 Dec 2026), software-checked only | `docs/plaque-maker.md` |
 | Frames | New (21 Dec 2026), software-checked only | `docs/frame-maker.md` |
 | Art | New (23 Dec 2026), software-checked only | `docs/art-maker.md` |
-| Handles | New (25 Dec 2026), software-checked only | `docs/handle-maker.md` |
+| Handles | New (25 Dec 2026), software-checked only; lid knobs added 26 Dec | `docs/handle-maker.md` |
 | Knives | New (25 Dec 2026), software-checked only | `docs/knife-maker.md` |
 | Vessels | New (25 Dec 2026), software-checked only | `docs/vessel-maker.md` |
 | Bases | New (25 Dec 2026), software-checked only | `docs/base-maker.md` |
