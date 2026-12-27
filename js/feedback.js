@@ -4,7 +4,7 @@
    Until RELAY is filled in, the form falls back to opening a prefilled "new issue" page on the public repository
    (needs a GitHub account, and the form then warns that it is public). */
 globalThis.Feedback = (() => {
-  let RELAY = '';
+  let RELAY = 'https://playforge-feedback.dundelta.workers.dev/';
   const REPO = 'IdarLokkebo/PLAyForge', MAXURL = 7000, $ = id => document.getElementById(id);
   const KINDS = {
     bug: ['Something is wrong', 'bug', 'Bug: ', 'What happened? What did you click or change, and what did you expect to see?'],

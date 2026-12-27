@@ -74,7 +74,7 @@ await page.reload({timeout: 60000}); await ready(); ok('rail: the fold is rememb
 await page.click('.pin [data-sh=panel]'); ok('rail: the panel button hides the panel', !await shown('#tool-coins aside')); await page.click('.pin [data-sh=panel]');
 // send feedback
 await page.click('#sys'); await page.click('.menu [data-do=feedback]'); ok('feedback: opens from the menu', await shown('#feedback'));
-ok('feedback: without a relay it warns that it is public', await ev(() => /public/.test(document.querySelector('.fb-warn').textContent)));
+await ev(() => Feedback.useRelay('')); await page.keyboard.press('Escape'); await ev(() => Feedback.open('bug')); ok('feedback: without a relay it warns that it is public', await ev(() => /public/.test(document.querySelector('.fb-warn').textContent)));
 ok('feedback: Send waits for a title and text', await ev(() => document.querySelector('[data-act=send]').disabled));
 await page.fill('#fb-title', 'Knob <b>is</b> off'); await page.fill('#fb-text', 'It slides @someone & more');
 ok('feedback: preview shows exactly what goes, with the computer details', await ev(() => { const t = document.getElementById('fb-pre').textContent; return /^Bug: Knob/.test(t) && /Window:/.test(t) && /Tool open: /.test(t) && !/maker-/.test(t) }));
