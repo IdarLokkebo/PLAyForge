@@ -313,7 +313,7 @@ function out(ext) { clearTimeout(tm); rebuild(); if (!X || X.empty) return; let 
   if (files.length === 1) save(files[0].name, files[0].data); else save(`${b}-${ext}.zip`, SG.zip(files)) }
 $('b-stl').onclick = () => out('stl'); $('b-step').onclick = () => out('step'); $('b-mf3').onclick = () => out('3mf');
 $('b-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.layers)) throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a base design.') } };
+  try { const o = JSON.parse(await smallText(f)); if (!o || !Array.isArray(o.layers)) throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a base design.') } };
 
 panel();
 Shell.add('bases', {base, json: () => strip(P), load, undo, redo, reset: () => load(DEF()), openFile: () => $('b-file').click(), say, save, vol: () => X && !X.empty ? X.vol : 0, bed: o => { P.bedX = o.bedX; P.bedY = o.bedY; hard() }, home() { cancelAnimationFrame(an); yaw = .35; pit = .95; zoom = 1; ask() }, canvas() { render(); return ren && ren.domElement }, draw() { draw2d(); render() }});

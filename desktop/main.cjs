@@ -20,6 +20,8 @@ function listen(p) {
   const root = path.join(__dirname, '..');
   const s = require('node:http').createServer((q, r) => {
     try {
+      // only this window talks to the server: refuse a request that arrives under any other host name
+      if (!new RegExp('^(127\\.0\\.0\\.1|localhost):' + s.address().port + '$').test(q.headers.host || '')) throw 0;
       const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = path.normalize(path.join(root, u === '/' ? 'index.html' : u));
       if (!f.startsWith(root + path.sep) || /[\\/](desktop|node_modules)[\\/]/.test(f)) throw 0;
       fs.readFile(f, (err, buf) => err ? r.writeHead(404).end('Not found') : r.writeHead(200, {'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache'}).end(buf));
@@ -72,6 +74,7 @@ async function importPresets() {
   const r = await dialog.showOpenDialog(win, {title: 'Load presets', properties: ['openFile'], filters: [{name: 'PLAyForge presets', extensions: ['json']}]});
   if (r.canceled) return;
   try {
+    if (fs.statSync(r.filePaths[0]).size > 5e6) throw 0;
     const j = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')), k = j.keys;
     if (!k || typeof k !== 'object') throw 0;
     const ok = await dialog.showMessageBox(win, {type: 'question', buttons: ['Load', 'Cancel'], defaultId: 1, message: 'Load these presets?', detail: 'Presets with the same name in this app are replaced. A backup of the current ones is saved first.'});
@@ -120,6 +123,8 @@ app.whenReady().then(async () => {
   menu();
   win.webContents.setWindowOpenHandler(({url}) => { if (/^https:/.test(url)) shell.openExternal(url); return {action: 'deny'}; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(`http://127.0.0.1:${port}/`)) { e.preventDefault(); if (/^https:/.test(url)) shell.openExternal(url); } });
+  win.webContents.session.setPermissionRequestHandler((_w, _p, done) => done(false)); // the page needs no camera, location or similar
+  win.webContents.on('will-attach-webview', e => e.preventDefault());
   win.webContents.session.on('will-download', (_e, item) => { /* exports save through the normal save dialog */ });
   win.webContents.once('did-finish-load', () => { restoreIfEmpty(); });
   win.on('close', async e => { if (quitting) return; e.preventDefault(); quitting = true; try { await saveMirror(); } catch {} win.destroy(); });

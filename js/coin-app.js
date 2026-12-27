@@ -228,7 +228,7 @@ function out(ext){clearTimeout(tm);rebuild();if(!X)return;const i=+$('c-which').
   if(files.length===1)save(files[0].name,files[0].data);else save(`${base()}-${ext}.zip`,SG.zip(files))}
 $('c-stl').onclick=()=>out('stl');$('c-step').onclick=()=>out('step');$('c-mf3').onclick=()=>out('3mf');
 
-$('c-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!o.top||!o.bot)throw 0;load(o);say(`Opened ${f.name}`)}catch(x){say('That file is not a coin design.')}};
+$('c-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await smallText(f));if(!o||!o.top||!o.bot)throw 0;load(o);say(`Opened ${f.name}`)}catch(x){say('That file is not a coin design.')}};
 panel();
 Shell.add('coins',{base,json:()=>strip(P),load,undo,redo,reset:()=>load(DEF()),openFile:()=>$('c-file').click(),say,save,vol:()=>X?X.vol:0,bed:o=>{P.bedX=o.bedX;P.bedY=o.bedY;hard()},home(){cancelAnimationFrame(an);yaw=.2;pit=.95;zoom=1;back=false;ask()},canvas(){render();return ren&&ren.domElement},draw(){draw2d();render()}});
 sharedManifold().then(w=>{SG=StarGeom(THREE,w);G=CoinGeom(THREE,w,SG.getTris);panel();rebuild();presetIcons()}).catch(e=>{console.error(e);$('c-st').textContent='The modeller could not start in this browser.'});

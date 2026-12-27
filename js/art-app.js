@@ -374,7 +374,7 @@ function out(ext) { clearTimeout(tm); rebuild(); if (!X || X.empty) return; cons
   if (files.length === 1) save(files[0].name, files[0].data); else save(`${base()}-${ext}.zip`, SG.zip(files)) }
 $('a-stl').onclick = () => out('stl'); $('a-step').onclick = () => out('step'); $('a-mf3').onclick = () => out('3mf');
 $('a-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.art)) throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not an art design.') } };
+  try { const o = JSON.parse(await smallText(f)); if (!o || !Array.isArray(o.art)) throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not an art design.') } };
 
 panel();
 Shell.add('art', {base, json: () => strip(P), load, undo, redo, reset: () => load(DEF()), openFile: () => $('a-file').click(), say, save, vol: () => X ? X.vol : 0, bed: o => { P.bedX = o.bedX; P.bedY = o.bedY; hard() }, home() { cancelAnimationFrame(an); yaw = .25; pit = 1.05; zoom = 1; ask() }, canvas() { render(); return ren && ren.domElement }, draw() { draw2d(); render() }});

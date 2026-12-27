@@ -300,7 +300,7 @@ function out(ext) { clearTimeout(tm); rebuild(); if (!X) return; const i = +$('f
   if (files.length === 1) save(files[0].name, files[0].data); else save(`${base()}-${ext}.zip`, SG.zip(files)) }
 $('fr-stl').onclick = () => out('stl'); $('fr-step').onclick = () => out('step'); $('fr-mf3').onclick = () => out('3mf');
 $('fr-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.nodes)) throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a frame design.') } };
+  try { const o = JSON.parse(await smallText(f)); if (!o || !Array.isArray(o.nodes)) throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a frame design.') } };
 
 panel();
 // built the first time the tab is opened, so the other tools start as fast as before

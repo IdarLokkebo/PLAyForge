@@ -90,7 +90,7 @@ root.addEventListener('click', e => { const b = e.target.closest('button'); if (
   if (d.fil) return Filaments.pick(f => { P.colors[0] = {...f, name: f.name.slice(0, 24)}; hard() });
   if (d.pre) return load({...DEF(), ...PRE[d.pre](), colors: P.colors, bedX: P.bedX, bedY: P.bedY, layer: P.layer, material: P.material}) });
 $('x-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const o = JSON.parse(await f.text()); if (!o || typeof o.iw !== 'number') throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a case design.') } };
+  try { const o = JSON.parse(await smallText(f)); if (!o || typeof o.iw !== 'number') throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a case design.') } };
 const goto = s => { last = s; P = clean(JSON.parse(s)); try { localStorage.setItem(LS, last) } catch (e) {} panel(); kick(1) },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
 function focusView(id) { root.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); root.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id)); draw2d(); ask() }

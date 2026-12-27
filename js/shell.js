@@ -1,5 +1,7 @@
 /* Everything around the tools: icons, settings, saved designs, the file menu and keyboard shortcuts.
    Each tool registers itself with Shell.add(), so nothing here knows how a tool works inside. */
+/* a design or settings file is a few hundred kilobytes at most: refuse anything far bigger before reading it */
+globalThis.smallText = f => { if (f.size > 5e6) throw new Error('That file is too big.'); return f.text() };
 globalThis.Icon = (() => {
   const I = {
     stars: '<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/><path d="M12 12V2.8M12 12l9.2-2.5M12 12l5.7 8.3M12 12l-5.7 8.3M12 12L2.8 9.5"/>',
@@ -141,7 +143,7 @@ globalThis.Shell = (() => {
   const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
   const bf = document.createElement('input'); bf.type = 'file'; bf.accept = '.json'; bf.hidden = true; bf.id = 'backup-file'; document.body.append(bf);
   bf.onchange = async () => { const f = bf.files[0]; bf.value = ''; if (!f) return; const was = {}; let o;
-    try { o = JSON.parse(await f.text()); if (o.app !== 'PLAyForge' || !o.data || typeof o.data !== 'object') throw 0 } catch (e) { note = 'That file is not a PLAyForge backup.'; return prefsDraw() }
+    try { o = JSON.parse(await smallText(f)); if (o.app !== 'PLAyForge' || !o.data || typeof o.data !== 'object') throw 0 } catch (e) { note = 'That file is not a PLAyForge backup.'; return prefsDraw() }
     for (const k of mineKeys()) was[k] = localStorage.getItem(k);
     try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
     catch (e) { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in was) localStorage.setItem(k, was[k]); note = 'The backup did not fit in this browser. Nothing was changed.'; prefsDraw() } };
