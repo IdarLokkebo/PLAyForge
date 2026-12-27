@@ -31,6 +31,13 @@ Picture frames for photographs and painted canvases. A side profile is swept rou
 - On a ledge too thin to countersink, the holes are plain and need pan-head screws.
 - For a frame in one piece the clips lie in its opening on the plate when there is room.
 
+## Shadow box (deep frame with a glass front, 26 Dec 2026)
+A deep frame for objects, medals or a thick print behind glass. It is the normal "Behind a lip" frame with a deep pocket, plus a loose back panel. **Untested in plastic.**
+- Preset **Shadow box**: 180 × 220 mm opening, moulding 26 × 50 mm, lip 5 mm, depth 34 mm, turn-clips on, back panel on, keyholes. Depth now goes up to 85 mm and the moulding up to 100 mm high.
+- Glass or acrylic is **bought**, cut to the picture size. Put it in from the back against the lip, then the contents, then the back panel.
+- **Loose back panel** (option under Picture): a flat plate (3 mm by default) the size of the pocket minus 0.2 mm each side. It sits behind the contents and the turn-clips press on it. Turn the clips aside to open the box. It counts against the depth, and the page says how much is left in front of it. It needs the turn-clips, and has to fit the bed on its own (the page says if not).
+- Not done yet: a separate colour for the inside walls (white in the photo), an easel stand on the back (the keyholes hang it), a hinged back, a printed clear window (high heat).
+
 ## Profiles
 - A profile is a row of points from the picture to the outer edge, stored as parts of the width and height, so it scales.
 - Each point has a curve to the next one: straight, rounded, hollow, S-curve, bead or groove.

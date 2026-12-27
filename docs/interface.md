@@ -13,7 +13,7 @@ Code: `css/app.css` (look), `js/shell.js` (icons, settings, designs, shortcuts),
 ## Layout
 | Place | Holds |
 |---|---|
-| Rail on the left (along the bottom in small windows) | Two small buttons pinned at the top: the PLAyForge logo (menu: Settings, Light or Dark mode, Shortcuts, Close PLAyForge in the installed app only) and hide or show the panel. Below, the tools in colour-coded groups that fold: Trinkets (Stars, Coins), Artwork (Plaques, Frames, Art), Gear (Handles, Knives), Holders (Vessels, Bases). Options at the bottom: Filaments and Hints |
+| Rail on the left (along the bottom in small windows) | Two small buttons pinned at the top: the PLAyForge logo (menu: Settings, Light or Dark mode, Shortcuts, Close PLAyForge in the installed app only) and hide or show the panel. Below, the tools in colour-coded groups that fold: Trinkets (Stars, Coins), Artwork (Plaques, Frames, Art), Gear (Handles, Knives), Holders (Vessels, Bases, Cases). Options at the bottom: Filaments and Hints |
 | Panel | Undo, redo, File menu; **Design** and **Print** sections; export |
 | Preview | View names, weight and cost, reset view, save a picture, small views |
 

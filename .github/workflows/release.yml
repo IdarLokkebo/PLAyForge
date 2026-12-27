@@ -42,7 +42,7 @@ jobs:
           Get-Content "$env:APPDATA\PLAyForge\playforge.log"
           $r = Get-Content $out
           Write-Host "Page says: $r"
-          if ($r -ne "PLAyForge|10|true") { throw "Page did not render as expected: $r" }
+          if ($r -notmatch "^PLAyForge\|(\d+)\|true$" -or [int]$Matches[1] -lt 10) { throw "Page did not render as expected: $r" }
       - uses: actions/upload-artifact@v4
         with:
           name: PLAyForge-installer

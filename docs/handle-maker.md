@@ -18,6 +18,14 @@ Most modern pan handles are fixed by a screw that runs lengthwise towards the pa
 
 **Pan radius** makes the back of the handle concave to fit a round pan wall (grip handle and side loop, not with a flat tab). **Wider at the mounting end** (flare) widens the start of a grip like the flat end of a long pan handle.
 
+## Lid knob (added 26 Dec 2026)
+Kind **Lid knob** for pot and pan lids (from Idar's photos: a dome with a screw hole in the base, fitted with a machine screw and a metal washer on the inside of the lid). A profile turned round the vertical axis, printed base down so the screw hole is upright and no supports are needed (the ball needs them under its underside). **Untested in plastic.**
+- **Shapes:** Dome (half an ellipse, 2 mm straight edge), Flat top (rounded edge, flat top), Ball (sphere on a short neck, supports under the ball).
+- **Size:** width 20 to 90 mm (44), height 14 to 70 mm (28). **Grip ridges:** 0 to 32 round the edge, size 0.6 to 4 mm. They show best on the flat top.
+- **Fixing:** *Blind hole* in the base (screw size 4 mm by default, 0.2 mm clearance, depth 14 mm, kept 3 mm under the top), or *Through* with a recess in the top for the screw head (head 8 mm, recess 4 mm deep). The screw size can be set freely; M4 is assumed until Idar checks the lid.
+- **Examples:** Lid knob dome, Lid knob flat top with ridges, Lid knob ball.
+- **Estimate:** pull-off (thread stripping from the plastic, or the head bearing in the recess) and sideways push on the top. Rough and untested. The usual not food safe or heat safe note applies, since a lid knob gets hot from the steam.
+
 ## Cut-outs
 A cut-out (window) through the grip with its length, width and position, and a hanging hole that can be stretched into a slot.
 
@@ -40,7 +48,8 @@ A rough bending estimate from the section of every ring along the grip, with the
 Flat (screw holes upright, sideways curves flat, a lift needs supports) or on its side (a lift needs none, a sideways curve needs supports, screw holes print horizontally). Notes say which applies. The part is centred on the bed with its lowest point at z = 0. A note on every design says printed plastic is not food safe or heat safe and gives the material's temperature limit (PLA 50, PETG 70, ASA 90, nylon 120 °C, all untested).
 
 ## Not done yet
-- Hooked bail ends that curl into lugs, two-sided brackets, lid knobs.
+- Hooked bail ends that curl into lugs, two-sided brackets.
+- Lid knob: a washer recess in the base, a heat-gap neck, a mushroom shape, a printed washer.
 - Import of a profile or a measured tab from SVG.
 - Decoration or textures on the grip (the knife handles use SVG art; handles could share it).
 - Heat tests and a printed fit check of the tab and bore sizes.

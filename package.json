@@ -1,6 +1,6 @@
 {
   "name": "playforge",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Parametric 3D-print generators in the browser: Christmas stars that print flat and fold, and multicolour coins.",
   "scripts": {
@@ -14,6 +14,7 @@
     "test:handles": "node test/handles.test.mjs",
     "test:knife": "node test/knife.test.mjs",
     "test:vessels": "node test/vessel.test.mjs",
+    "test:cases": "node test/case.test.mjs",
     "test:base": "node test/base.test.mjs",
     "desktop": "electron .",
     "dist": "electron-builder --win nsis --publish never"
