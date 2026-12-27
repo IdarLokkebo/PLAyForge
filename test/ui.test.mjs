@@ -31,7 +31,7 @@ ok('every header has an icon', await ev(() => [...document.querySelectorAll('sum
 for (const [t, get, set] of [['coins', '__coin.P.w', '__coin.set({w:44,h:44})'], ['plaques', '__plaque.P.t', '__plaque.set({t:6})'], ['frames', '__frame.P.w', '__frame.set({w:100})']]) {
   await page.click(`.tools a[href="#${t}"]`); if (t === 'frames') await page.waitForFunction(() => window.__frame?.X, null, {timeout: 60000});
   const a = await ev(get); await ev(set); const b = await ev(get); await page.keyboard.press('Control+z'); await page.waitForTimeout(250); const c = await ev(get); await page.keyboard.press('Control+y'); await page.waitForTimeout(250); const d = await ev(get); await page.click(`#tool-${t} [data-sh=undo]`); await page.waitForTimeout(250); const e = await ev(get);
-  ok(`undo and redo in ${t}`, a !== b && c === a && d === b && e === a) }
+  ok(`undo and redo in ${t}`, a !== b && c === a && d === b && e === a); if (!(a !== b && c === a && d === b && e === a)) bad.push(`  (${t}: before ${a}, changed ${b}, after undo ${c}, after redo ${d}, after the button ${e})`) }
 await page.click('.tools a[href="#stars"]'); await page.fill('#n-n', '7'); await page.waitForTimeout(700); await page.click('#undo'); const n1 = await page.inputValue('#n-n'); await page.click('#redo'); ok('undo and redo in stars', n1 === '5' && await page.inputValue('#n-n') === '7');
 
 await page.click('.tools a[href="#coins"]'); await page.click('#tool-coins [data-sh=file]'); await page.click('.menu [data-do=designs]');
