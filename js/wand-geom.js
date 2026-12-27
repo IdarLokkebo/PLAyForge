@@ -3,7 +3,10 @@
    Printed as is (each part in one piece, long parts in sections), as separate flat plates, or flat-packed with thin hinges that fold up.
    While building, a = across (becomes y), b = up (becomes z) and c = along the wand (becomes x). */
 globalThis.WAND_DEFAULTS = () => ({
-  kind: 'box',
+  kind: 'box',                          // box or stand
+  sm: 'wall', ss: 'cradles', n: 1,      // stand: wall mounted or standing; cradles or socket; how many wands
+  sp: 0, ang: 0, look: 'classic',       // distance between the two cradles (0 = auto), angle, simple / classic / stylish
+  play: .8, aw: 4, pt: 5, we: 18, wt: 6, screw: 4,   // play round the wand, wall round it, plate thickness, wand width where it stands in a socket, tip width, screw size
   wl: 340, wd: 22, rm: 5,               // wand length, thickest part of the wand, room all round the wand
   shape: 'rect', cs: 8,                 // rect, chamfer or hex; size of the chamfered corners
   t: 2.4, clr: .3,                      // wall thickness, play between lid and body
@@ -48,6 +51,8 @@ const exs = (cs, c0, c1) => K(K(cs.extrude(c1 - c0)).translate([0, 0, c0]));
 const ex = (p, c0, c1) => exs(poly(p), c0, c1);
 const box = (a0, a1, b0, b1, c0, c1) => K(K(Manifold.cube([a1 - a0, b1 - b0, c1 - c0], false)).translate([a0, b0, c0]));
 const toWorld = m => K(m.transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1]));   // (a, b, c) -> (y, z, x)
+const sq = (w, h) => K(CS.square([w, h], true));
+const rrect = (w, h, r) => { r = Math.max(.01, Math.min(r, w / 2 - .01, h / 2 - .01)); return K(K(CS.square([w - 2 * r, h - 2 * r], true)).offset(r, 'Round', 2, 28)) };
 const sub = (a, ...r) => { let m = a; for (const x of r) if (x) m = K(m.subtract(x)); return m };
 const uni = (...r) => { const l = r.filter(Boolean); return l.length === 1 ? l[0] : K(Manifold.union(l)) };
 const centres = (n, a, b) => Array.from({length: n}, (_, i) => a + (b - a) * (i + 1) / (n + 1));
@@ -79,7 +84,106 @@ function pack(items, P) {
     if (!done) plates.push({rows: [{x: it.w + gap, y: 0, d: it.d}], items: [{...it, x: 0, y: 0}]}) }
   return {big, plates: plates.map(pl => ({names: pl.items.map(i => i.name), m: K(Manifold.compose(pl.items.map(it => K(it.m.translate([it.x - P.bedX / 2 + 2, it.y - P.bedY / 2 + 2, 0])))))}))} }
 
-function build(P) { try { return buildBox(P) } finally { free() } }
+function build(P) { try { return P.kind === 'stand' ? buildStand(P) : buildBox(P) } finally { free() } }
+
+
+/* ---------- the stands ---------- */
+function buildStand(P) {
+  const notes = [], wall = P.sm === 'wall', sock = !wall && P.ss === 'socket', look = P.look, st = look === 'stylish', cl = look !== 'simple';
+  const r = P.wd / 2 + P.play, aw = P.aw, pt = P.pt, ar = 14, n = Math.max(1, Math.round(P.n));
+  const sp = Math.max(60, Math.min(P.sp > 0 ? P.sp : Math.round(P.wl * .6), P.wl - 40)), th = P.ang * RAD;
+  const rad = look === 'simple' ? 0 : look === 'classic' ? 3 : 5, flare = look === 'simple' ? 0 : look === 'classic' ? 3 : 5, topE = Math.max(8, r * .7);
+  const E = (cs, h) => K(cs.extrude(h));                                      // extrude along z
+  const armSolid = (prof, x0, x1) => K(K(prof.extrude(x1 - x0)).transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, x0, 0, 0, 1]));   // section (a = y, b = z), along c = x
+  /* the profile of one or more cradle slots: a block with U shaped slots open at the top */
+  const slotBlock = (y0, y1, z0, z1, slots) => { let b = K(K(CS.square([y1 - y0, z1 - z0], false)).translate([y0, z0]));
+    if (rad) b = K(K(K(b.offset(-rad, 'Round', 2, 16)).offset(rad, 'Round', 2, 16)));
+    for (const [cy, cz] of slots) { const top = z1 + 1, c = K(K(CS.circle(r, 48)).translate([cy, cz]));
+      let slot = K(K(CS.square([2 * r, top - cz], false)).translate([cy - r, cz]));
+      if (flare) slot = K(CS.union([slot, K(new CS([[[cy - r, z1 - flare - 2], [cy + r, z1 - flare - 2], [cy + r + flare, top], [cy - r - flare, top]]], 'Positive'))]));
+      b = K(b.subtract(c)); b = K(b.subtract(slot)) }
+    return b };
+  const outlineCS = (w, h) => look === 'simple' ? sq(w, h) : look === 'classic' ? rrect(w, h, Math.min(8, w / 3, h / 3)) : rrect(w, h, Math.min(w, h) / 2 - .01);
+  const border = (cs, w, h) => { const o = K(cs.offset(-3, 'Round', 2, 24)), i = K(cs.offset(-4.4, 'Round', 2, 24)); return K(o.subtract(i)) };
+  const items = [], pieces = [];
+  let wands = [], section = null;
+  const cyl = (h, r0, r1, seg = 40) => K(Manifold.cylinder(h, r0, r1, seg, false));
+
+  if (wall || (!sock)) {
+    /* ----- cradles: a bracket on the wall (staggered when there are several wands) or a foot on a desk ----- */
+    const stag = n > 1 && wall, pitchV = 2 * r + 2 * aw + 2, stepU = ar + 4;
+    if (wall) {
+      const yc = pt + aw + r, uc = Array.from({length: n}, (_, i) => stag ? i * stepU : 0), vc = Array.from({length: n}, (_, i) => i * pitchV);
+      const u0 = Math.min(...uc) - ar / 2, u1 = Math.max(...uc) + ar / 2, v0 = Math.min(...vc) - r - aw, v1 = Math.max(...vc) + r + topE;
+      const pw = (u1 - u0) + 2 * 18, ph = (v1 - v0) + 2 * 12, pcx = (u0 + u1) / 2, pcz = (v0 + v1) / 2;
+      let plate = K(E(outlineCS(pw, ph), pt).rotate([90, 0, 0])); plate = K(plate.translate([pcx, pt, pcz]));
+      if (st) plate = uni(plate, K(K(E(border(outlineCS(pw, ph), pw, ph), 1).rotate([90, 0, 0])).translate([pcx, pt + 1, pcz])));
+      const arms = vc.map((v, i) => armSolid(slotBlock(0, yc + r + aw, v - r - aw, v + r + topE, [[yc, v]]), uc[i] - ar / 2, uc[i] + ar / 2));
+      let br = uni(plate, ...arms);
+      const hr = P.screw / 2 + .2, hh = P.screw * 1.9 / 2;
+      for (const sgn of [-1, 1]) { const hx = pcx + sgn * (pw / 2 - 9);
+        const hole = K(K(Manifold.cylinder(pt + 2, hr, hr, 24, false)).rotate([-90, 0, 0])); const cone = K(K(Manifold.cylinder(hh - hr + .01, hr, hh, 24, false)).rotate([-90, 0, 0]));
+        br = sub(br, K(hole.translate([hx, -1, pcz])), K(cone.translate([hx, pt - (hh - hr) + .01, pcz]))) }
+      pieces.push({name: 'Bracket', m: br, count: 2, kind: 'wall'});
+      const dx = sp * Math.cos(th), dz = sp * Math.sin(th);
+      const place = k => K(K(br.rotate([0, -P.ang, 0])).translate([(k - .5) * dx, 0, (k - .5) * dz]));
+      const asm = uni(place(0), place(1));
+      for (let i = 0; i < n; i++) { const loc = [uc[i], yc, vc[i]], rot = q => [q[0] * Math.cos(th) - q[2] * Math.sin(th), q[1], q[0] * Math.sin(th) + q[2] * Math.cos(th)];
+        const a = rot(loc), c0 = [a[0] - dx / 2, a[1], a[2] - dz / 2], c1 = [a[0] + dx / 2, a[1], a[2] + dz / 2]; wands.push({p: [(c0[0] + c1[0]) / 2, yc, (c0[2] + c1[2]) / 2], d: [Math.cos(th), 0, Math.sin(th)], len: P.wl, show: 'all'}) }
+      pieces.assembled = asm; section = {polys: slotBlock(0, yc + r + aw, -r - aw, r + topE, [[yc, 0]]).toPolygons(), plate: [0, pt], circle: [yc, 0, P.wd / 2], title: 'Side view of a cradle, wall at the left'};
+      notes.push(`Two brackets, ${(sp).toFixed(0)} mm apart along the wand${P.ang ? `. At ${P.ang}° the second bracket sits ${dx.toFixed(0)} mm along and ${dz.toFixed(0)} mm up from the first` : ''}. Fix each with 2 countersunk ${P.screw} mm screws.`);
+      if (P.ang > 45) notes.push('Above 45° a wand can slide out of the cradle. Use a lower angle.');
+      if (n > 1) notes.push(`The ${n} cradles step along the bracket so every wand lifts straight out.`);
+    } else {
+      const pitchY = 2 * r + aw, ys = Array.from({length: n}, (_, i) => (i - (n - 1) / 2) * pitchY), zc = pt + aw + r;
+      const by0 = ys[0] - r - aw, by1 = ys[n - 1] + r + aw, fw = ar + 28, fd = (by1 - by0) + 28;
+      let foot = K(E(outlineCS(fw, fd), pt));
+      if (st) foot = uni(foot, K(K(E(border(outlineCS(fw, fd), fw, fd), 1)).translate([0, 0, pt])));
+      const post = armSolid(slotBlock(by0, by1, pt - 1, zc + r + topE, ys.map(y => [y, zc])), -ar / 2, ar / 2);
+      const fm = uni(foot, post); pieces.push({name: 'Foot', m: fm, count: 2, kind: 'foot'});
+      pieces.assembled = uni(K(fm.translate([-sp / 2, 0, 0])), K(fm.translate([sp / 2, 0, 0])));
+      ys.forEach(y => wands.push({p: [0, y, zc], d: [1, 0, 0], len: P.wl, show: 'all'}));
+      section = {polys: slotBlock(by0, by1, 0, zc + r + topE, ys.map(y => [y, zc])).toPolygons(), plate: null, circles: ys.map(y => [y, zc, P.wd / 2]), title: 'End view of a foot'};
+      notes.push(`Two feet, ${sp.toFixed(0)} mm apart, each with ${n} slot${n > 1 ? 's' : ''}. The wands lie across them. Glue a felt or rubber pad under each foot if the desk is slippery.`);
+    }
+  } else {
+    /* ----- sockets: a base with tilted holes for the end of the wand ----- */
+    const ho = P.we + 2 * P.play, ro = ho / 2 + aw + 1, bh = 26, bt = st ? 12 : 14, sink = Math.round(bt * .6);
+    const pitch = ho + 2 * aw + 6, W = Math.max(.22 * P.wl, n * pitch + 26, 70), D = Math.max(.2 * P.wl, 56, 2 * (ro + 14)) + (P.ang > 0 ? 20 : 0);
+    let base = K(E(outlineCS(W, D), bt));
+    if (st) base = uni(base, K(K(E(outlineCS(W - 16, D - 16), 5)).translate([0, 0, bt])), K(K(E(border(outlineCS(W - 16, D - 16), W, D), 1)).translate([0, 0, bt + 5])));
+    const z0 = st ? bt + 5 : bt, xs = Array.from({length: n}, (_, i) => (i - (n - 1) / 2) * pitch), ay = P.ang ? -(D / 2 - ro - 10) / 1 * 0 : 0;
+    const axis = (m, x) => K(K(m.rotate([-P.ang, 0, 0])).translate([x, ay, z0]));
+    const bosses = [], holes = [];
+    for (const x of xs) { let b = cyl(bh, ro, ro - (cl ? 1 : 0)); if (st) for (const s of [.28, .55]) b = uni(b, K(K(cyl(2.4, ro + 1.2, ro + 1.2)).translate([0, 0, bh * s])));
+      if (cl) b = uni(b, K(K(cyl(3, ro + 2.5, ro - 1)).translate([0, 0, 0]))); bosses.push(axis(b, x));
+      const h = uni(K(K(cyl(bh + sink + 1, ho / 2, ho / 2)).translate([0, 0, -sink])), ...(cl ? [K(K(cyl(3, ho / 2, ho / 2 + 2.5)).translate([0, 0, bh - 2]))] : []));
+      holes.push(axis(h, x)) }
+    let sb = sub(uni(base, ...bosses), ...holes);
+    pieces.push({name: 'Base', m: sb, count: 1, kind: 'base'}); pieces.assembled = sb;
+    xs.forEach(x => { const d = [0, Math.sin(th), Math.cos(th)], from = [x + 0, ay + 0, z0]; const lo = [from[0] - d[0] * sink, from[1] - d[1] * sink, from[2] - d[2] * sink];
+      wands.push({p: [lo[0] + d[0] * P.wl / 2, lo[1] + d[1] * P.wl / 2, lo[2] + d[2] * P.wl / 2], d, len: P.wl, show: 'all'}) });
+    const sec = K(K(sb.rotate([-90, 0, 0])).slice(0)); section = {polys: sec.toPolygons(), plate: null, circles: [], title: 'Cut through the middle of the base', mirror: false};
+    notes.push(`The wand stands in a ${ho.toFixed(1)} mm hole, ${(bh + sink).toFixed(0)} mm deep, ${P.ang ? `leaning ${P.ang}° back` : 'upright'}. The base is ${W.toFixed(0)} × ${D.toFixed(0)} mm.`);
+    if (P.we > P.wd) notes.push('The hole is wider than the thickest part of the wand, so the wand would not reach the bottom. Set the width at the end to the thickest part or less.');
+    if (Math.min(W, D) < .18 * P.wl) notes.push('The base is narrow for a tall wand. Add weight (coins, sand under a lid) or lean the wand less.');
+  }
+  const rawMain = pieces[0];
+  /* ----- print plate ----- */
+  const flat = pc => { // the way up each piece prints
+    if (pc.kind === 'wall') return lowest(K(pc.m.rotate([90, 0, 0])));
+    return lowest(pc.m) };
+  for (const pc of pieces) for (let i = 0; i < pc.count; i++) items.push({name: pc.count > 1 ? `${pc.name} ${i + 1}` : pc.name, m: flat(pc)});
+  const pk = pack(items, P);
+  if (pk.big.length) notes.push(`Too big for the ${P.bedX} × ${P.bedY} mm bed: ${pk.big.map(b => b.name).join(', ')}. Use a shorter spacing or fewer wands.`);
+  if (look === 'simple') notes.push('Simple: plain blocks, no rounding.'); else if (look === 'classic') notes.push('Classic: rounded corners and a flared mouth on the cradles or the socket.'); else notes.push('Stylish: pill shaped plates with a raised border, a flared mouth, and a stepped base with rings on the sockets.');
+  notes.push(`Printed plastic is not food safe. Wall ${P.aw} mm round the wand, play ${P.play} mm. Untested in plastic.`);
+  const closed = pieces.assembled, cb = closed.boundingBox(), dims = `${(cb.max[0] - cb.min[0]).toFixed(0)} × ${(cb.max[1] - cb.min[1]).toFixed(0)} × ${(cb.max[2] - cb.min[2]).toFixed(0)} mm`;
+  const plates = pk.plates.map((pl, i) => ({name: `Plate ${i + 1}`, parts: pl.names, tris: tris(pl.m), top: K(pl.m.project()).toPolygons(), m: pl.m}));
+  const row = plates.length ? uni(...plates.map((pl, i) => K(pl.m.translate([i * (P.bedX + 20), 0, 0])))) : null;
+  return {empty: false, kind: 'stand', notes, tris: tris(closed), trisOpen: tris(closed), trisPlates: row ? tris(row) : new Float32Array(0), plates, vol: closed.volume(), dims, bb: cb, wands, standSection: section,
+    L: P.wl, iw: P.wd, ih: P.wd, sections: 1, lid: P.ss, mode: 'one', partVol: {}, overlap: 0, bodyVol: 0, lidVol: 0}
+}
 
 function buildBox(P) {
   const notes = [], t = P.t, c = P.clr;
@@ -252,7 +356,8 @@ function buildBox(P) {
 
   const plates = pk.plates.map((pl, i) => ({name: `Plate ${i + 1}`, parts: pl.names, tris: tris(pl.m), top: K(pl.m.project()).toPolygons(), m: pl.m}));
   const row = plates.length ? uni(...plates.map((pl, i) => K(pl.m.translate([i * (P.bedX + 20), 0, 0])))) : null;
-  return {empty: false, notes, tris: tris(closed), trisOpen: tris(open), trisPlates: row ? tris(row) : new Float32Array(0), plates, vol: closed.volume(), dims,
+  const wandsBox = [{p: [(cap ? (t + Lb) / 2 : Lb / 2), 0, t + P.rm + P.wd / 2], d: [1, 0, 0], len: P.wl, show: 'open'}];
+  return {empty: false, kind: 'box', wands: wandsBox, notes, tris: tris(closed), trisOpen: tris(open), trisPlates: row ? tris(row) : new Float32Array(0), plates, vol: closed.volume(), dims,
     bb: closed.boundingBox(), L, iw, ih, Htot, lid, mode, sections: n, partVol: vol, bodyVol: bodyD.volume(), lidVol: lidD.volume(), overlap, mitre: X_mitre,
     section: {body: {out: bodyOut, hole: clip(bodyHole, slide ? 1e9 : hs, true)}, lid: slide ? null : {out: lidOut, hole: clip(lidHole, cap ? 1e9 : zl, false)}, I, c, t, Htot, wd: P.wd, iw}}
 }

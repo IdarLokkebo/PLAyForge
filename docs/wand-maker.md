@@ -2,7 +2,7 @@
 
 New 27 Dec 2026. Tab: Wands (Gear group). Files: `js/wand-geom.js` (geometry), `js/wand-app.js` (controls, views, export), tests `npm run test:wands` (geometry, in Node) and `npm run test:wands-ui` (the page, in Chrome). **Status: checked in software only. Nothing is printed, so every clearance and every hinge is untested.**
 
-Kinds: **Box** is built. Stands (wall mounted and standing) are the next kind, in their own pull request, using the same wand length and thickness.
+Kinds: **Box** (PR 17) and **Stand** (this branch, built on the box). Both use the same wand length and thickness, and the same plate layout, views and export.
 
 ## Idea
 A box for one wand, like the long old-fashioned wand shop boxes. Look is "old wand shop" in general: plain wood colour, bands, a raised lid panel, a label recess. No film names or logos. Write your own name on the label with a marker or a sticker.
@@ -37,4 +37,24 @@ A box for one wand, like the long old-fashioned wand shop boxes. Look is "old wa
 - Nothing is printed: lid play, hinge straps, the 0.4 mm folding hinges, the dovetails and the section overlaps are all guesses.
 - The hinged lid straps are a fixed length, worked out from the outline. They have not been tried round a back.
 - No lock, clasp, lining or inner tray. Bands are not yet continuous over the section joints.
-- Stands (wall mounted, standing) come next.
+
+# Stands
+
+Switch "Make a" at the top of Start to **Wand stand**. Examples run from simple to stylish.
+
+## What it makes
+- **On the wall, cradles:** two identical brackets, each a plate with countersunk screw holes and one or more U shaped cradles that stick out. The wand lies across both. Several wands step along the bracket (each cradle a little further along and up) so every wand lifts straight out. The angle (0 to 45 degrees) is how steeply the wand leans on the wall: the brackets print the same, the page says how far along and up the second bracket sits. Above 45 degrees a wand can slide out.
+- **Standing, cradles (desk or shelf):** two feet, each a plate with a post that has one slot per wand, side by side. The wands lie across them. The distance between the feet is automatic (60 percent of the wand length) or set by hand.
+- **Standing, sockets:** one base with a flared boss and a hole for the end of the wand, one per wand in a row. The wand can lean back (0 to 45 degrees). The hole is the width where the wand enters plus 0.8 mm play, and 33 mm deep. The note warns when the base is narrow for a tall wand.
+- **Look:** *Simple* is plain blocks. *Classic* rounds the corners and flares the mouth of every cradle and socket. *Stylish* has pill shaped plates with a raised border, a bigger flare, and for sockets a stepped base with rings on the bosses.
+
+## Numbers
+Play round the wand 0.8 mm (0.2 to 2), wall round the wand 4 mm, plate 5 mm, screw 4 mm (countersunk head 1.9 times the screw), arm width 14 mm, width of the wand where it enters a socket 18 mm. Everything is **untested in plastic**.
+
+## Tests
+`npm run test:wands` also builds 20 stands (every mounting, look and 1 or 3 wands, a long spacing, a thick wand in sockets) and checks that a cylinder the size of each wand, in its drawn place, never cuts into the stand. `npm run test:wands-ui` builds every stand example in Chrome.
+
+## Not done yet
+- Wall cradles are made of two brackets only. No single long backplate, no keyhole slots, no shelf or cabinet.
+- No lining, felt or rubber pads (a note suggests felt under desk feet).
+- Sockets are round holes only. No bowl or fan layout.
