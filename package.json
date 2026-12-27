@@ -14,6 +14,7 @@
     "test:handles": "node test/handles.test.mjs",
     "test:knife": "node test/knife.test.mjs",
     "test:vessels": "node test/vessel.test.mjs",
+    "test:cases": "node test/case.test.mjs",
     "test:base": "node test/base.test.mjs",
     "desktop": "electron .",
     "dist": "electron-builder --win nsis --publish never"
