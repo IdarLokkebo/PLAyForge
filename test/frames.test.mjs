@@ -54,6 +54,8 @@ const leaf = {kind: 'motif', shape: 'Laurel leaf', size: 14, gap: 18}, variants 
   ['Engraved and coloured', `__frame.pre('Laurel');__frame.set({orn:[${JSON.stringify({...leaf, mode: 'engrave', d: 1})},${JSON.stringify({...leaf, shape: 'Palmette', where: 'centres', mode: 'flush', d: .6, slot: 1})}]})`],
   ['Clips, one piece', "__frame.pre('Leaf vine');__frame.set({clips:true,hang:'key'})"],
   ['Clips, keys, keyholes', "__frame.pre('Baroque');__frame.set({clips:true})"],
+  ['Shadow box', "__frame.pre('Shadow box')"],
+  ['Shadow box, four sides', "__frame.pre('Shadow box');__frame.set({make:'sides',w:215,h:225})"],
   ['Clips, many pieces, pins', "__frame.pre('Large canvas');__frame.set({clips:true,joint:'pins',orn:[]})"],
   ['Clips, many pieces, keys', "__frame.pre('Large canvas');__frame.set({clips:true,fixGap:60,orn:[]})"],
   ['Clips, small picture', "__frame.pre('Plain gallery');__frame.set({w:40,h:50,clips:true,make:'sides'})"],
