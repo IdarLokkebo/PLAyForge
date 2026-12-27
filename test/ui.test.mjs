@@ -7,7 +7,7 @@ import {serve} from '../tools/serve.mjs';
 const server = await serve(0), url = `http://127.0.0.1:${server.address().port}/`, bad = [];
 const browser = await chromium.launch({...(process.env.CHROME ? {executablePath: process.env.CHROME} : {channel: 'chrome'}), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 const page = await browser.newPage({viewport: {width: 1360, height: 860}, colorScheme: 'light'}); page.setDefaultTimeout(20000);
-page.on('pageerror', e => bad.push('Page error: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) bad.push('Console: ' + m.text()) });
+page.on('pageerror', e => bad.push('Page error: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/favicon|status of 429/.test(m.text())) bad.push('Console: ' + m.text()) });
 const ready = () => page.waitForFunction(() => window.__coin?.X && window.__star?.R && window.__plaque?.X, null, {timeout: 60000});
 const ok = (name, v) => { if (!v) bad.push(name); console.log(v ? 'ok  ' : 'FAIL', name) }, ev = (f, a) => page.evaluate(f, a), shown = s => page.isVisible(s);
 // coins saved as presets before the shared shelf existed
@@ -72,5 +72,24 @@ await page.click('.menu [data-do=settings]').catch(() => {}); if (await shown('#
 await page.click('[data-g=trinkets] .sep'); ok('rail: a group folds', !await shown('.tools a[href="#stars"]') && await ev(() => document.querySelector('[data-g=trinkets] .sep').getAttribute('aria-expanded') === 'false'));
 await page.reload({timeout: 60000}); await ready(); ok('rail: the fold is remembered', !await shown('.tools a[href="#stars"]')); await page.click('[data-g=trinkets] .sep'); ok('rail: and unfolds', await shown('.tools a[href="#stars"]'));
 await page.click('.pin [data-sh=panel]'); ok('rail: the panel button hides the panel', !await shown('#tool-coins aside')); await page.click('.pin [data-sh=panel]');
+// send feedback
+await page.click('#sys'); await page.click('.menu [data-do=feedback]'); ok('feedback: opens from the menu', await shown('#feedback'));
+ok('feedback: without a relay it warns that it is public', await ev(() => /public/.test(document.querySelector('.fb-warn').textContent)));
+ok('feedback: Send waits for a title and text', await ev(() => document.querySelector('[data-act=send]').disabled));
+await page.fill('#fb-title', 'Knob <b>is</b> off'); await page.fill('#fb-text', 'It slides @someone & more');
+ok('feedback: preview shows exactly what goes, with the computer details', await ev(() => { const t = document.getElementById('fb-pre').textContent; return /^Bug: Knob/.test(t) && /Window:/.test(t) && /Tool open: /.test(t) && !/maker-/.test(t) }));
+await page.uncheck('#fb-inc'); ok('feedback: details can be left out', await ev(() => !/Window:/.test(document.getElementById('fb-pre').textContent) && !/Window:/.test(Feedback.link())));
+const pop = page.waitForEvent('popup', {timeout: 5000}).catch(() => null); await page.click('[data-act=send]'); const po = await pop;
+ok('feedback: opens a prefilled GitHub issue', !!po && /^https:\/\/github\.com\/IdarLokkebo\/PLAyForge\/issues\/new\?title=Bug%3A%20Knob/.test(po.url()) || await ev(() => /issues\/new/.test(Feedback.link()))); if (po) await po.close().catch(() => {});
+// with a relay: posts JSON, clears the form on success, keeps it on failure
+await ev(() => Feedback.useRelay('https://relay.test/')); let sent = null, answer = {status: 200, body: {ok: true, message: 'Thank you. It reached Idar.'}};
+await page.route('https://relay.test/', r => { if (r.request().method() === 'OPTIONS') return r.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type'}}); sent = JSON.parse(r.request().postData()); r.fulfill({status: answer.status, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(answer.body)}) });
+await page.keyboard.press('Escape'); await ev(() => Feedback.open('idea')); ok('feedback: with a relay no GitHub account is mentioned', await ev(() => !/GitHub/.test(document.getElementById('feedback').textContent.replace(/See exactly[\s\S]*/, ''))));
+await page.check('#fb-inc'); await page.fill('#fb-title', 'Add bolts'); await page.fill('#fb-text', 'Nuts too'); await page.fill('#fb-name', 'Tester'); await page.click('[data-act=send]'); await page.waitForFunction(() => /reached Idar/.test(document.querySelector('.fb-n').textContent));
+ok('feedback: the message is posted as JSON', sent && sent.kind === 'idea' && sent.title === 'Add bolts' && sent.text === 'Nuts too' && sent.name === 'Tester' && /Window:/.test(sent.details) && sent.website === '' && /^(browser|[\d.]+)$/.test(sent.app));
+ok('feedback: the form is empty after sending', await ev(() => document.getElementById('fb-title').value === '' && document.querySelector('[data-act=send]').disabled));
+answer = {status: 429, body: {ok: false, message: 'Too many messages just now.'}}; await page.fill('#fb-title', 'Again'); await page.fill('#fb-text', 'More'); await page.click('[data-act=send]'); await page.waitForFunction(() => /Too many/.test(document.querySelector('.fb-n').textContent));
+ok('feedback: a refusal is shown and the text is kept', await ev(() => document.getElementById('fb-text').value === 'More' && !document.querySelector('[data-act=send]').disabled));
+await page.keyboard.press('Escape');
 await page.setViewportSize({width: 1360, height: 860});
 await browser.close(); server.close(); bad.forEach(b => console.log('FAIL', b)); console.log(bad.length ? `${bad.length} problems` : 'The interface passed'); process.exit(bad.length ? 1 : 0);

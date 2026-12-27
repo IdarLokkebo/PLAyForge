@@ -66,6 +66,7 @@ js/base-geom.js         base geometry: outline, profile, textured top, hole, mag
 js/base-model.js        reading STL, OBJ and 3MF to preview, and placing the model
 js/base-app.js          base UI, views, export
 js/filaments.js         filament library + shared `Finish` (preview material)
+js/feedback.js          Send feedback form (posts to the relay in `feedback-relay/`, see `docs/feedback.md`)
 vendor/                 three.min.js, manifold.bundle.js (manifold-3d 3.0.1),
                         shapes.bundle.js (SVG import + 3 fonts), Familjen Grotesk fonts
 ```
