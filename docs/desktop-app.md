@@ -9,6 +9,6 @@
 ## Releasing
 
 1. Raise `version` in `package.json` and merge it to main.
-2. GitHub > Actions > Windows installer > Run workflow, tick "Publish as a GitHub release". It builds, smoke-tests and publishes `PLAyForge Setup X.exe` with `latest.yml`.
+2. GitHub > Actions > Windows installer > Run workflow, tick "Publish as a GitHub release" and write what is in the update in the "notes" box (plain text, write " | " between lines). It builds, smoke-tests and publishes `PLAyForge Setup X.exe` with `latest.yml`. The notes become the release text. Installed apps show them as plain text in the update prompt before the user accepts; with no notes the prompt says that no description was written. Nothing is generated.
 
 Run it without installing: `npm run desktop`. The installer is not signed, so Windows shows an "unknown publisher" warning once.
