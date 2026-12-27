@@ -182,3 +182,4 @@ dialog h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}dialo
 .card .new{top:10px;right:10px}
 .card .live{position:absolute;right:10px;bottom:9px;font-style:normal;font-size:12px;font-weight:600;color:var(--g)}.card .live::before{content:"";display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;border-radius:50%;background:var(--g)}
 @media(max-width:760px){.home{margin:6px 6px 0;padding:18px 14px 20px;height:auto;min-height:0}.cards{grid-template-columns:minmax(0,1fr)}.hh h1{font-size:24px}.tools .homebtn{flex:1}.tools a .new{top:0;right:0;font-size:9.500px;line-height:13px;padding:0 3px}}
+.new.upd{background:none;color:var(--g,var(--acc));box-shadow:inset 0 0 0 1px var(--g,var(--acc));padding:0 3px}

@@ -30,6 +30,7 @@ Side projects in `scripts/`: a Blender measuring script for the adjustable tailo
 - Ask only necessary questions; give a useful first version when there is enough to go on.
 - Write in English unless the owner writes in another language.
 - After a change, update the matching file in `docs/` (status, untested values, "Not done yet").
+- **New and Update labels:** when a tool is added, or gets a substantial update, edit `js/whatsnew.js` (`added` or `updated`, see `docs/home-screen.md`). When bumping `version` in `package.json`, bump it there too.
 - Mark values that have not been printed yet as **untested**.
 
 ## Printer and tools
@@ -45,6 +46,8 @@ index.html              layout for all tabs, script load order at the bottom
 css/app.css             all styles; colours as variables, dark (default) and light
 js/shell.js             icons, settings (`Prefs`), saved designs, file menu, shortcuts, backup (`Shell`)
 js/panels.js            shared panel columns, Hints, Design/Print grouping, open sections (localStorage)
+js/home.js              Home screen, rail folding, New and Update labels
+js/whatsnew.js          versions: when each tool was added or substantially updated
 js/geom.js              star geometry, shared helpers
 js/app.js               star UI, views, export
 js/coin-geom.js         coin geometry

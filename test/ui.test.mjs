@@ -74,20 +74,30 @@ await page.reload({timeout: 60000}); await ready(); ok('rail: the fold is rememb
 await page.click('.pin [data-sh=panel]'); ok('rail: the panel button hides the panel', !await shown('#tool-coins aside')); await page.click('.pin [data-sh=panel]');
 await page.setViewportSize({width: 1360, height: 860});
 // Home screen, New labels and keeping work while on Home
-await page.evaluate(() => localStorage.removeItem('playforge-seen')); await page.goto(url + '?fresh#home', {timeout: 60000}); await ready();
+await page.evaluate(() => { localStorage.removeItem('playforge-seen'); localStorage.removeItem('playforge-since') }); await page.goto(url + '?fresh#home', {timeout: 60000}); await ready();
 ok('home: the address #home shows the Home screen and no tool', await shown('#home') && !(await shown('#tool-coins')) && await ev(() => document.querySelector('.tools a[href="#home"]').getAttribute('aria-current') === 'page'));
 ok('home: a card for every tool on the rail', await ev(() => document.querySelectorAll('#home .hg:not(:first-of-type) .card, #home .hg .card').length >= 11 && [...document.querySelectorAll('.tools .list a[href^="#"]')].every(a => document.querySelector(`#home .card[href="${a.hash}"]`))));
-ok('home: new tools show a New label on the rail and on their card', await ev(() => !!document.querySelector('.tools a[href="#knives"] .new') && !!document.querySelector('#home .card[href="#knives"] .new') && !document.querySelector('.tools a[href="#coins"] .new')));
+ok('home: updating from an older build (no recorded version) shows New on tools added since the fallback version', await ev(() => !!document.querySelector('.tools a[href="#knives"] .new') && !!document.querySelector('#home .card[href="#knives"] .new') && !document.querySelector('.tools a[href="#coins"] .new')));
 await page.evaluate(() => { for (const g of document.querySelectorAll('.tools .grp.shut .sep')) g.click() });
 await page.click('#home .card[href="#knives"]'); await page.waitForTimeout(300);
 ok('home: opening a tool shows it and folds the other groups', await shown('#tool-knives') && !await shown('#home') && await ev(() => [...document.querySelectorAll('.tools .grp')].every(g => g.classList.contains('shut') === (g.dataset.g !== 'equipment'))));
-ok('home: the New label goes once the tool has been opened', await ev(() => !document.querySelector('.tools a[href="#knives"] .new')) && await ev(() => JSON.parse(localStorage.getItem('playforge-seen')).includes('knives')));
+ok('home: the New label goes once the tool has been opened', await ev(() => !document.querySelector('.tools a[href="#knives"] .new')) && await ev(() => !!JSON.parse(localStorage.getItem('playforge-seen')).knives));
 await page.evaluate(() => { window.__mark = document.querySelector('#tool-knives'); window.__mark.dataset.mark = 'kept' });
 await page.click('.tools .homebtn'); await page.waitForTimeout(300); ok('home: the Home button on the rail goes Home', await shown('#home') && !await shown('#tool-knives'));
 ok('home: the tool is still there, and Continue lists it', await ev(() => window.__mark.isConnected && window.__mark.dataset.mark === 'kept' && !!document.querySelector('#home .hg:first-of-type .card[href="#knives"] .live')));
 await page.click('#home .card[href="#knives"]'); await page.waitForTimeout(300); ok('home: going back to the tool', await shown('#tool-knives'));
 await page.keyboard.press('Home'); await page.waitForTimeout(300); ok('home: the Home key goes Home', await shown('#home'));
 await page.reload({timeout: 60000}); await ready(); ok('home: the New label stays gone after a reload', await ev(() => !document.querySelector('.tools a[href="#knives"] .new') && !!document.querySelector('.tools a[href="#cases"] .new')));
+// New and Update labels follow the versions in js/whatsnew.js
+ok('versions: whatsnew.js matches package.json', await ev(() => WhatsNew.version) === JSON.parse(await readFile(new URL('../package.json', import.meta.url))).version);
+await ev(() => { WhatsNew.tools.coins.updated = '0.2.0'; WhatsNew.tools.knives.updated = '0.3.0'; Home.refresh() });
+ok('versions: a substantial update shows Update on a tool the person has', await ev(() => document.querySelector('.tools a[href="#coins"] .upd')?.textContent === 'Update'));
+ok('versions: an update to a tool already opened in this version is not shown yet', await ev(() => !document.querySelector('.tools a[href="#plaques"] .upd')));
+ok('versions: skipping versions still shows an update made after the one the tool was opened in', await ev(() => { WhatsNew.version = '0.3.0'; return document.querySelector('.tools a[href="#knives"] .upd')?.textContent === 'Update' }));
+await page.click('.tools a[href="#knives"]'); await page.waitForTimeout(200);
+ok('versions: opening the tool clears Update', await ev(() => !document.querySelector('.tools a[href="#knives"] .new')));
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem('seeded', '1') }); await page.goto(url + '?clean#home', {timeout: 60000}); await ready();
+ok('versions: a fresh install shows no labels', await ev(() => !document.querySelector('.new') && localStorage.getItem('playforge-since') === WhatsNew.version));
 await page.goto(url, {timeout: 60000}); await ready(); ok('home: starting with no address shows Home', await shown('#home'));
 await page.goto(url + '#coins', {timeout: 60000}); await ready();
 await browser.close(); server.close(); bad.forEach(b => console.log('FAIL', b)); console.log(bad.length ? `${bad.length} problems` : 'The interface passed'); process.exit(bad.length ? 1 : 0);
