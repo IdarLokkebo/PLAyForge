@@ -253,7 +253,7 @@ function out(ext) { clearTimeout(tm); rebuild(); if (!X || X.empty) return; cons
   if (files.length === 1) save(files[0].name, files[0].data); else save(`${base()}-${ext}.zip`, SG.zip(files)) }
 $('k-stl').onclick = () => out('stl'); $('k-step').onclick = () => out('step'); $('k-mf3').onclick = () => out('3mf');
 $('k-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const o = JSON.parse(await f.text()); if (!o || !o.grip) throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a knife design.') } };
+  try { const o = JSON.parse(await smallText(f)); if (!o || !o.grip) throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a knife design.') } };
 
 panel();
 Shell.add('knives', {base, json: () => strip(P), load, undo, redo, reset: () => load(DEF()), openFile: () => $('k-file').click(), say, save, vol: () => X ? X.vol : 0, bed: o => { P.bedX = o.bedX; P.bedY = o.bedY; hard() }, home() { yaw = .5; pit = .35; zoom = 1; ask() }, canvas() { render(); return ren && ren.domElement }, draw() { draw2d(); render() }});

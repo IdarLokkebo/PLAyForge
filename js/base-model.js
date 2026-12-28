@@ -14,7 +14,10 @@ function obj(b) {
     else if (l[0] === 'f' && l[1] === ' ') { const f = l.trim().split(/\s+/).slice(1).map(t => { let i = parseInt(t, 10); return i < 0 ? v.length + i : i - 1 }); for (let k = 1; k + 1 < f.length; k++) for (const i of [f[0], f[k], f[k + 1]]) { if (!v[i]) throw new Error('That OBJ file has a face with a missing point.'); o.push(...v[i]) } } }
   if (!o.length) throw new Error('That OBJ file has no faces.'); return Float32Array.from(o) }
 
-async function inflate(d) { const s = new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()) }
+async function inflate(d) { // stops early when a small packed file would grow far beyond any real model
+  const r = new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let n = 0;
+  for (;;) { const {done, value} = await r.read(); if (done) break; n += value.length; if (n > 300e6) { r.cancel(); throw new Error('That file unpacks to far more than any model needs.') } parts.push(value) }
+  const o = new Uint8Array(n); let k = 0; for (const q of parts) { o.set(q, k); k += q.length } return o }
 async function unzip(b) {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength); let e = b.byteLength - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('That is not a zip file.');
   const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = {};
@@ -41,6 +44,7 @@ async function mf3(b) {
   if (!out.length) throw new Error('That 3MF file has no mesh in it.'); return Float32Array.from(out, v => v * unit) }
 
 async function read(file) {
+  if (file.size > 150e6) throw new Error('That file is too big for the preview (over 150 MB).');
   const b = new Uint8Array(await file.arrayBuffer()), n = (file.name || '').toLowerCase(); let t;
   if (n.endsWith('.stl')) t = stl(b); else if (n.endsWith('.obj')) t = obj(b); else if (n.endsWith('.3mf')) t = await mf3(b); else throw new Error('Use an STL, OBJ or 3MF file.');
   if (t.length < 9 || t.length > 9 * 4e6) throw new Error('That model is empty or far too big for the preview.'); return t }

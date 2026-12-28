@@ -178,7 +178,7 @@ const base=()=>`star-${P.n}pt-${P.len*2}mm-${P.mode}`;
 function out(ext){clearTimeout(tm);rebuild();if(!R)return;const i=+$('which').value,mk=j=>{const q=G.plateParts(R,j);return ext==='stl'?G.stl(q):ext==='step'?G.step(q,'Star plate '+(j+1),Math.abs(P.curve)>2?.06:.015):G.mf3(q,[P.bedX,P.bedY])};
   if(i>=0)save(`${base()}${R.plates>1?'-plate'+(i+1):''}.${ext}`,mk(i));else save(`${base()}-${ext}.zip`,G.zip([...Array(R.plates)].map((_,j)=>({name:`${base()}-plate${j+1}.${ext}`,data:mk(j)}))))}
 $('stl').onclick=()=>out('stl');$('step').onclick=()=>out('step');$('mf3').onclick=()=>out('3mf');
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||typeof o!=='object'||!('n' in o))throw 0;P=clean(o);changed(null,1);commit();say(`Opened ${f.name}`)}catch(x){say('That file is not a star design.')}};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await smallText(f));if(!o||typeof o!=='object'||!('n' in o))throw 0;P=clean(o);changed(null,1);commit();say(`Opened ${f.name}`)}catch(x){say('That file is not a star design.')}};
 sync();
 Shell.add('stars',{base,json:()=>JSON.stringify(P,null,1),load:put,undo,redo,reset:()=>put(),openFile:()=>$('file').click(),say,save,vol:()=>R?R.vol:0,bed:o=>put({...P,...o}),home(){yaw=.5;pit=.16;zoom=1;ask()},canvas(){render();return ren&&ren.domElement},
   draw(){const c=Shell.color('--plate',$('views'));beds.children.forEach(b=>b.material.color.set(c));draw2d();render()}});

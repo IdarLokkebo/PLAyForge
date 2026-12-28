@@ -69,6 +69,7 @@ js/base-app.js          base UI, views, export
 js/case-geom.js         case geometry: plinth, lid, glass grooves, label recess, cable hole
 js/case-app.js          case UI, views, export
 js/filaments.js         filament library + shared `Finish` (preview material)
+js/feedback.js          Send feedback form (posts to the relay in `feedback-relay/`, see `docs/feedback.md`)
 vendor/                 three.min.js, manifold.bundle.js (manifold-3d 3.0.1),
                         shapes.bundle.js (SVG import + 3 fonts), Familjen Grotesk fonts
 ```
