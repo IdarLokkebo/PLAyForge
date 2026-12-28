@@ -12,6 +12,10 @@ on:
         description: Publish as a GitHub release (installed apps update from stable releases)
         type: boolean
         default: false
+      notes:
+        description: "What is in this update, in your own words. Shown to users before they accept. Plain text; write ' | ' between lines."
+        type: string
+        default: ''
       test_release:
         description: Mark the release title as a test release
         type: boolean
@@ -54,9 +58,10 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTES: ${{ inputs.notes }}
         run: |
           v=$(node -p "require('./package.json').version")
           if gh release view "v$v" >/dev/null 2>&1; then echo "Release v$v already exists. Raise the version in package.json first."; exit 1; fi
           pre=""; case "$v" in *-*) pre="--prerelease";; esac
           title="PLAyForge $v"; [ "${{ inputs.test_release }}" = "true" ] && title="PLAyForge $v (test release)"
-          gh release create "v$v" $pre --target "$GITHUB_SHA" --title "$title" --notes "Windows installer for PLAyForge $v. Unsigned: Windows shows an unknown-publisher warning." "dist/PLAyForge-Setup-$v.exe" "dist/PLAyForge-Setup-$v.exe.blockmap" dist/latest.yml
+          gh release create "v$v" $pre --target "$GITHUB_SHA" --title "$title" --notes "$(printf '%s' "$NOTES" | sed 's/ | /\n/g')" "dist/PLAyForge-Setup-$v.exe" "dist/PLAyForge-Setup-$v.exe.blockmap" dist/latest.yml

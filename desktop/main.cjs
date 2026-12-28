@@ -89,8 +89,16 @@ autoUpdater.autoDownload = false;
 autoUpdater.allowPrerelease = false;
 autoUpdater.autoInstallOnAppQuit = false;
 let manual = false;
+// The text Idar wrote for the release, shown as plain text. Nothing is generated: with no text, the prompt says so.
+const plain = n => {
+  if (Array.isArray(n)) n = n.map(x => x && x.note || '').join('\n');
+  return String(n || '').replace(/<\s*(br|\/p|\/li|\/h\d|\/div)[^>]*>/gi, '\n').replace(/<li[^>]*>/gi, '- ').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500);
+};
 autoUpdater.on('update-available', async info => {
-  const r = await dialog.showMessageBox(win, {type: 'info', buttons: ['Update now', 'Later'], defaultId: 0, message: `PLAyForge ${info.version} is available`, detail: `You have ${app.getVersion()}. Your presets are backed up and kept.`});
+  const notes = plain(info.releaseNotes);
+  const r = await dialog.showMessageBox(win, {type: 'info', buttons: ['Update now', 'Later'], defaultId: 0, message: `PLAyForge ${info.version} is available`, detail: `You have ${app.getVersion()}. Your presets are backed up and kept.\n\nWhat is in this update:\n${notes || 'No description was written for this update.'}`});
   if (!r.response) { updating = true; autoUpdater.downloadUpdate().catch(e => { updating = false; dialog.showErrorBox('PLAyForge', 'The update could not be downloaded.\n' + e.message); }); }
 });
 autoUpdater.on('update-not-available', () => { if (manual) dialog.showMessageBox(win, {type: 'info', message: 'You have the latest version.', detail: 'PLAyForge ' + app.getVersion()}); manual = false; });
