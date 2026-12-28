@@ -172,3 +172,21 @@ dialog h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}dialo
 .fb-c{margin:12px 0 4px;justify-content:space-between}.fb-d{margin:6px 0 10px;font-size:14px}.fb-d summary{cursor:pointer;color:var(--mut);padding:6px 0}.fb-d pre{white-space:pre-wrap;word-break:break-word;margin:6px 0;padding:10px;border-radius:8px;background:var(--field);font:13px/1.45 ui-monospace,Consolas,monospace;max-height:200px;overflow:auto}.fb-d p{color:var(--mut);margin:0}
 .fb-n{min-height:1.4em;margin:6px 0;color:var(--mut);font-size:14px}#feedback .add{display:flex;gap:8px;flex-wrap:wrap}#feedback button:disabled{opacity:.5;cursor:default}
 .fb-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+
+/* ---------- Home screen and New labels ---------- */
+.tools .homebtn{position:relative;flex:none;margin-top:2px}.tools .homebtn[aria-current]{color:var(--ink)}.tools .homebtn[aria-current] .ic{color:var(--acc)}
+.tools a{position:relative}
+.new{position:absolute;top:3px;right:3px;padding:0 4px;border-radius:2px;background:var(--g,var(--acc));color:var(--on);font:600 10.500px/15px "Familjen Grotesk",system-ui,sans-serif;font-style:normal;letter-spacing:0;pointer-events:none}
+.home{flex:1;min-width:0;height:100%;margin:8px 8px 8px 0;padding:28px clamp(18px,4vw,48px) 32px;overflow-y:auto;background:var(--bg);border-radius:14px;scrollbar-width:thin;scrollbar-color:var(--hover) transparent}
+.hh{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;margin-bottom:8px;max-width:1100px}.hh .logo{width:38px;height:38px;grid-row:span 2}
+.hh h1{font-size:28px;flex:none}.hh p{margin:0;color:var(--mut)}
+.hg{--g:var(--acc);max-width:1100px;margin-top:26px}.hg h2{margin:0 0 10px;padding-top:6px;border-top:2px solid var(--g);color:var(--g);font-size:14px;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.card{position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px 14px 13px;border-radius:8px;background:var(--raise);color:var(--ink);text-decoration:none;border:1px solid transparent}
+.card:hover{background:var(--field);border-color:var(--line)}
+.card>.ic{width:28px;height:28px;stroke-width:1.5;margin-top:1px;color:var(--g)}
+.card .ct{display:flex;flex-direction:column;gap:2px;padding-right:34px}.card b{font-size:16px;font-weight:600}.card .cd{font-size:13.500px;line-height:1.35;color:var(--mut)}
+.card .new{top:10px;right:10px}
+.card .live{position:absolute;right:10px;bottom:9px;font-style:normal;font-size:12px;font-weight:600;color:var(--g)}.card .live::before{content:"";display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;border-radius:50%;background:var(--g)}
+@media(max-width:760px){.home{margin:6px 6px 0;padding:18px 14px 20px;height:auto;min-height:0}.cards{grid-template-columns:minmax(0,1fr)}.hh h1{font-size:24px}.tools .homebtn{flex:1}.tools a .new{top:0;right:0;font-size:9.500px;line-height:13px;padding:0 3px}}
+.new.upd{background:none;color:var(--g,var(--acc));box-shadow:inset 0 0 0 1px var(--g,var(--acc));padding:0 3px}

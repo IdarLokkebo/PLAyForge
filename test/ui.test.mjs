@@ -31,7 +31,7 @@ ok('every header has an icon', await ev(() => [...document.querySelectorAll('sum
 for (const [t, get, set] of [['coins', '__coin.P.w', '__coin.set({w:44,h:44})'], ['plaques', '__plaque.P.t', '__plaque.set({t:6})'], ['frames', '__frame.P.w', '__frame.set({w:100})']]) {
   await page.click(`.tools a[href="#${t}"]`); if (t === 'frames') await page.waitForFunction(() => window.__frame?.X, null, {timeout: 60000});
   const a = await ev(get); await ev(set); const b = await ev(get); await page.keyboard.press('Control+z'); await page.waitForTimeout(250); const c = await ev(get); await page.keyboard.press('Control+y'); await page.waitForTimeout(250); const d = await ev(get); await page.click(`#tool-${t} [data-sh=undo]`); await page.waitForTimeout(250); const e = await ev(get);
-  ok(`undo and redo in ${t}`, a !== b && c === a && d === b && e === a) }
+  ok(`undo and redo in ${t}`, a !== b && c === a && d === b && e === a); if (!(a !== b && c === a && d === b && e === a)) bad.push(`  (${t}: before ${a}, changed ${b}, after undo ${c}, after redo ${d}, after the button ${e})`) }
 await page.click('.tools a[href="#stars"]'); await page.fill('#n-n', '7'); await page.waitForTimeout(700); await page.click('#undo'); const n1 = await page.inputValue('#n-n'); await page.click('#redo'); ok('undo and redo in stars', n1 === '5' && await page.inputValue('#n-n') === '7');
 
 await page.click('.tools a[href="#coins"]'); await page.click('#tool-coins [data-sh=file]'); await page.click('.menu [data-do=designs]');
@@ -92,4 +92,31 @@ answer = {status: 429, body: {ok: false, message: 'Too many messages just now.'}
 ok('feedback: a refusal is shown and the text is kept', await ev(() => document.getElementById('fb-text').value === 'More' && !document.querySelector('[data-act=send]').disabled));
 await page.keyboard.press('Escape');
 await page.setViewportSize({width: 1360, height: 860});
+// Home screen, New labels and keeping work while on Home
+await page.evaluate(() => { localStorage.removeItem('playforge-seen'); localStorage.removeItem('playforge-since') }); await page.goto(url + '?fresh#home', {timeout: 60000}); await ready();
+ok('home: the address #home shows the Home screen and no tool', await shown('#home') && !(await shown('#tool-coins')) && await ev(() => document.querySelector('.tools a[href="#home"]').getAttribute('aria-current') === 'page'));
+ok('home: a card for every tool on the rail', await ev(() => document.querySelectorAll('#home .hg:not(:first-of-type) .card, #home .hg .card').length >= 11 && [...document.querySelectorAll('.tools .list a[href^="#"]')].every(a => document.querySelector(`#home .card[href="${a.hash}"]`))));
+ok('home: updating from an older build (no recorded version) shows New on Cases and Update on Handles and Frames, nothing else', await ev(() => document.querySelector('.tools a[href="#cases"] .new')?.textContent === 'New' && document.querySelector('#home .card[href="#cases"] .new') && document.querySelector('.tools a[href="#handles"] .upd')?.textContent === 'Update' && document.querySelector('.tools a[href="#frames"] .upd') && document.querySelectorAll('.tools .new').length === 3));
+await page.evaluate(() => { for (const g of document.querySelectorAll('.tools .grp.shut .sep')) g.click() });
+await page.click('#home .card[href="#cases"]'); await page.waitForTimeout(300);
+ok('home: opening a tool shows it and folds the other groups', await shown('#tool-cases') && !await shown('#home') && await ev(() => [...document.querySelectorAll('.tools .grp')].every(g => g.classList.contains('shut') === (g.dataset.g !== 'containers'))));
+ok('home: the New label goes once the tool has been opened', await ev(() => !document.querySelector('.tools a[href="#cases"] .new')) && await ev(() => !!JSON.parse(localStorage.getItem('playforge-seen')).cases));
+await page.evaluate(() => { window.__mark = document.querySelector('#tool-cases'); window.__mark.dataset.mark = 'kept' });
+await page.click('.tools .homebtn'); await page.waitForTimeout(300); ok('home: the Home button on the rail goes Home', await shown('#home') && !await shown('#tool-cases'));
+ok('home: the tool is still there, and Continue lists it', await ev(() => window.__mark.isConnected && window.__mark.dataset.mark === 'kept' && !!document.querySelector('#home .hg:first-of-type .card[href="#cases"] .live')));
+await page.click('#home .card[href="#cases"]'); await page.waitForTimeout(300); ok('home: going back to the tool', await shown('#tool-cases'));
+await page.keyboard.press('Home'); await page.waitForTimeout(300); ok('home: the Home key goes Home', await shown('#home'));
+await page.reload({timeout: 60000}); await ready(); ok('home: the New label stays gone after a reload', await ev(() => !document.querySelector('.tools a[href="#cases"] .new') && !!document.querySelector('.tools a[href="#handles"] .upd')));
+// New and Update labels follow the versions in js/whatsnew.js
+ok('versions: whatsnew.js matches package.json', await ev(() => WhatsNew.version) === JSON.parse(await readFile(new URL('../package.json', import.meta.url))).version);
+await page.evaluate(() => { location.hash = '#handles' }); await page.waitForTimeout(200);
+ok('versions: opening a tool clears its Update label, other labels stay', await ev(() => !document.querySelector('.tools a[href="#handles"] .upd') && !!document.querySelector('.tools a[href="#frames"] .upd')));
+await ev(() => { WhatsNew.version = '0.3.0'; WhatsNew.tools.handles.updated = '0.3.0'; Home.refresh() });
+ok('versions: a later substantial update shows Update again for a tool opened in an older version', await ev(() => document.querySelector('.tools a[href="#handles"] .upd')?.textContent === 'Update'));
+await page.evaluate(() => { location.hash = '#home' }); await page.waitForTimeout(100); await page.evaluate(() => { location.hash = '#handles' }); await page.waitForTimeout(200);
+ok('versions: and opening it clears that too', await ev(() => !document.querySelector('.tools a[href="#handles"] .upd')));
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem('seeded', '1') }); await page.goto(url + '?clean#home', {timeout: 60000}); await ready();
+ok('versions: a fresh install shows no labels', await ev(() => !document.querySelector('.new') && localStorage.getItem('playforge-since') === WhatsNew.version));
+await page.goto(url, {timeout: 60000}); await ready(); ok('home: starting with no address shows Home', await shown('#home'));
+await page.goto(url + '#coins', {timeout: 60000}); await ready();
 await browser.close(); server.close(); bad.forEach(b => console.log('FAIL', b)); console.log(bad.length ? `${bad.length} problems` : 'The interface passed'); process.exit(bad.length ? 1 : 0);

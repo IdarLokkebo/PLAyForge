@@ -1,0 +1,20 @@
+/* What is new in each version: the one place to edit when a release adds or substantially changes a tool.
+   Home and the rail compare these versions with the version the person came from (see js/home.js).
+
+   - version:  this build. Must equal "version" in package.json; `npm run test:ui` fails when they differ.
+   - fallback: the version assumed for people who updated from a build that did not record its version.
+   - added:    the version where the tool first appeared. Shows a "New" label until the tool is opened.
+   - updated:  (optional) the version of the latest SUBSTANTIAL update to a tool people already have, such as
+               a new feature set or a changed workflow. Shows an "Update" label until the tool is opened.
+               Bug fixes and small tweaks do not count. Only the latest one is kept; set it again for the next one.
+   When someone skips versions they still see everything since the version they had. */
+globalThis.WhatsNew = {
+  version: '0.2.0',
+  fallback: '0.1.0',
+  // 0.1.0 and 0.1.1 had ten tools. 0.2.0 added Cases, and brought lid knobs to Handles and the shadow box to Frames.
+  tools: {
+    stars: {added: '0.1.0'}, coins: {added: '0.1.0'}, plaques: {added: '0.1.0'}, frames: {added: '0.1.0', updated: '0.2.0'}, art: {added: '0.1.0'},
+    handles: {added: '0.1.0', updated: '0.2.0'}, knives: {added: '0.1.0'}, vessels: {added: '0.1.0'}, bases: {added: '0.1.0'},
+    cases: {added: '0.2.0'}, filaments: {added: '0.1.0'}
+  }
+};
