@@ -175,7 +175,7 @@
  </div>
  <ul id="c-notes" class="notes"></ul>
 </main></div>
-<script src="js/shell.js"></script><script src="js/panels.js"></script>
+<script src="js/shell.js"></script><script src="js/feedback.js"></script><script src="js/panels.js"></script>
 <script>
 { // one tool at a time, remembered, and linkable as #stars, #coins, #plaques, #frames, #art, #handles, #knives, #vessels, #bases, #cases or #filaments
 const T=['stars','coins','plaques','frames','art','handles','knives','vessels','bases','cases','filaments'],show=()=>{let t=location.hash.slice(1);if(!T.includes(t)){t='coins';try{const q=localStorage.getItem('maker-tool');if(T.includes(q))t=q}catch(e){}}
