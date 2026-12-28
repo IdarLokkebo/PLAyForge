@@ -14,6 +14,7 @@ globalThis.Icon = (() => {
     mount: '<path d="M3.500 6h8v12h-8z"/><circle cx="7.500" cy="9.500" r="1.200"/><circle cx="7.500" cy="14.500" r="1.200"/><path d="M11.500 12h9"/>',
     vessels: '<path d="M9.500 3h5v4.500c0 1.500 4 2.500 4 7.500v4.500a1.500 1.500 0 0 1-1.500 1.500h-10a1.500 1.500 0 0 1-1.500-1.500V15c0-5 4-6 4-7.500zM9 3h6M7 14.500h10"/>',
     bases: '<path d="M4 20.500h16M6 20.500l1.500-4.500h9l1.500 4.500M9 16l-.500-3.500h7L15 16"/><circle cx="12" cy="7.500" r="3.500"/>',
+    wands: '<path d="M4 20L15 9M14 3.500l1 2.200 2.200 1-2.200 1-1 2.200-1-2.200-2.200-1 2.200-1zM19 12l.7 1.300 1.300.7-1.300.7-.7 1.300-.7-1.300-1.300-.7 1.300-.7z"/>',
     cases: '<path d="M5 21h14M6 21V9.500h12V21M7 9.500l1-5h8l1 5M9 12v6M15 12v6"/>',
     textures: '<path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/>',
     model: '<circle cx="12" cy="6" r="3"/><path d="M8 21l1.500-9h5l1.500 9zM6 21h12"/>',
@@ -63,7 +64,7 @@ globalThis.Prefs = (() => {
 
 /* ---------- the tools and what surrounds them ---------- */
 globalThis.Shell = (() => {
-  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
+  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), btn = (sh, icon, label, key) => `<button class="ib" data-sh="${sh}" aria-label="${label}" title="${label}${key ? ` (${key})` : ''}">${Icon(icon)}</button>`;
   const probe = document.createElement('i'); probe.hidden = true;
   // the colour a CSS variable has right now in the preview, for the 3D scenes
@@ -126,7 +127,7 @@ globalThis.Shell = (() => {
       + '<p>Changing these updates all the tools at once. You can still set another bed for one design under Print.</p>' + num('price', 'Filament price per kg', 0, 1e5, '', .01) + `<div class="r"><label for="pr-currency">Currency</label><input class="txt" id="pr-currency" data-set="currency" maxlength="6" value="${esc(Prefs.v.currency)}" placeholder="kr, €, $"></div><p>With a price, the cost shows beside the weight. 0 turns it off.</p>`],
     files: ['file', 'Files and backup', () => seg('format', 'Main export button', [['mf3', '3MF'], ['stl', 'STL'], ['step', 'STEP']]) + '<p>3MF keeps the parts and their names together for OrcaSlicer. The other two stay beside it.</p><div class="seg"><span>Backup</span></div><p>One file with your designs, filaments, profiles and settings. They are stored only in this browser, so save a copy now and then.</p>'
       + `<div class="add"><button data-act="backup">Save a backup</button><button data-act="restore">Restore a backup</button></div><div class="seg"><span>Clear</span></div><p>Removes everything PLAyForge has stored in this browser. This cannot be undone.</p><div class="add"><button data-act="clear">${sure ? 'Yes, delete everything' : 'Delete everything'}</button></div><p role="status">${esc(note)}</p>`],
-    keys: ['keys', 'Shortcuts', () => `<table class="keys">${[['Undo', 'Ctrl', 'Z'], ['Redo', 'Ctrl', 'Y'], ['My designs', 'Ctrl', 'S'], ['Open a file', 'Ctrl', 'O'], ['Export', 'Ctrl', 'E'], ['Switch view', '1', '–', '5'], ['Switch tool', 'Shift', '1', '–', '9', '0'], ['Design or Print', 'P'], ['Reset the view', 'R'], ['Hide or show the panel', 'H'], ['Dark or light', 'T'], ['Settings', ','], ['This list', '?']].map(([l, ...k]) => `<tr><td>${l}</td><td>${k.map(x => x === '–' ? ' to' : `<kbd>${x}</kbd>`).join('')}</td></tr>`).join('')}</table>`]};
+    keys: ['keys', 'Shortcuts', () => `<table class="keys">${[['Undo', 'Ctrl', 'Z'], ['Redo', 'Ctrl', 'Y'], ['My designs', 'Ctrl', 'S'], ['Open a file', 'Ctrl', 'O'], ['Export', 'Ctrl', 'E'], ['Switch view', '1', '–', '5'], ['Switch tool', 'Shift', '1', '–', '9', '0'], ['Design or Print', 'P'], ['Reset the view', 'R'], ['Hide or show the panel', 'H'], ['Home screen', 'Home'], ['Dark or light', 'T'], ['Settings', ','], ['This list', '?']].map(([l, ...k]) => `<tr><td>${l}</td><td>${k.map(x => x === '–' ? ' to' : `<kbd>${x}</kbd>`).join('')}</td></tr>`).join('')}</table>`]};
   function prefsDraw() { const y = pd.querySelector('.pp')?.scrollTop || 0, f = document.activeElement?.id;
     pd.innerHTML = `<div class="dh"><h2 id="pr-t">${Icon('settings')}Settings</h2><button class="ib" data-x aria-label="Close">${Icon('close')}</button></div><div class="pb"><div class="pn">${Object.entries(PAGES).map(([k, p]) => `<button data-page="${k}" aria-pressed="${k === page}">${Icon(p[0])}${p[1]}</button>`).join('')}</div><div class="pp">${PAGES[page][2]()}</div></div>`; pd.querySelector('.pp').scrollTop = y; if (f && $(f)) $(f).focus() }
   const settings = p => { page = p || page; sure = false; note = ''; prefsDraw(); if (!pd.open) pd.showModal() };
@@ -140,12 +141,12 @@ globalThis.Shell = (() => {
     if (d.act === 'restore') bf.click();
     if (d.act === 'clear') { if (!sure) { sure = true; return prefsDraw() } mineKeys().forEach(k => localStorage.removeItem(k)); leave() } });
   pd.addEventListener('change', e => { const t = e.target, k = t.dataset.set; if (!k) return; if (t.type === 'checkbox') return change(k, t.checked); if (t.type === 'number') { const v = parseFloat(t.value); return Number.isFinite(v) ? change(k, v) : prefsDraw() } change(k, t.value) });
-  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
+  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
   const bf = document.createElement('input'); bf.type = 'file'; bf.accept = '.json'; bf.hidden = true; bf.id = 'backup-file'; document.body.append(bf);
   bf.onchange = async () => { const f = bf.files[0]; bf.value = ''; if (!f) return; const was = {}; let o;
     try { o = JSON.parse(await smallText(f)); if (o.app !== 'PLAyForge' || !o.data || typeof o.data !== 'object') throw 0 } catch (e) { note = 'That file is not a PLAyForge backup.'; return prefsDraw() }
     for (const k of mineKeys()) was[k] = localStorage.getItem(k);
-    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
+    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
     catch (e) { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in was) localStorage.setItem(k, was[k]); note = 'The backup did not fit in this browser. Nothing was changed.'; prefsDraw() } };
 
   /* ---------- buttons and keys ---------- */
