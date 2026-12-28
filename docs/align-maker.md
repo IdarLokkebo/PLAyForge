@@ -1,6 +1,6 @@
 # Align (print angle tool)
 
-Status: **stage 1**, new 28 Dec 2026, version 0.4.0. Software-checked only. Nothing here has been printed yet, so every number below is **untested** against real prints.
+Status: **stage 1**, new 28 Dec 2026, version 0.5.0. Software-checked only. Nothing here has been printed yet, so every number below is **untested** against real prints.
 
 Plan and research: `alignment-tool/plan.md` in the App Workshop project files (4 stages). This file records what exists.
 

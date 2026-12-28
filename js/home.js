@@ -19,26 +19,34 @@ globalThis.Home = (() => {
   function badges() { for (const a of links()) { const b = a.querySelector('.new'); const k = kind(a); if (b && b.textContent !== k) b.remove(); if (k && !a.querySelector('.new')) a.append(label(k)) } }
 
   /* all groups but the one holding this tool are folded, so similar tools stay close; this uses the rail's own fold buttons, so the choice is remembered like any other */
-  function focus(group) { for (const g of rail.querySelectorAll('.grp')) if (g.classList.contains('shut') !== (g.dataset.g !== group)) g.querySelector('.sep').click() }
+  function focus(group) { for (const g of rail.querySelectorAll('.grp')) if (g.dataset.g !== 'favs' && g.classList.contains('shut') !== (g.dataset.g !== group)) g.querySelector('.sep').click() }
 
-  function card(a, group) {
-    const c = el('a', 'card'); c.href = a.hash; c.dataset.g = group; c.append(a.querySelector('svg').cloneNode(true));
-    const t = el('span', 'ct'); t.append(el('b', '', [...a.childNodes].find(n => n.nodeType === 3).textContent.trim()), el('span', 'cd', a.dataset.desc || ''));
-    c.append(t); if (kind(a)) c.append(label(kind(a))); if (open.includes(name(a))) c.append(el('em', 'live', 'Open'));
-    return c }
+  /* a card is the link plus two small buttons: favourite, and hide (or show again) */
+  const MT = globalThis.MyTools, ic = n => globalThis.Icon(n);
+  function card(a, own) {
+    const id = name(a), t0 = MT.state(id), w = el('div', 'cw'), c = el('a', 'card'), g = MT.info[id].group; c.href = a.hash; c.dataset.g = g; if (own) c.style.setProperty('--g', MT.info[id].colour); c.append(a.querySelector('svg').cloneNode(true));
+    const t = el('span', 'ct'); t.append(el('b', '', MT.name(id)), el('span', 'cd', a.dataset.desc || ''));
+    c.append(t); if (kind(a)) c.append(label(kind(a))); if (open.includes(id)) c.append(el('em', 'live', 'Open'));
+    const act = el('div', 'ca'), mk = (what, on, icon, text) => { const b = el('button'); b.type = 'button'; b.dataset.do = what; b.dataset.id = id; b.setAttribute('aria-label', text); b.title = text; if (what === 'fav') b.setAttribute('aria-pressed', on); if (on) b.className = 'on'; b.innerHTML = ic(icon); return b };
+    act.append(mk('fav', t0 === 'fav', 'star', t0 === 'fav' ? `Remove ${MT.name(id)} from favourites` : `Add ${MT.name(id)} to favourites`), mk('hide', t0 === 'hide', t0 === 'hide' ? 'eye' : 'eyeoff', t0 === 'hide' ? `Show ${MT.name(id)} again` : `Hide ${MT.name(id)}`));
+    w.append(c, act); return w }
+  let hidOpen = false;
   function render() {
-    body.textContent = ''; const by = Object.fromEntries(links().map(a => [name(a), a]));
-    if (open.length) { const s = el('section', 'hg'), g = el('div', 'cards'); s.append(el('h2', '', 'Continue'), g); s.style.setProperty('--g', 'var(--acc)');
-      for (const n of [...open].reverse()) g.append(card(by[n], by[n].closest('.grp').dataset.g)); body.append(s) }
-    for (const grp of rail.querySelectorAll('.list .grp')) { const as = [...grp.querySelectorAll('a[href^="#"]')]; if (!as.length) continue;
-      const s = el('section', 'hg'), g = el('div', 'cards'); s.style.setProperty('--g', grp.style.getPropertyValue('--g')); s.append(el('h2', '', grp.querySelector('.sep span').textContent), g);
-      for (const a of as) g.append(card(a, grp.dataset.g)); body.append(s) } }
+    body.textContent = ''; const by = Object.fromEntries(links().map(a => [name(a), a])), all = Object.keys(by), sect = (title, cls) => { const s = el('section', 'hg' + (cls ? ' ' + cls : '')), g = el('div', 'cards'); s.append(el('h2', '', title), g); body.append(s); return [s, g] };
+    if (open.length) { const [s, g] = sect('Continue'); s.style.setProperty('--g', 'var(--acc)'); for (const n of [...open].reverse()) g.append(card(by[n])) }
+    if (MT.favs.length) { const [s, g] = sect('Favourites'); s.style.setProperty('--g', 'var(--acc)'); s.dataset.g = 'favs'; for (const n of MT.favs) g.append(card(by[n], true)) }
+    const seen = []; for (const n of all) { const gr = MT.info[n].group; if (!seen.includes(gr)) seen.push(gr) }
+    for (const gr of seen) { const ns = all.filter(n => MT.info[n].group === gr && !MT.state(n)); if (!ns.length) continue;
+      const [s, g] = sect(MT.info[ns[0]].gname); s.style.setProperty('--g', MT.info[ns[0]].colour); s.dataset.g = gr; for (const n of ns) g.append(card(by[n])) }
+    if (MT.hidden.length) { const s = el('details', 'hg hidg'), g = el('div', 'cards'); s.open = hidOpen; s.style.setProperty('--g', 'var(--mut)'); s.dataset.g = 'hidden'; s.append(el('summary', '', `Hidden tools (${MT.hidden.length})`), g); for (const n of MT.hidden) g.append(card(by[n], true)); s.addEventListener('toggle', () => hidOpen = s.open); body.append(s) } }
 
+  body.addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (!b) return; e.preventDefault(); MT.toggle(b.dataset.id, b.dataset.do); body.querySelector(`button[data-do="${b.dataset.do}"][data-id="${b.dataset.id}"]`)?.focus() });
   body.addEventListener('click', e => { const c = e.target.closest('a.card'); if (c) focus(c.dataset.g) });
   // the Home key goes Home from anywhere except while typing
   addEventListener('keydown', e => { if (e.key !== 'Home' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]') || e.target.closest?.('input,textarea,select')) return; e.preventDefault(); location.hash = '#home' });
 
   // called every time the view changes: a tool has been opened (or Home is showing)
-  function sync(t) { if (t !== 'home') { seen[t] = W.version; store(KS, JSON.stringify(seen)); const i = open.indexOf(t); if (i >= 0) open.splice(i, 1); open.push(t) } badges(); if (t === 'home') render() }
+  function sync(t) { if (t !== 'home') { seen[t] = W.version; store(KS, JSON.stringify(seen)); const i = open.indexOf(t); if (i >= 0) open.splice(i, 1); open.push(t) } MT.layout(); badges(); if (t === 'home') render() }
   const refresh = () => { badges(); if (!document.getElementById('home').hidden) render() };
+  MT.onChange(() => refresh());
   return {sync, focus, refresh, get open() { return [...open] }} })();

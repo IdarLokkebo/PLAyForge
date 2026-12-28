@@ -19,7 +19,7 @@ Tabs in the app today:
 | Bases | New (25 Dec 2026), software-checked only | `docs/base-maker.md` |
 | Cases | New (26 Dec 2026), software-checked only | `docs/case-maker.md` |
 | Wands | New (27 Dec 2026, version 0.3.0), software-checked only; wand boxes and stands | `docs/wand-maker.md` |
-| Align | New (28 Dec 2026, version 0.4.0), stage 1, software-checked only; print angle, layer lines, heat maps | `docs/align-maker.md` |
+| Align | New (28 Dec 2026, version 0.5.0), stage 1, software-checked only; print angle, layer lines, heat maps | `docs/align-maker.md` |
 | Filaments | v1 | `docs/filament-library.md` |
 
 Side projects in `scripts/`: a Blender measuring script for the adjustable tailor's mannequin (`docs/mannequin.md`), and a Fusion 360 script that draws a football panel pattern.
@@ -48,6 +48,7 @@ index.html              layout for all tabs, script load order at the bottom
 css/app.css             all styles; colours as variables, dark (default) and light
 js/shell.js             icons, settings (`Prefs`), saved designs, file menu, shortcuts, backup (`Shell`)
 js/panels.js            shared panel columns, Hints, Design/Print grouping, open sections (localStorage)
+js/mytools.js           favourite and hidden tools (rail group, Home sections, Settings > Tools page); stored as `playforge-tools`
 js/home.js              Home screen, rail folding, New and Update labels
 js/whatsnew.js          versions: when each tool was added or substantially updated
 js/geom.js              star geometry, shared helpers

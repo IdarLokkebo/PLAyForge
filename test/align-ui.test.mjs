@@ -68,6 +68,19 @@ await page.click('[data-seg=up][data-val=y]'); ok('changing the file up axis tur
 ok('the design JSON has no model in it', await ev(() => { const j = JSON.parse(localStorage.getItem('align-maker-1')); return j && typeof j.h === 'number' && !('M' in j) && !('tris' in j) }));
 await page.reload(); await page.waitForFunction(() => window.__align && !/Loading/.test(document.getElementById('al-st').textContent)); ok('the settings come back after a reload, the model does not', await ev(() => __align.P.h === .2 && __align.P.lines === true && !__align.MD));
 
+// coming from 0.4.0: only Align is new. Favourites, hiding and the Tools page treat it like any other tool
+await ev(() => { location.hash = '#home' }); await page.waitForTimeout(200);
+await ev(() => { localStorage.clear(); localStorage.setItem('playforge-since', '0.4.0'); localStorage.setItem('playforge-seen', '{}') }); await page.reload(); await page.waitForFunction(() => window.__align && !/Loading/.test(document.getElementById('al-st').textContent));
+ok('from 0.4.0 only Align shows New, on the rail and on Home', await ev(() => document.querySelectorAll('.tools .new').length === 1 && document.querySelector('.tools a[href="#align"] .new')?.textContent === 'New' && !!document.querySelector('#home .card[href="#align"] .new')));
+await page.click('#home .cw:has(a[href="#align"]) [data-do=fav]');
+ok('Align can be a favourite', await ev(() => !!document.querySelector('[data-g=favs] a[href="#align"]') && !document.querySelector('[data-g=prepare] a[href="#align"]') && document.querySelectorAll('#home a.card[href="#align"]').length === 1));
+await page.click('#home .cw:has(a[href="#align"]) [data-do=fav]'); await page.click('#home .cw:has(a[href="#align"]) [data-do=hide]');
+ok('Align can be hidden, and its empty group goes', await ev(() => document.querySelector('.tools a[href="#align"]').classList.contains('hid') && document.querySelector('.tools [data-g=prepare]').classList.contains('empty') && !!document.querySelector('#home .hidg a.card[href="#align"]')));
+await page.goto(url + '#align'); await page.waitForFunction(() => window.__align && !/Loading/.test(document.getElementById('al-st').textContent));
+ok('a hidden Align still opens and shows on the rail while open', await ev(() => !document.getElementById('tool-align').hidden && getComputedStyle(document.querySelector('.tools a[href="#align"]')).display !== 'none'));
+await ev(() => Shell.settings('tools')); ok('the Tools page lists Align', await ev(() => [...document.querySelectorAll('#pr-tools .tr b')].some(b => b.textContent === 'Align') && document.querySelectorAll('#pr-tools .tr').length === 13));
+await ev(() => document.querySelector('#prefs [data-x]').click());
+
 // export
 await page.setInputFiles('#al-model', file); await page.waitForFunction(() => window.__align.MD, null, {timeout: 30000});
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#al-stl')]); const stl = await readFile(await dl.path());
