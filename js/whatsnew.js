@@ -9,13 +9,14 @@
                Bug fixes and small tweaks do not count. Only the latest one is kept; set it again for the next one.
    When someone skips versions they still see everything since the version they had. */
 globalThis.WhatsNew = {
-  version: '0.3.0',
+  version: '0.4.0',
   fallback: '0.1.0',
+  // 0.4.0 added Align (print angle, layer lines and heat maps).
   // 0.3.0 added Wands (boxes and stands) and the Home screen.
   // 0.1.0 and 0.1.1 had ten tools. 0.2.0 added Cases, and brought lid knobs to Handles and the shadow box to Frames.
   tools: {
     stars: {added: '0.1.0'}, coins: {added: '0.1.0'}, plaques: {added: '0.1.0'}, frames: {added: '0.1.0', updated: '0.2.0'}, art: {added: '0.1.0'},
     handles: {added: '0.1.0', updated: '0.2.0'}, knives: {added: '0.1.0'}, vessels: {added: '0.1.0'}, bases: {added: '0.1.0'},
-    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, filaments: {added: '0.1.0'}
+    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, align: {added: '0.4.0'}, filaments: {added: '0.1.0'}
   }
 };

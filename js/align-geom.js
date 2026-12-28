@@ -1,0 +1,142 @@
+/* Align: how a model looks and behaves when it is printed at a given angle.
+   Pure functions on triangle arrays (9 numbers per triangle, mm), so they also run in Node for the tests.
+   Nothing here touches the page.
+
+   Words used below:
+   - orientation: {tilt, azim, spin} in degrees. The model is tilted by `tilt` about a horizontal axis that points
+     towards `azim`, then turned by `spin` about the vertical. tilt 0 means "as it came".
+   - slope: the angle of a surface from horizontal. 0 is flat, 90 is a wall.
+   - overhang: how far a downward surface leans out from a wall. 0 is a wall, 90 is a ceiling.
+   - set: the print settings, {h: layer height, lw: line width, ovh: overhang limit in degrees, bedZ} */
+(() => {
+const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) };
+const LIMIT = 1.2e6; // triangles Align accepts
+
+/* ---------- reading a model once ---------- */
+function prep(tris) {
+  const n = tris.length / 9; if (!n || tris.length % 9) throw new Error('That model is empty.'); if (n > LIMIT) throw new Error(`That model has ${n.toLocaleString()} triangles. Align takes up to ${LIMIT.toLocaleString()}. Simplify it first.`);
+  let vol = 0; const nrm = new Float32Array(n * 3), area = new Float32Array(n), cen = new Float32Array(n * 3), wt = new Float32Array(n).fill(1), mn = [1e30, 1e30, 1e30], mx = [-1e30, -1e30, -1e30]; let total = 0;
+  for (let t = 0; t < n; t++) { const o = t * 9, ax = tris[o], ay = tris[o + 1], az = tris[o + 2], bx = tris[o + 3] - ax, by = tris[o + 4] - ay, bz = tris[o + 5] - az, cx = tris[o + 6] - ax, cy = tris[o + 7] - ay, cz = tris[o + 8] - az;
+    const nx = by * cz - bz * cy, ny = bz * cx - bx * cz, nz = bx * cy - by * cx, l = Math.hypot(nx, ny, nz);
+    if (!Number.isFinite(l)) throw new Error('That model has broken numbers in it.');
+    vol += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6 + 0; // sums to the volume of a closed model
+    if (l > 1e-12) { nrm[t * 3] = nx / l; nrm[t * 3 + 1] = ny / l; nrm[t * 3 + 2] = nz / l; area[t] = l / 2; total += l / 2 } else wt[t] = 0;
+    for (let k = 0; k < 3; k++) { const v = tris[o + k * 3], w = tris[o + k * 3 + 1], u = tris[o + k * 3 + 2]; cen[t * 3] += v / 3; cen[t * 3 + 1] += w / 3; cen[t * 3 + 2] += u / 3;
+      if (v < mn[0]) mn[0] = v; if (v > mx[0]) mx[0] = v; if (w < mn[1]) mn[1] = w; if (w > mx[1]) mx[1] = w; if (u < mn[2]) mn[2] = u; if (u > mx[2]) mx[2] = u } }
+  if (!(total > 0)) throw new Error('That model has no surface.');
+  return {n, tris, nrm, area, cen, wt, total, vol: Math.abs(vol), bb: {min: mn, max: mx}, diag: Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2])} }
+
+/* ---------- orientation ---------- */
+// rotation matrix (row-major, 9 numbers) for an orientation
+function matrix(o) {
+  const t = (o.tilt || 0) * D, a = (o.azim || 0) * D, s = (o.spin || 0) * D, x = Math.cos(a), y = Math.sin(a), c = Math.cos(t), n = Math.sin(t), k = 1 - c;
+  const A = [c + x * x * k, x * y * k, y * n, x * y * k, c + y * y * k, -x * n, -y * n, x * n, c]; // Rodrigues about the horizontal axis (x, y, 0)
+  const cs = Math.cos(s), sn = Math.sin(s);
+  return [cs * A[0] - sn * A[3], cs * A[1] - sn * A[4], cs * A[2] - sn * A[5], sn * A[0] + cs * A[3], sn * A[1] + cs * A[4], sn * A[2] + cs * A[5], A[6], A[7], A[8]] }
+// the direction in the model that points up while printing (third row of the matrix)
+const upOf = o => { const R = matrix(o); return [R[6], R[7], R[8]] };
+// the orientation that makes direction u point up
+function fromUp(u, spin = 0) {
+  const l = Math.hypot(u[0], u[1], u[2]) || 1, x = u[0] / l, y = u[1] / l, z = u[2] / l, tilt = Math.acos(clamp(z, -1, 1)) / D;
+  // R maps u to +z. The rotation axis is u x z = (y, -x, 0), so azim is the direction of (y, -x)
+  const h = Math.hypot(x, y); return {tilt, azim: h < 1e-9 ? 0 : Math.atan2(-x, y) / D, spin} }
+const apply = (R, x, y, z) => [R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z];
+
+// where the model ends up: its size, and the shift that centres it and sets it on the plate
+function place(M, o) {
+  const R = matrix(o), mn = [1e30, 1e30, 1e30], mx = [-1e30, -1e30, -1e30], T = M.tris;
+  for (let i = 0; i < T.length; i += 3) { const x = T[i], y = T[i + 1], z = T[i + 2], a = R[0] * x + R[1] * y + R[2] * z, b = R[3] * x + R[4] * y + R[5] * z, c = R[6] * x + R[7] * y + R[8] * z;
+    if (a < mn[0]) mn[0] = a; if (a > mx[0]) mx[0] = a; if (b < mn[1]) mn[1] = b; if (b > mx[1]) mx[1] = b; if (c < mn[2]) mn[2] = c; if (c > mx[2]) mx[2] = c }
+  return {R, t: [-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mn[2]], size: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]]} }
+// the model turned, centred and standing on z = 0, ready to export
+function oriented(M, o) {
+  const P = place(M, o), R = P.R, T = M.tris, out = new Float32Array(T.length);
+  for (let i = 0; i < T.length; i += 3) { const x = T[i], y = T[i + 1], z = T[i + 2]; out[i] = R[0] * x + R[1] * y + R[2] * z + P.t[0]; out[i + 1] = R[3] * x + R[4] * y + R[5] * z + P.t[1]; out[i + 2] = R[6] * x + R[7] * y + R[8] * z + P.t[2] }
+  // a mirrored file would flip the triangles; rotations never do
+  return {tris: out, size: P.size} }
+
+/* ---------- what a surface does at one angle ---------- */
+// how visible the layer steps are on a surface with this much slope, as a height in mm (0 for flat or steep)
+function steps(nz, set) {
+  const c = Math.abs(nz); if (c >= 0.99985) return 0; // flat: no terraces
+  const s = Math.sqrt(1 - c * c), run = set.h * c / s, slope = Math.acos(c) / D; // run: how wide each step is
+  return set.h * c * (run / (run + set.lw)) * smooth(1, 5, slope) }
+// scale of the heat map: steps as tall as a 0.2 mm layer are fully red
+const STEP_RED = 0.2;
+// overhang angle of a downward surface (0 wall to 90 ceiling), or -1 when it faces up
+const lean = nz => nz < 0 ? Math.asin(clamp(-nz, 0, 1)) / D : -1;
+
+function ramp(t) { // green, yellow, red
+  t = clamp(t, 0, 1); const A = [.2, .72, .45], B = [.96, .8, .25], C = [.9, .22, .2], u = t < .5 ? t * 2 : (t - .5) * 2, p = t < .5 ? A : B, q = t < .5 ? B : C;
+  return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u] }
+const BED = [.42, .56, .78]; // surfaces lying on the plate
+
+// one colour per vertex, for the heat map views
+function heat(M, o, set, mode, out) {
+  const u = upOf(o), col = out && out.length === M.n * 9 ? out : new Float32Array(M.n * 9), P = mode === 'over' ? place(M, o) : null, N = M.nrm, C = M.cen;
+  for (let t = 0; t < M.n; t++) { const nz = N[t * 3] * u[0] + N[t * 3 + 1] * u[1] + N[t * 3 + 2] * u[2]; let c;
+    if (M.area[t] === 0) c = [.5, .5, .5];
+    else if (mode === 'steps') c = ramp(steps(nz, set) / STEP_RED);
+    else { const g = lean(nz), z = C[t * 3] * u[0] + C[t * 3 + 1] * u[1] + C[t * 3 + 2] * u[2] + P.t[2];
+      c = g > 80 && z < set.h * 1.5 + .05 ? BED : ramp(g < 0 ? 0 : (g - (set.ovh - 20)) / 20) }
+    for (let k = 0; k < 3; k++) { col[t * 9 + k * 3] = c[0]; col[t * 9 + k * 3 + 1] = c[1]; col[t * 9 + k * 3 + 2] = c[2] } }
+  return col }
+
+/* ---------- numbers about an orientation ---------- */
+const BINS = 18; // five degrees each
+function report(M, o, set) {
+  const u = upOf(o), P = place(M, o), N = M.nrm, A = M.area, C = M.cen, stairs = new Float32Array(BINS), over = new Float32Array(BINS);
+  let seen = 0, support = 0, bed = 0, flat = 0;
+  for (let t = 0; t < M.n; t++) { const a = A[t]; if (!a) continue; const nz = N[t * 3] * u[0] + N[t * 3 + 1] * u[1] + N[t * 3 + 2] * u[2], slope = Math.acos(Math.min(1, Math.abs(nz))) / D;
+    stairs[Math.min(BINS - 1, Math.floor(slope / 5))] += a; if (steps(nz, set) > .25 * set.h) seen += a; if (slope < 1) flat += a;
+    const g = lean(nz); if (g >= 0) { over[Math.min(BINS - 1, Math.floor(g / 5))] += a; const z = C[t * 3] * u[0] + C[t * 3 + 1] * u[1] + C[t * 3 + 2] * u[2] + P.t[2];
+      if (g > 80 && z < set.h * 1.5 + .05) bed += a; else if (g > set.ovh) support += a } }
+  const k = 1 / M.total;
+  return {size: P.size, layers: Math.max(1, Math.ceil(P.size[2] / set.h - 1e-6)), seen: seen * k, support: support * k, supportMm2: support, bed: bed * k, bedMm2: bed, flat: flat * k, stairs, over, total: M.total} }
+
+/* ---------- finding good angles ---------- */
+// directions spread evenly over a sphere
+const sphere = n => { const out = [], g = Math.PI * (3 - Math.sqrt(5)); for (let i = 0; i < n; i++) { const z = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - z * z), a = i * g; out.push([r * Math.cos(a), r * Math.sin(a), z]) } return out };
+// a sample of the model that is cheap to score many times
+function sample(M, cap = 40000) { const m = Math.min(M.n, cap), idx = new Int32Array(m); for (let i = 0; i < m; i++) idx[i] = Math.floor(i * M.n / m); return idx }
+// the largest flat areas of the model, as directions that would put them on the plate
+function flatFaces(M, max = 24) {
+  const bins = new Map(), N = M.nrm, A = M.area; for (let t = 0; t < M.n; t++) { if (!A[t]) continue; const k = Math.round(N[t * 3] * 12) + ',' + Math.round(N[t * 3 + 1] * 12) + ',' + Math.round(N[t * 3 + 2] * 12), b = bins.get(k) || {a: 0, v: [0, 0, 0]}; b.a += A[t]; b.v[0] += N[t * 3] * A[t]; b.v[1] += N[t * 3 + 1] * A[t]; b.v[2] += N[t * 3 + 2] * A[t]; bins.set(k, b) }
+  return [...bins.values()].filter(b => b.a > M.total * .015).sort((a, b) => b.a - a.a).slice(0, max).map(b => { const l = Math.hypot(...b.v) || 1; return [-b.v[0] / l, -b.v[1] / l, -b.v[2] / l] }) }
+
+// what one direction costs: the parts are each about 0 to 1, higher is worse
+function judge(M, idx, u, set) {
+  const N = M.nrm, A = M.area, C = M.cen, T = M.tris; let zmin = 1e30, zmax = -1e30;
+  for (let j = 0; j < idx.length; j++) { const t = idx[j]; for (let k = 0; k < 3; k++) { const z = T[t * 9 + k * 3] * u[0] + T[t * 9 + k * 3 + 1] * u[1] + T[t * 9 + k * 3 + 2] * u[2]; if (z < zmin) zmin = z; if (z > zmax) zmax = z } }
+  let tot = 0, st = 0, sup = 0, bed = 0;
+  for (let j = 0; j < idx.length; j++) { const t = idx[j], a = A[t] * M.wt[t]; if (!a) continue; tot += a; const nz = N[t * 3] * u[0] + N[t * 3 + 1] * u[1] + N[t * 3 + 2] * u[2];
+    st += a * steps(nz, set) / set.h; const g = lean(nz); if (g > set.ovh) { const z = C[t * 3] * u[0] + C[t * 3 + 1] * u[1] + C[t * 3 + 2] * u[2] - zmin; if (g > 80 && z < set.h * 1.5 + .05) bed += a; else sup += a } else if (g > 80) bed += a }
+  tot = tot || 1; return {steps: st / tot, support: sup / tot, bed: bed / tot, height: zmax - zmin} }
+
+/* w: how much each thing matters, 0 to 100: detail, supports, speed, grip. Returns the best few directions, each with the facts behind it. */
+function suggest(M, set, w, keep = 5) {
+  const idx = sample(M), cand = [[0, 0, 1], ...sphere(480), ...flatFaces(M)], flat = new Set(), list = [], d = [w.detail, w.support, w.speed, w.grip].map(v => clamp(+v || 0, 0, 100) / 100);
+  flatFaces(M).forEach(v => flat.add(v.join()));
+  for (const u of cand) { const j = judge(M, idx, u, set); let cost = d[0] * j.steps / .35 + d[1] * j.support / .35 + d[2] * j.height / M.diag - d[3] * Math.min(j.bed, .2) / .1;
+    if (j.height > set.bedZ) cost += 50; list.push({u, ...j, cost, face: flat.has(u.join())}) }
+  list.sort((a, b) => a.cost - b.cost); const out = [];
+  // different directions that print the same (a flat slab upside down) count once
+  const twin = (a, b) => Math.abs(a.steps - b.steps) < .005 && Math.abs(a.support - b.support) < .005 && Math.abs(a.bed - b.bed) < .01 && Math.abs(a.height - b.height) < .01 * M.diag;
+  for (const c of list) { if (out.every(q => q.u[0] * c.u[0] + q.u[1] * c.u[1] + q.u[2] * c.u[2] < Math.cos(12 * D) && !twin(q, c))) out.push(c); if (out.length >= keep) break }
+  // names: what each one is best at, then plain numbering
+  const tags = [['steps', 'Smoothest surface'], ['support', 'Fewest supports'], ['height', 'Lowest and quickest'], ['bed', 'Steadiest on the plate']], used = new Set();
+  out.forEach((c, i) => { c.name = i === 0 ? 'Best balance' : ''; });
+  for (const [k, label] of tags) { let b = null; out.forEach(c => { if (!c.name && (!b || c[k] * (k === 'bed' ? -1 : 1) < b[k] * (k === 'bed' ? -1 : 1))) b = c }); if (b && !used.has(b)) { b.name = label; used.add(b) } }
+  out.forEach((c, i) => { if (!c.name) c.name = 'Option ' + (i + 1); c.layers = Math.max(1, Math.ceil(c.height / set.h)) });
+  return out }
+
+// the turn about the vertical that gives the smallest footprint, for an up direction
+function bestSpin(M, u, step = 5) {
+  const idx = sample(M, 30000), base = fromUp(u, 0); let best = 0, area = 1e30;
+  for (let s = 0; s < 180; s += step) { const R = matrix({...base, spin: s}); let a0 = 1e30, a1 = -1e30, b0 = 1e30, b1 = -1e30;
+    for (let j = 0; j < idx.length; j++) { const t = idx[j]; for (let k = 0; k < 3; k++) { const x = M.tris[t * 9 + k * 3], y = M.tris[t * 9 + k * 3 + 1], z = M.tris[t * 9 + k * 3 + 2], a = R[0] * x + R[1] * y + R[2] * z, b = R[3] * x + R[4] * y + R[5] * z; if (a < a0) a0 = a; if (a > a1) a1 = a; if (b < b0) b0 = b; if (b > b1) b1 = b } }
+    const q = (a1 - a0) * (b1 - b0); if (q < area - 1e-6) { area = q; best = s } }
+  return best }
+
+globalThis.AlignGeom = {LIMIT, BINS, STEP_RED, prep, matrix, upOf, fromUp, apply, place, oriented, steps, lean, ramp, BED, heat, report, suggest, bestSpin, sphere, flatFaces};
+})();
