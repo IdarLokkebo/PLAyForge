@@ -9,8 +9,9 @@
                Bug fixes and small tweaks do not count. Only the latest one is kept; set it again for the next one.
    When someone skips versions they still see everything since the version they had. */
 globalThis.WhatsNew = {
-  version: '0.3.0',
+  version: '0.4.0',
   fallback: '0.1.0',
+  // 0.4.0 let people favourite and hide tools (no tool changed, so no labels).
   // 0.3.0 added Wands (boxes and stands) and the Home screen.
   // 0.1.0 and 0.1.1 had ten tools. 0.2.0 added Cases, and brought lid knobs to Handles and the shadow box to Frames.
   tools: {
