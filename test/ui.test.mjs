@@ -99,7 +99,7 @@ ok('home: a card for every tool on the rail', await ev(() => document.querySelec
 ok('home: updating from an older build (no recorded version) shows New on Cases and Wands and Update on Handles and Frames, nothing else', await ev(() => document.querySelector('.tools a[href="#cases"] .new')?.textContent === 'New' && document.querySelector('#home .card[href="#cases"] .new') && document.querySelector('.tools a[href="#handles"] .upd')?.textContent === 'Update' && document.querySelector('.tools a[href="#frames"] .upd') && document.querySelector('.tools a[href="#wands"] .new')?.textContent === 'New' && document.querySelectorAll('.tools .new').length === 4));
 await page.evaluate(() => { for (const g of document.querySelectorAll('.tools .grp.shut .sep')) g.click() });
 await page.click('#home .card[href="#cases"]'); await page.waitForTimeout(300);
-ok('home: opening a tool shows it and folds the other groups', await shown('#tool-cases') && !await shown('#home') && await ev(() => [...document.querySelectorAll('.tools .grp')].every(g => g.classList.contains('shut') === (g.dataset.g !== 'containers'))));
+ok('home: opening a tool shows it and folds the other groups', await shown('#tool-cases') && !await shown('#home') && await ev(() => [...document.querySelectorAll('.tools .grp')].filter(g => g.dataset.g !== 'favs').every(g => g.classList.contains('shut') === (g.dataset.g !== 'containers'))));
 ok('home: the New label goes once the tool has been opened', await ev(() => !document.querySelector('.tools a[href="#cases"] .new')) && await ev(() => !!JSON.parse(localStorage.getItem('playforge-seen')).cases));
 await page.evaluate(() => { window.__mark = document.querySelector('#tool-cases'); window.__mark.dataset.mark = 'kept' });
 await page.click('.tools .homebtn'); await page.waitForTimeout(300); ok('home: the Home button on the rail goes Home', await shown('#home') && !await shown('#tool-cases'));
@@ -119,4 +119,31 @@ await page.evaluate(() => { localStorage.clear(); localStorage.setItem('seeded',
 ok('versions: a fresh install shows no labels', await ev(() => !document.querySelector('.new') && localStorage.getItem('playforge-since') === WhatsNew.version));
 await page.goto(url, {timeout: 60000}); await ready(); ok('home: starting with no address shows Home', await shown('#home'));
 await page.goto(url + '#coins', {timeout: 60000}); await ready();
+
+// favourites and hidden tools: cards on Home, the rail, the Tools page in Settings
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem('seeded', '1') }); await page.goto(url + '#home', {timeout: 60000}); await ready();
+ok('tools: no Favourites group and no Hidden group by default', await ev(() => document.querySelector('[data-g=favs]').classList.contains('empty') && !document.querySelector('#home .hidg') && !document.querySelector('#home [data-g=favs]')));
+await page.click('#home .cw:has(a[href="#stars"]) [data-do=fav]');
+ok('tools: a favourite moves to its own group on the rail', await ev(() => !!document.querySelector('[data-g=favs] a[href="#stars"]') && !document.querySelector('[data-g=favs]').classList.contains('empty') && !document.querySelector('[data-g=trinkets] a[href="#stars"]')) && await shown('[data-g=favs] a[href="#stars"]'));
+ok('tools: and to a Favourites section at the top of Home, not twice', await ev(() => !!document.querySelector('#home [data-g=favs] a[href="#stars"]') && document.querySelectorAll('#home a.card[href="#stars"]').length === 1 && document.querySelector('#home .hg[data-g=favs]').compareDocumentPosition(document.querySelector('#home .hg[data-g=trinkets]')) & 4));
+await page.click('#home .cw:has(a[href="#coins"]) [data-do=hide]');
+ok('tools: a hidden tool leaves the rail, and a group with nothing left disappears', !await shown('.tools a[href="#coins"]') && await ev(() => document.querySelector('.tools [data-g=trinkets]').classList.contains('empty')) );
+ok('tools: hidden tools wait in a collapsed group at the bottom of Home', await ev(() => { const d = document.querySelector('#home details.hidg'); return !!d && !d.open && d.matches('#home-body > :last-child') && /Hidden tools \(1\)/.test(d.querySelector('summary').textContent) && !!d.querySelector('a.card[href="#coins"]') }) && !await shown('#home .hidg a.card[href="#coins"]'));
+await page.click('#home .hidg summary'); ok('tools: the group opens', await shown('#home .hidg a.card[href="#coins"]'));
+await page.click('#home .hidg a.card[href="#coins"]'); await page.waitForTimeout(300);
+ok('tools: a hidden tool still opens, and shows on the rail while it is open', await shown('#tool-coins') && await shown('.tools a[href="#coins"]'));
+await page.click('.tools a[href="#stars"]'); await page.waitForTimeout(200); ok('tools: it leaves the rail again when you go elsewhere', !await shown('.tools a[href="#coins"]'));
+await page.reload({timeout: 60000}); await ready();
+ok('tools: the choices are remembered', await ev(() => JSON.stringify(JSON.parse(localStorage.getItem('playforge-tools'))) === '{"fav":["stars"],"hide":["coins"]}' && !!document.querySelector('[data-g=favs] a[href="#stars"]') && document.querySelector('.tools a[href="#coins"]').classList.contains('hid')));
+await ev(() => Shell.settings('tools')); ok('tools: Settings has a Tools page listing every tool', await shown('#prefs #pr-tools') && await ev(() => document.querySelectorAll('#pr-tools .tr').length === 12 && /Favourites \(1\)/.test(document.querySelector('#pr-tools').textContent) && /Hidden \(1\)/.test(document.querySelector('#pr-tools').textContent)));
+await page.fill('#pr-find', 'fra'); ok('tools: the list can be searched', await ev(() => { const r = [...document.querySelectorAll('#pr-tools .tr b')].map(b => b.textContent); return r.length === 1 && r[0] === 'Frames' }));
+await page.click('#pr-tools [data-tfav="frames"]'); ok('tools: a tool is favourited from the list', await ev(() => JSON.parse(localStorage.getItem('playforge-tools')).fav.includes('frames') && !!document.querySelector('[data-g=favs] a[href="#frames"]') && /Favourites \(1\)/.test(document.querySelector('#pr-tools').textContent)) && await shown('#pr-find'));
+await page.fill('#pr-find', ''); await page.click('#pr-tools [data-thide="frames"]'); ok('tools: hiding a favourite removes it from the favourites', await ev(() => { const o = JSON.parse(localStorage.getItem('playforge-tools')); return o.hide.includes('frames') && !o.fav.includes('frames') }));
+await page.click('[data-act=showall]'); ok('tools: Show all hidden tools', await ev(() => JSON.parse(localStorage.getItem('playforge-tools')).hide.length === 0 && !document.querySelector('.tools a.hid')));
+await page.keyboard.press('Escape'); await page.evaluate(() => { location.hash = '#home' }); await page.waitForTimeout(200);
+ok('tools: with nothing hidden the hidden group is gone', await ev(() => !document.querySelector('#home .hidg')));
+// labels sit on a solid fill
+for (const look of ['dark', 'light']) ok(`labels: New and Update have a solid fill in ${look}`, await ev(look => { Prefs.set({theme: look}); const a = document.querySelector('.tools a[href="#cases"]'), r = [];
+  for (const c of ['new', 'new upd']) { const i = document.createElement('i'); i.className = c; i.textContent = 'X'; a.append(i); const bg = getComputedStyle(i).backgroundColor; r.push(!/rgba\(0, 0, 0, 0\)|transparent/.test(bg) && !/\/ 0\./.test(bg)); i.remove() } return r.every(Boolean) }, look));
+await ev(() => Prefs.set({theme: 'dark'}));
 await browser.close(); server.close(); bad.forEach(b => console.log('FAIL', b)); console.log(bad.length ? `${bad.length} problems` : 'The interface passed'); process.exit(bad.length ? 1 : 0);

@@ -189,4 +189,29 @@ dialog h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}dialo
 .card .new{top:10px;right:10px}
 .card .live{position:absolute;right:10px;bottom:9px;font-style:normal;font-size:12px;font-weight:600;color:var(--g)}.card .live::before{content:"";display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;border-radius:50%;background:var(--g)}
 @media(max-width:760px){.tools{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.tools::-webkit-scrollbar{display:none}.tools a{flex:0 0 auto;min-width:58px;padding:6px 4px 5px;white-space:nowrap}.tools .homebtn{flex:0 0 auto;min-width:58px}.home{margin:6px 6px 0;padding:18px 14px 20px;height:auto;min-height:0}.cards{grid-template-columns:minmax(0,1fr)}.hh h1{font-size:24px}.tools .homebtn{flex:1}.tools a .new{top:0;right:0;font-size:9.500px;line-height:13px;padding:0 3px}}
-.new.upd{background:none;color:var(--g,var(--acc));box-shadow:inset 0 0 0 1px var(--g,var(--acc));padding:0 3px}
+.new.upd{background:color-mix(in srgb,var(--g,var(--acc)) 24%,var(--bg));color:var(--g,var(--acc));box-shadow:inset 0 0 0 1px var(--g,var(--acc));padding:0 3px}
+/* labels sit above the icon, on a solid fill, so lines never show through the text */
+@media(min-width:761px){.tools a{padding-top:16px}.tools a .new{top:1px;right:2px;line-height:13px}.tools a.homebtn{padding-top:9px}}
+.card{background-clip:padding-box}
+
+/* favourites and hidden tools */
+.tools a.hid:not([aria-current]){display:none!important}
+.grp.empty{display:none!important}
+.cw{position:relative;display:flex;min-width:0}.cw>.card{flex:1;min-width:0}
+.cw .card .live{right:68px}
+.ca{position:absolute;right:6px;bottom:6px;display:flex;gap:2px;opacity:0;transition:opacity .12s}
+.cw:hover .ca,.cw:focus-within .ca,.ca .on{opacity:1}
+@media(hover:none){.ca{opacity:1}}
+.ca button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer}
+.ca button:hover{background:var(--field);color:var(--ink)}.ca .ic{width:16px;height:16px;stroke-width:1.8}
+.ca [aria-pressed=true]{color:var(--acc)}.ca [aria-pressed=true] .ic{fill:currentColor}
+.hidg>summary{display:flex;align-items:center;gap:7px;margin:0 0 10px;padding-top:6px;border-top:2px solid var(--g);color:var(--mut);font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+.hidg>summary::-webkit-details-marker{display:none}
+.hidg>summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.hidg[open]>summary::before{transform:rotate(45deg)}
+.hidg .card{opacity:.8}
+.tl{display:flex;flex-direction:column;gap:3px;margin-top:10px}.tl h3{margin:14px 0 4px;color:var(--mut);font-size:13px;font-weight:600}
+.tr{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 10px;border-radius:8px;background:var(--raise)}
+.tr .ti .ic{display:block;width:22px;height:22px;stroke-width:1.6;color:var(--g)}
+.tr .tn{flex:1;min-width:0;display:flex;flex-direction:column}.tr .tn small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-size:12.5px}
+.tr .ib[aria-pressed=true]{color:var(--acc)}.tr .ib[data-tfav][aria-pressed=true] .ic{fill:currentColor}

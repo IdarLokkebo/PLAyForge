@@ -47,6 +47,7 @@ index.html              layout for all tabs, script load order at the bottom
 css/app.css             all styles; colours as variables, dark (default) and light
 js/shell.js             icons, settings (`Prefs`), saved designs, file menu, shortcuts, backup (`Shell`)
 js/panels.js            shared panel columns, Hints, Design/Print grouping, open sections (localStorage)
+js/mytools.js           favourite and hidden tools (rail group, Home sections, Settings > Tools page); stored as `playforge-tools`
 js/home.js              Home screen, rail folding, New and Update labels
 js/whatsnew.js          versions: when each tool was added or substantially updated
 js/geom.js              star geometry, shared helpers
