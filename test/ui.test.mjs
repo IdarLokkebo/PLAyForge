@@ -96,7 +96,7 @@ await page.setViewportSize({width: 1360, height: 860});
 await page.evaluate(() => { localStorage.removeItem('playforge-seen'); localStorage.removeItem('playforge-since') }); await page.goto(url + '?fresh#home', {timeout: 60000}); await ready();
 ok('home: the address #home shows the Home screen and no tool', await shown('#home') && !(await shown('#tool-coins')) && await ev(() => document.querySelector('.tools a[href="#home"]').getAttribute('aria-current') === 'page'));
 ok('home: a card for every tool on the rail', await ev(() => document.querySelectorAll('#home .hg:not(:first-of-type) .card, #home .hg .card').length >= 11 && [...document.querySelectorAll('.tools .list a[href^="#"]')].every(a => document.querySelector(`#home .card[href="${a.hash}"]`))));
-ok('home: updating from an older build (no recorded version) shows New on Cases and Update on Handles and Frames, nothing else', await ev(() => document.querySelector('.tools a[href="#cases"] .new')?.textContent === 'New' && document.querySelector('#home .card[href="#cases"] .new') && document.querySelector('.tools a[href="#handles"] .upd')?.textContent === 'Update' && document.querySelector('.tools a[href="#frames"] .upd') && document.querySelectorAll('.tools .new').length === 3));
+ok('home: updating from an older build (no recorded version) shows New on Cases and Wands and Update on Handles and Frames, nothing else', await ev(() => document.querySelector('.tools a[href="#cases"] .new')?.textContent === 'New' && document.querySelector('#home .card[href="#cases"] .new') && document.querySelector('.tools a[href="#handles"] .upd')?.textContent === 'Update' && document.querySelector('.tools a[href="#frames"] .upd') && document.querySelector('.tools a[href="#wands"] .new')?.textContent === 'New' && document.querySelectorAll('.tools .new').length === 4));
 await page.evaluate(() => { for (const g of document.querySelectorAll('.tools .grp.shut .sep')) g.click() });
 await page.click('#home .card[href="#cases"]'); await page.waitForTimeout(300);
 ok('home: opening a tool shows it and folds the other groups', await shown('#tool-cases') && !await shown('#home') && await ev(() => [...document.querySelectorAll('.tools .grp')].every(g => g.classList.contains('shut') === (g.dataset.g !== 'containers'))));
@@ -111,7 +111,7 @@ await page.reload({timeout: 60000}); await ready(); ok('home: the New label stay
 ok('versions: whatsnew.js matches package.json', await ev(() => WhatsNew.version) === JSON.parse(await readFile(new URL('../package.json', import.meta.url))).version);
 await page.evaluate(() => { location.hash = '#handles' }); await page.waitForTimeout(200);
 ok('versions: opening a tool clears its Update label, other labels stay', await ev(() => !document.querySelector('.tools a[href="#handles"] .upd') && !!document.querySelector('.tools a[href="#frames"] .upd')));
-await ev(() => { WhatsNew.version = '0.3.0'; WhatsNew.tools.handles.updated = '0.3.0'; Home.refresh() });
+await ev(() => { WhatsNew.version = '0.4.0'; WhatsNew.tools.handles.updated = '0.4.0'; Home.refresh() });
 ok('versions: a later substantial update shows Update again for a tool opened in an older version', await ev(() => document.querySelector('.tools a[href="#handles"] .upd')?.textContent === 'Update'));
 await page.evaluate(() => { location.hash = '#home' }); await page.waitForTimeout(100); await page.evaluate(() => { location.hash = '#handles' }); await page.waitForTimeout(200);
 ok('versions: and opening it clears that too', await ev(() => !document.querySelector('.tools a[href="#handles"] .upd')));

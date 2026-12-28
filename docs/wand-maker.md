@@ -2,7 +2,7 @@
 
 New 27 Dec 2026. Tab: Wands (Gear group). Files: `js/wand-geom.js` (geometry), `js/wand-app.js` (controls, views, export), tests `npm run test:wands` (geometry, in Node) and `npm run test:wands-ui` (the page, in Chrome). **Status: checked in software only. Nothing is printed, so every clearance and every hinge is untested.**
 
-Kinds: **Box** (PR 17) and **Stand** (this branch, built on the box). Both use the same wand length and thickness, and the same plate layout, views and export.
+Kinds: **Box** and **Stand**. Both use the same wand length and thickness, and the same plate layout, views and export.
 
 ## Idea
 A box for one wand, like the long old-fashioned wand shop boxes. Look is "old wand shop" in general: plain wood colour, bands, a raised lid panel, a label recess. No film names or logos. Write your own name on the label with a marker or a sticker.

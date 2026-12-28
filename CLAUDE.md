@@ -18,7 +18,7 @@ Tabs in the app today:
 | Vessels | New (25 Dec 2026), software-checked only | `docs/vessel-maker.md` |
 | Bases | New (25 Dec 2026), software-checked only | `docs/base-maker.md` |
 | Cases | New (26 Dec 2026), software-checked only | `docs/case-maker.md` |
-| Wands | New (27 Dec 2026), software-checked only; wand boxes and stands | `docs/wand-maker.md` |
+| Wands | New (27 Dec 2026, version 0.3.0), software-checked only; wand boxes and stands | `docs/wand-maker.md` |
 | Filaments | v1 | `docs/filament-library.md` |
 
 Side projects in `scripts/`: a Blender measuring script for the adjustable tailor's mannequin (`docs/mannequin.md`), and a Fusion 360 script that draws a football panel pattern.

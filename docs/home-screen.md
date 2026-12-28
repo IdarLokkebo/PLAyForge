@@ -11,3 +11,6 @@ New 27 Dec 2026. Code: `js/home.js`, the `#home` block and the routing script in
   - A tool shows New when `added` is newer than what the person had, or Update when only `updated` is. Each tool remembers the version it was last opened in (`playforge-seen`), so someone who skips versions sees everything since the one they had, and a label goes away once the tool is opened.
   - First run with nothing stored: a fresh install (empty browser storage) shows no labels. If PLAyForge data is already stored, the person came from a build that did not record its version, so `fallback` (0.1.0) is assumed. That shows New on Cases and Update on Handles and Frames (the 0.2.0 changes), even for someone who installed 0.2.0 itself; nothing can tell those two apart. The baseline is kept in `playforge-since`; both keys are included in backups.
 - Untested: the rail on a real phone, and the installed Electron app (not run here).
+
+## Phones
+On screens up to 760 px wide the tool rail is a bar at the bottom. With 12 tools plus Home the names no longer fit, so the bar scrolls sideways, and the open tool is scrolled into view.

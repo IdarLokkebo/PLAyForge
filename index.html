@@ -196,7 +196,7 @@
 { // Home or one tool at a time, linkable as #home, #stars, #coins, #plaques, #frames, #art, #handles, #knives, #vessels, #bases, #cases, #wands or #filaments
 const T=['stars','coins','plaques','frames','art','handles','knives','vessels','bases','cases','wands','filaments'],show=()=>{let t=location.hash.slice(1);if(!T.includes(t))t='home'; // no tool in the address: the Home screen
  for(const k of T)document.getElementById('tool-'+k).hidden=k!==t;document.getElementById('home').hidden=t!=='home';
- document.querySelectorAll('.tools a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));document.body.dataset.tool=t;if(t!=='home')try{localStorage.setItem('maker-tool',t)}catch(e){}
+ document.querySelectorAll('.tools a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));try{var cu=document.querySelector('.tools a[aria-current]');cu&&cu.scrollIntoView&&cu.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}document.body.dataset.tool=t;if(t!=='home')try{localStorage.setItem('maker-tool',t)}catch(e){}
  Home.sync(t)};
 addEventListener('hashchange',show);show();
 let m;globalThis.sharedManifold=()=>m||(m=loadManifold());
