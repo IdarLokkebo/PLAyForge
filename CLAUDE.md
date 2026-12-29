@@ -21,6 +21,7 @@ Tabs in the app today:
 | Wands | New (27 Dec 2026, version 0.3.0), software-checked only; wand boxes and stands | `docs/wand-maker.md` |
 | Align | New (28 Dec 2026, version 0.5.0), stage 1, software-checked only; print angle, layer lines, heat maps | `docs/align-maker.md` |
 | Beads | New (29 Dec 2026, version 0.6.0), software-checked only; ironing bead boards, stencils, rose patterns | `docs/bead-maker.md` |
+| Crafting | New (29 Dec 2026, version 0.7.0), software-checked only; bead picking trays, organizer with lid, spoon and needle handle | `docs/craft-maker.md` |
 | Filaments | v1 | `docs/filament-library.md` |
 
 Side projects in `scripts/`: a Blender measuring script for the adjustable tailor's mannequin (`docs/mannequin.md`), and a Fusion 360 script that draws a football panel pattern.
@@ -81,6 +82,8 @@ js/align-geom.js        align maths: slopes, steps, overhangs, best angles, turn
 js/align-app.js         align UI, 3D view with layer lines and heat maps, slopes chart, export
 js/bead-geom.js         bead patterns and layout (also run in Node), board and stencil geometry
 js/bead-app.js          bead UI, colour map, views, export
+js/craft-geom.js        crafting tools geometry: picking trays, bead organizer with lid, spoon and needle handle (also run in Node)
+js/craft-app.js         crafting tools UI, 3D view, export
 js/filaments.js         filament library + shared `Finish` (preview material)
 js/feedback.js          Send feedback form (posts to the relay in `feedback-relay/`, see `docs/feedback.md`)
 vendor/                 three.min.js, manifold.bundle.js (manifold-3d 3.0.1),
@@ -88,10 +91,10 @@ vendor/                 three.min.js, manifold.bundle.js (manifold-3d 3.0.1),
 ```
 The interface is described in `docs/interface.md`. Every new tool registers with `Shell.add()`.
 
-Script order matters: shell → panels → three → manifold → geom → shapes → coin-geom → plaque-geom → frame-geom → art-geom → art-colour → knife-geom → vessel-geom → base-tex → base-geom → base-model → filaments → app → coin-app → plaque-app → frame-app → art-app → handle-geom → handle-app → knife-app → vessel-app → base-app → case-geom → case-app → wand-geom → wand-app → align-geom → align-app → bead-geom → bead-app.
+Script order matters: shell → panels → three → manifold → geom → shapes → coin-geom → plaque-geom → frame-geom → art-geom → art-colour → knife-geom → vessel-geom → base-tex → base-geom → base-model → filaments → app → coin-app → plaque-app → frame-app → art-app → handle-geom → handle-app → knife-app → vessel-app → base-app → case-geom → case-app → wand-geom → wand-app → align-geom → align-app → bead-geom → bead-app → craft-geom → craft-app.
 
 ### Running it
-From the repo root: `npm start`, then open http://localhost:8080. Always use that address, because the browser stores filaments and presets per address. Tests: `npm test` (stars) and `npm run test:browser` (coins, plaques and the page, in Chrome) and `npm run test:frames` (frames, in Chrome) and `npm run test:art` (art, in Chrome) and `npm run test:handles` (handles, in Chrome) and `npm run test:knife` (knives, in Chrome) and `npm run test:vessels` (vessels, in Chrome) and `npm run test:base` (bases, in Chrome) and `npm run test:cases` (cases, in Chrome) and `npm run test:wands` (wand boxes, in Node) and `npm run test:wands-ui` (wands page, in Chrome) and `npm run test:align` (align maths, in Node) and `npm run test:align-ui` (align page, in Chrome) and `npm run test:beads` (bead boards, in Node) and `npm run test:beads-ui` (beads page, in Chrome) and `npm run test:ui` (interface, in Chrome); run `npm ci` once first. Use a local server rather than opening the file directly, so the WebAssembly in manifold loads reliably.
+From the repo root: `npm start`, then open http://localhost:8080. Always use that address, because the browser stores filaments and presets per address. Tests: `npm test` (stars) and `npm run test:browser` (coins, plaques and the page, in Chrome) and `npm run test:frames` (frames, in Chrome) and `npm run test:art` (art, in Chrome) and `npm run test:handles` (handles, in Chrome) and `npm run test:knife` (knives, in Chrome) and `npm run test:vessels` (vessels, in Chrome) and `npm run test:base` (bases, in Chrome) and `npm run test:cases` (cases, in Chrome) and `npm run test:wands` (wand boxes, in Node) and `npm run test:wands-ui` (wands page, in Chrome) and `npm run test:align` (align maths, in Node) and `npm run test:align-ui` (align page, in Chrome) and `npm run test:beads` (bead boards, in Node) and `npm run test:beads-ui` (beads page, in Chrome) and `npm run test:craft` (crafting tools, in Node) and `npm run test:craft-ui` (crafting page, in Chrome) and `npm run test:ui` (interface, in Chrome); run `npm ci` once first. Use a local server rather than opening the file directly, so the WebAssembly in manifold loads reliably.
 
 ### Things that change now it runs locally
 - **Filament library:** in Claude it used the artifact database (`window.claude.use('db')`). Locally it falls back to localStorage key `maker-filaments`, so the library starts empty. The `inClaude` branch in `filaments.js` can stay or be removed.

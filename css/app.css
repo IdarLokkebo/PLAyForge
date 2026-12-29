@@ -231,3 +231,7 @@ dialog h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}dialo
 .sug b{font-size:14px}.sug small{font-size:13px;color:var(--mut)}
 #al-gslope text{fill:var(--ink);font-size:12px}#al-gslope .mut{fill:var(--mut)}
 @media(max-width:760px){.lgd{bottom:58px;width:150px;padding:6px 8px}.lgd>span:last-child{display:none}}
+
+/* Crafting tools */
+:root{--craft:light-dark(#a4413a,#f2a096)}
+body[data-tool=crafting]{--acc:var(--craft)}

@@ -9,8 +9,9 @@
                Bug fixes and small tweaks do not count. Only the latest one is kept; set it again for the next one.
    When someone skips versions they still see everything since the version they had. */
 globalThis.WhatsNew = {
-  version: '0.6.0',
+  version: '0.7.0',
   fallback: '0.1.0',
+  // 0.7.0 added Crafting (bead picking trays, organizer, spoon and needle handle).
   // 0.6.0 added Beads (ironing bead boards, stencils and rose patterns).
   // 0.5.0 added Align (print angle, layer lines and heat maps).
   // 0.4.0 let people favourite and hide tools (no tool changed, so no labels).
@@ -19,6 +20,6 @@ globalThis.WhatsNew = {
   tools: {
     stars: {added: '0.1.0'}, coins: {added: '0.1.0'}, plaques: {added: '0.1.0'}, frames: {added: '0.1.0', updated: '0.2.0'}, art: {added: '0.1.0'},
     handles: {added: '0.1.0', updated: '0.2.0'}, knives: {added: '0.1.0'}, vessels: {added: '0.1.0'}, bases: {added: '0.1.0'},
-    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, align: {added: '0.5.0'}, beads: {added: '0.6.0'}, filaments: {added: '0.1.0'}
+    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, align: {added: '0.5.0'}, beads: {added: '0.6.0'}, crafting: {added: '0.7.0'}, filaments: {added: '0.1.0'}
   }
 };
