@@ -16,6 +16,6 @@ globalThis.WhatsNew = {
   tools: {
     stars: {added: '0.1.0'}, coins: {added: '0.1.0'}, plaques: {added: '0.1.0'}, frames: {added: '0.1.0', updated: '0.2.0'}, art: {added: '0.1.0'},
     handles: {added: '0.1.0', updated: '0.2.0'}, knives: {added: '0.1.0'}, vessels: {added: '0.1.0'}, bases: {added: '0.1.0'},
-    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, filaments: {added: '0.1.0'}
+    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, beads: {added: '0.3.0'}, filaments: {added: '0.1.0'}
   }
 };

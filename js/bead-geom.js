@@ -1,0 +1,122 @@
+/* Bead maker geometry: pegboards for ironing beads (Hama, Perler, Artkal), stencils that sit on a board, and bead patterns.
+   Everything lies flat with z = 0 at the underside of the board or stencil, so it prints as shown.
+   The pattern code (BEAD_PATTERNS, beadLayout) is plain JavaScript and also runs in Node. */
+{
+globalThis.BEAD_SIZES = {
+  mini: {pitch: 2.6, bd: 2.5, bh: 2.5, pd: 1.2, ph: 2.2},   // mini beads, 2.6 mm between pegs
+  midi: {pitch: 5, bd: 5, bh: 5, pd: 2.4, ph: 4}};          // midi beads, 5 mm between pegs
+
+globalThis.BEAD_DEFAULTS = () => ({
+  pattern: 'front', n: 30, mirror: false,                    // pattern, beads across, mirror it for fusing
+  bead: 'mini', ...BEAD_SIZES.mini,                          // bead size preset, then pitch, bead diameter and height, peg diameter and height
+  taper: .15, plate: 1.6, edge: 1.2, cr: 3,                  // peg taper, board thickness, border outside the outer beads, corner rounding
+  grid: 'square', outline: 'box', size: 'fit', margin: 2,    // peg layout, board outline, fit to the pattern or set by hand, beads of border
+  bx: 29, by: 29, rings: 14,                                 // size set by hand: pegs across and down, or rings of pegs
+  st: .6, play: .25, pclr: .2,                               // stencil thickness, play round a bead, play round a peg
+  material: 'abs', layer: .2, bedX: 256, bedY: 256,
+  plate_c: {name: 'Natural', hex: '#e6e0d2', finish: 'matte'},
+  colors: BEAD_PALETTE.map(c => ({...c}))});
+
+/* [name, softens at °C, how suitable] */
+globalThis.BEAD_MATERIALS = {pla: ['PLA', 55, 'no'], petg: ['PETG', 75, 'no'], abs: ['ABS', 95, 'ok'], asa: ['ASA', 100, 'ok'], pc: ['Polycarbonate', 115, 'good'], nylon: ['Nylon (PA)', 130, 'good']};
+
+const TAU = Math.PI * 2, fr = x => x - Math.floor(x);
+globalThis.BEAD_PALETTE = [{name: 'Deep red', hex: '#7d0f22'}, {name: 'Red', hex: '#c4152e'}, {name: 'Rose', hex: '#e8566e'}, {name: 'Pink', hex: '#f6a5b7'}, {name: 'Dark green', hex: '#1f5c2b'}, {name: 'Green', hex: '#3c9b45'}];
+
+/* Patterns: f(u, v, px) gives a colour number 1 to 6, or 0 for nothing. u and v run 0 to 1 over the pattern;
+   px is the size of one bead in the same units, so thin lines never get thinner than a bead. asp is height over width. */
+globalThis.BEAD_PATTERNS = {
+  front: {name: 'Rose, the open flower from above', asp: 1, f(u, v, bp) {
+    const x = (u - .5) * 2, y = (v - .5) * 2, px = bp * 2, r = Math.hypot(x, y), th = Math.atan2(y, x), Rf = .80 + .04 * Math.cos(5 * th);
+    if (r < Rf) { const t = r / Rf;
+      if (t < Math.max(.1, px * .5 / Rf) || r > Rf - px * .6) return 1;
+      const q = t * 3.2 - (th / TAU + .5), f = fr(q), lw = Math.min(.5, Math.max(.12, px * .8 * 3.2 / Rf));
+      if (f < lw) return 1;
+      return t < .4 ? 2 : t < .75 ? 3 : 4 }
+    if (r < .98) for (let k = 0; k < 5; k++) { let d = Math.abs(th - (Math.PI / 5 + k * TAU / 5)); d = Math.min(d, TAU - d) * r;
+      if (d < .17 * (.99 - r) / .2 + px * .3 && r > Rf - .02) return d < px * .4 && r < .93 ? 5 : 6 }
+    return 0 }},
+  side: {name: 'Rose, seen from the side', asp: 1.5, f(u, v, px) {
+    const x = u - .5, y = v * 1.5, ry = y >= 1 ? .5 : .4, e = Math.hypot(x / .42, (y - 1) / ry);
+    const leaf = (ax, ay, bx, by, w) => { const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), s = ((x - ax) * dx + (y - ay) * dy) / (L * L); if (s < 0 || s > 1) return 0;
+      const d = Math.abs(((x - ax) * dy - (y - ay) * dx) / L); if (d < Math.max(w * Math.sin(Math.PI * s), s > .04 && s < .96 ? px * .5 : 0)) return d < px * .45 ? 5 : 6; return 0 };
+    if (e < 1) {
+      if (Math.hypot(x / .27, (y - 1.2) / .12) < 1) return 1;
+      if (e > 1 - Math.max(.05, px * .9)) return 1;
+      for (const s of [-1, 1]) if (y < 1.15 && Math.abs(Math.hypot(x - s * .2, y - .84) - .3) < Math.max(.012, px * .5)) return 1;
+      return y > 1.12 ? 4 : y > .92 ? 3 : 2 }
+    if (y > .46 && y < .7 && Math.abs(x) < .26 * (y - .46) / .24 + px * .3) return 6;
+    const L1 = leaf(.03, .22, .38, .5, .1) || leaf(-.02, .12, -.3, .32, .08); if (L1) return L1;
+    if (y < .52 && Math.abs(x - .04 * Math.sin(y * 5.5)) < Math.max(.035, px * .6)) return 5;
+    return 0 }}};
+
+/* Where the pegs are, and which colour each bead has. Pure, so the tests and the page share it. */
+globalThis.beadLayout = P => {
+  const p = P.pitch, PT = BEAD_PATTERNS[P.pattern] || BEAD_PATTERNS.front, asp = PT.asp, W = P.n * p, H = W * asp, rf = P.grid === 'offset' ? Math.sqrt(3) / 2 : 1;
+  const rows = Math.ceil(H / (p * rf) - 1e-6), m = P.margin, fit = P.size === 'fit', notes = [], pegs = [];
+  const box = (bx, by) => { for (let j = 0; j < by; j++) for (let i = 0; i < bx; i++) pegs.push({x: (i - (bx - 1) / 2) * p + (P.grid === 'offset' ? (j % 2 ? .25 : -.25) * p : 0), y: (j - (by - 1) / 2) * p * rf}) };
+  const disc = n => { pegs.push({x: 0, y: 0}); for (let k = 1; k <= n; k++) { const c = Math.floor(TAU * k); for (let i = 0; i < c; i++) { const a = (i + (k % 2 ? .5 : 0)) * TAU / c; pegs.push({x: k * p * Math.cos(a), y: k * p * Math.sin(a)}) } } };
+  const R0 = fit ? Math.max(W, H) / 2 + m * p : P.rings * p;
+  const reg = {kind: P.outline, R: R0, HX: 0, HY: 0};
+  let keep = () => true;
+  if (P.outline === 'shape') { if (P.grid === 'circular') disc(Math.ceil(Math.hypot(W, H) / 2 / p) + 1); else box(P.n + 2, rows + 2); keep = q => q.c > 0 }
+  else if (P.outline === 'box') {
+    const bx = fit ? P.n + 2 * m : P.bx, by = fit ? rows + 2 * m : P.by; reg.HX = (bx - 1) * p / 2 + (P.grid === 'offset' ? p / 4 : 0); reg.HY = (by - 1) * p * rf / 2;
+    if (P.grid === 'circular') { disc(Math.ceil(Math.hypot(reg.HX, reg.HY) / p)); keep = q => Math.abs(q.x) <= reg.HX + 1e-6 && Math.abs(q.y) <= reg.HY + 1e-6 } else box(bx, by) }
+  else {
+    if (P.grid === 'circular') disc(Math.ceil(R0 / p)); else box(2 * Math.ceil(R0 / p) + 1, 2 * Math.ceil(R0 / (p * rf)) + 1);
+    keep = P.outline === 'round' ? q => Math.hypot(q.x, q.y) <= R0 + 1e-6 : q => Math.abs(q.y) <= R0 * Math.sqrt(3) / 2 + 1e-6 && Math.sqrt(3) * Math.abs(q.x) + Math.abs(q.y) <= Math.sqrt(3) * R0 + 1e-6 }
+  for (const q of pegs) { const u = (P.mirror ? -q.x : q.x) / W + .5, v = q.y / H + .5; q.c = u >= 0 && u <= 1 && v >= 0 && v <= 1 ? PT.f(u, v, 1 / P.n) | 0 : 0 }
+  const all = pegs.filter(keep), counts = [0, 0, 0, 0, 0, 0, 0]; all.forEach(q => counts[q.c]++);
+  const x0 = Math.min(...all.map(q => q.x)), x1 = Math.max(...all.map(q => q.x)), y0 = Math.min(...all.map(q => q.y)), y1 = Math.max(...all.map(q => q.y));
+  if (all.length && (x1 - x0 + p < W - p * .5 || y1 - y0 + p < H - p * .5)) notes.push('The board is smaller than the pattern, so the edges of the pattern are cut off. Make the board bigger, or use fewer beads across.');
+  return {pegs: all, counts, W, H, reg, notes, bbox: [x0, y0, x1, y1], beads: all.length - counts[0]} };
+
+globalThis.BeadGeom = (THREE, wasm, tris) => {
+const {Manifold, CrossSection: CS} = wasm;
+let pool = [];
+const K = m => (pool.push(m), m);
+const free = () => { pool.forEach(m => { try { m.delete() } catch (e) {} }); pool = [] };
+const circ = (r, x, y) => K(K(CS.circle(r, 20)).translate([x, y]));
+const U = a => a.length ? K(a.length > 1 ? CS.union(a) : a[0]) : null;
+const rrect = (w, d, r) => { r = Math.max(.01, Math.min(r, w / 2 - .01, d / 2 - .01)); return K(K(CS.square([w - 2 * r, d - 2 * r], true)).offset(r, 'Round', 2, 24)) };
+const ngon = (R, n) => K(CS.ofPolygons([[...Array(n)].map((_, i) => [R * Math.cos(i * TAU / n), R * Math.sin(i * TAU / n)])]));
+
+function build(P) { try { return build2(P) } finally { free() } }
+/* the layout and the outline of the board, shared by the board and the stencils */
+function prep(P) {
+  const L = beadLayout(P), p = P.pitch, pegs = L.pegs, o = L.reg, e = P.edge, r0 = p / 2 + e, [x0, y0, x1, y1] = L.bbox; let out;
+  if (!pegs.length) return {L};
+  if (o.kind === 'shape') out = U(pegs.map(q => circ(Math.max(r0, p * .72), q.x, q.y)));
+  else if (o.kind === 'round') out = K(CS.circle(o.R + r0, 96));
+  else if (o.kind === 'hex') out = ngon(o.R + r0 / Math.cos(Math.PI / 6), 6);
+  else out = K(K(rrect(x1 - x0 + p + 2 * e, y1 - y0 + p + 2 * e, P.cr)).translate([(x0 + x1) / 2, (y0 + y1) / 2]));
+  return {L, out} }
+function build2(P) {
+  const {L, out} = prep(P), notes = [...L.notes], p = P.pitch, pegs = L.pegs, mat = BEAD_MATERIALS[P.material] || BEAD_MATERIALS.abs;
+  if (mat[2] === 'no') notes.unshift(`${mat[0]} softens at about ${mat[1]} °C. Ironing beads melt at roughly 130 to 160 °C, so a ${mat[0]} board or stencil will bend or melt. Print it in ABS or ASA, or something that takes more heat.`);
+  else notes.unshift(`Ironing beads melt at roughly 130 to 160 °C, so PLA and PETG will not do. ${mat[0]} softens at about ${mat[1]} °C: iron on baking paper, quickly, and let the board cool flat under a book so that it does not warp.`);
+  if (!pegs.length) return {empty: true, notes: [...notes, 'There are no pegs. Make the board bigger.']};
+  if (pegs.length > 6000) return {empty: true, notes: [...notes, `${pegs.length} pegs is too many for this page. Use fewer beads across, or a smaller board.`]};
+  if (P.bd > p + .01) notes.push('The bead is wider than the distance between the pegs, so the beads will not all fit side by side.');
+  if (P.pd >= P.bd * .8) notes.push('The peg is thick compared with the bead hole. Try a thinner peg.');
+  if (P.st < P.layer * 2) notes.push('The stencil is thinner than two layers. Make it thicker, or use a thinner layer.');
+  if (p - (P.pd + 2 * P.pclr) < .4) notes.push('The holes for the pegs in the stencil leave a wafer thin wall between them. Reduce the play round the peg.');
+  /* the board: a plate with a cone shaped peg for every bead position */
+  const peg = K(Manifold.cylinder(P.ph + .02, P.pd / 2, Math.max(.2, P.pd / 2 * (1 - P.taper)), 14)), plate = K(out.extrude(P.plate));
+  const board = K(Manifold.union([plate, ...pegs.map(q => K(peg.translate([q.x, q.y, P.plate - .02])))]));
+  if (board.isEmpty()) return {empty: true, notes: [...notes, 'Nothing is left of the board. Try other sizes.']};
+  const bb = board.boundingBox(), W = bb.max[0] - bb.min[0], D = bb.max[1] - bb.min[1];
+  if (W > P.bedX || D > P.bedY) notes.push(`The board is ${W.toFixed(0)} × ${D.toFixed(0)} mm, bigger than the ${P.bedX} × ${P.bedY} mm bed. Use fewer beads or a smaller bead size.`);
+  if (P.plate < 1.2) notes.push('A board thinner than 1.2 mm bends easily and warps when ironed.');
+  notes.push(`${L.beads} beads in ${L.counts.slice(1).filter(Boolean).length} colours on ${pegs.length} pegs. Pegs, stencil and play are untested in plastic: print a small board first.`);
+  return {empty: false, notes, pegs, counts: L.counts, beads: L.beads, board: tris(board), vol: board.volume(), bb, dims: `${W.toFixed(0)} × ${D.toFixed(0)} mm`, W, D, patW: L.W, patH: L.H};
+}
+/* A stencil: openings for the beads of one colour (c from 1 to 6, or 0 for all colours), snug holes for every other peg.
+   It lies on the board, the beads drop through the openings, and the stencil lifts off over them. */
+function stencil(P, c) { try { const {L, out} = prep(P); if (!L.pegs.length) return null;
+  const ro = P.bd / 2 + P.play, rh = P.pd / 2 + P.pclr, cut = U(L.pegs.map(q => circ(c ? (q.c === c ? ro : rh) : (q.c > 0 ? ro : rh), q.x, q.y)));
+  return tris(K(K(out.subtract(cut)).extrude(P.st))) } finally { free() } }
+return {build, stencil};
+};
+}

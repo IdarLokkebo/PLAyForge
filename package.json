@@ -18,6 +18,8 @@
     "test:wands": "node test/wand.test.cjs",
     "test:wands-ui": "node test/wand-ui.test.mjs",
     "test:base": "node test/base.test.mjs",
+    "test:beads": "node test/bead.test.cjs",
+    "test:beads-ui": "node test/bead-ui.test.mjs",
     "desktop": "electron .",
     "dist": "electron-builder --win nsis --publish never"
   },

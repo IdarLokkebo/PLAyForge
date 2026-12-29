@@ -1,0 +1,35 @@
+# Bead maker (ironing beads)
+
+New 29 Dec 2026. Tab: Beads (Trinkets group). Files: `js/bead-geom.js` (patterns, layout, board and stencil geometry), `js/bead-app.js` (controls, views, export), tests `npm run test:beads` (geometry, in Node) and `npm run test:beads-ui` (the page, in Chrome). **Status: checked in software only. Nothing is printed, so every size and play value is untested.**
+
+## Idea
+Pegboards and stencils for ironing beads (Hama, Perler, Artkal), made to match a bead pattern. The first patterns are a rose seen from above (the open flower) and a rose seen from the side. You choose how many beads wide the pattern is, and the board follows.
+
+## What you set
+- **Pattern:** rose from above, or from the side. Beads across (8 to 90). Mirror, for when the side facing up while you iron ends up facing down.
+- **Bead colours:** six colours, each with a name and colour. The panel counts the beads per colour.
+- **Beads and pegs:** Mini (2.6 mm between pegs), Midi (5 mm) or your own measurements: distance between pegs, bead width and height, peg width and height, peg taper. Defaults: mini bead 2.5 mm, peg 1.2 × 2.2 mm; midi bead 5 mm, peg 2.4 × 4 mm. Measure your own boards.
+- **Board:** peg layout (square, offset rows, round rings), board shape (rectangle, circle, hexagon, or cut to the pattern), size (fit the pattern plus empty pegs round it, or set by hand: pegs across and down, or rings), thickness, border, corner rounding.
+- **Stencils:** thickness (0.6 mm), play round a bead (0.25), play round a peg (0.2).
+- **Material:** PLA, PETG, ABS, ASA, polycarbonate, nylon. PLA and PETG show a warning, and a note about heat is always visible.
+
+## What comes out
+- **Board:** a plate with a tapered peg for every bead position, flat on the bed, pegs up. In "cut to pattern" mode the board has pegs only under beads.
+- **Stencils:** one per colour, and one for all colours. A stencil lies on the board with the pegs through snug holes. Where that colour goes the stencil is open (bead width plus play), so the beads drop in, and the stencil then lifts straight off over them. Openings next to each other merge.
+- **Colour map (SVG):** every bead drawn in its colour, with a legend and a count per colour. It is also the Colour map view.
+
+## Layouts
+- **Square:** straight rows and columns.
+- **Offset rows:** every other row half a peg to the side, with rows 0.866 of the distance apart (honeycomb), so the pattern is squashed a little in height.
+- **Round rings:** a middle peg and rings one peg step apart, `floor(2πk)` pegs on ring k.
+Any layout can have any board shape.
+
+## Heat
+Ironing beads melt at roughly 130 to 160 °C (the iron is set higher than that on the paper). PLA softens at about 55 °C and PETG about 75 °C, so they are refused with a warning. ABS and ASA (about 95 to 100 °C) are listed as "ok for quick pressing on baking paper"; polycarbonate and nylon as better. The numbers are rough values, not tested.
+
+## Not done yet
+- Reading a photo of a board to find the layout and the distance between pegs (needs a known size, such as two clicked pegs and their distance). Idar has a test photo (square, hexagon, star and three round boards).
+- More shapes from your own images, or from average shapes.
+- Standard board sizes as one-click presets (measure yours first), star board outline, board connectors.
+- A stencil with the colours marked by hole shape was left out: beads cannot pass through holes smaller than the bead, so a marked stencil would have to stay under the beads while ironing.
+- Printing: nothing has been printed. Warping, the peg fit and the stencil play need a test board.
