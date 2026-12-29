@@ -181,6 +181,7 @@ $('v-svg').onchange = async e => { const f = e.target.files[0]; e.target.value =
   // the top fifth is the neck: its last point becomes the neck base
   if (out.length < 3) return say('That outline is too simple to trace.');
   P.bottle.pts = pts(out); P.bottle.preset = f.name.replace(/\.svg$/i, '').slice(0, 30) || 'Traced'; selPt = 0; say(`Traced ${P.bottle.pts.length} points from ${f.name}. Adjust the neck length and the points to taste.`); hard() };
+ArtLib.target('vessels', 'Vessels', 'Traces its outline as the shape of a bottle', (s, n) => ArtLib.feed($('v-svg'), s, n));
 const goto = s => { last = s; P = clean(JSON.parse(s)); try { localStorage.setItem(LS, last) } catch (e) {} panel(); kick(1) },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
 function focusView(id) { root.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); root.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id)); draw2d(); ask() }

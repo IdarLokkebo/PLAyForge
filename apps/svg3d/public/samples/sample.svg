@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180">
+  <!-- Leaf badge with a cut-out vein (evenodd hole) and a separate red berry -->
+  <path fill="#2f3a2c" fill-rule="evenodd" d="
+    M100 10 C150 30 185 80 160 130 C140 168 90 175 60 150 C25 120 30 60 100 10 Z
+    M98 45 C92 80 88 110 78 140 L86 142 C97 112 101 82 104 46 Z" />
+  <circle fill="#d2482f" cx="150" cy="150" r="22" />
+  <circle fill="#d2482f" cx="118" cy="162" r="14" />
+</svg>

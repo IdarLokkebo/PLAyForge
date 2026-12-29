@@ -34,6 +34,9 @@ globalThis.coinFont = n => ready[n] || (ready[n] = opentype.parse(files[n].slice
 
 await copyFile(nm('three/build/three.min.js'), out('three.min.js'));
 
+// picture to SVG tracing (runs in js/trace-worker.js)
+await build({entryPoints: [nm('imagetracerjs/imagetracer_v1.2.6.js')], outfile: out('imagetracer.min.js'), minify: true, target: 'es2020', logLevel: 'warning'});
+
 // the font of the page itself
 let css = '';
 for (const w of [400, 500, 600, 700]) for (const set of ['latin', 'latin-ext']) {
@@ -44,6 +47,6 @@ for (const w of [400, 500, 600, 700]) for (const set of ['latin', 'latin-ext']) 
 }
 await writeFile(out('fonts', 'fonts.css'), css);
 
-for (const p of ['three', 'manifold-3d', 'opentype.js', 'tiny-inflate', '@fontsource/cinzel', '@fontsource/familjen-grotesk', '@fontsource/pirata-one'])
+for (const p of ['three', 'manifold-3d', 'opentype.js', 'tiny-inflate', '@fontsource/cinzel', '@fontsource/familjen-grotesk', '@fontsource/pirata-one', 'imagetracerjs'])
   await writeFile(out('licenses', p.split('/').pop() + '.txt'), await readFile(nm(p, 'LICENSE')));
 console.log('vendor/ is up to date');

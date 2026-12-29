@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SVG to 3D Print</title>
+  <script type="module" crossorigin src="./assets/index-Bhb-bGce.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-B4LD6_nq.css">
+</head>
+<body>
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark"></span>
+      <h1>SVG&nbsp;→&nbsp;3D</h1>
+      <span class="version">v0.5</span>
+    </div>
+
+    <div class="tb-file">
+      <button id="importBtn" class="btn" title="Import SVG (Ctrl+O)"><i data-icon="import"></i><span>Import</span></button>
+      <span id="fileName" class="filename" title="Current file">sample.svg</span>
+      <button id="libBtn" class="btn" title="Pick a drawing from the PLAyForge art library" hidden><span>Library</span></button>
+      <input id="fileInput" type="file" accept=".svg,image/svg+xml" hidden />
+    </div>
+
+    <div class="seg compact" data-key="view" role="group" aria-label="View">
+      <button value="2d" title="2D editor only (1)">2D</button>
+      <button value="split" title="2D and 3D side by side (2)">Split</button>
+      <button value="3d" title="3D only (3)">3D</button>
+    </div>
+
+    <div class="tb-group">
+      <button id="undoBtn" class="btn icon-only" title="Undo shape edit (Ctrl+Z)" aria-label="Undo"><i data-icon="undo"></i></button>
+      <button id="redoBtn" class="btn icon-only" title="Redo (Ctrl+Y)" aria-label="Redo"><i data-icon="redo"></i></button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="menu-wrap">
+      <button id="downloadBtn" class="btn" title="Download a file"><i data-icon="download"></i><span>Download</span><i data-icon="chevron" data-size="12"></i></button>
+      <div id="downloadMenu" class="menu menu-right" role="menu"></div>
+    </div>
+
+    <div class="menu-wrap split-btn">
+      <button id="sendBtn" class="btn primary" title="Open the model in your program (Ctrl+Enter)"><i data-icon="send"></i><span id="sendLabel">Send to program</span></button>
+      <button id="sendMenuBtn" class="btn primary caret" title="Choose program" aria-label="Choose program"><i data-icon="chevron" data-size="12"></i></button>
+      <div id="sendMenu" class="menu menu-right wide" role="menu"></div>
+    </div>
+
+    <button id="helpBtn" class="btn icon-only" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><i data-icon="help"></i></button>
+  </header>
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="panel">
+    <section class="group" data-group="colours">
+      <button class="group-head"><h2>Colours</h2><span class="count" id="colourCount"></span><i data-icon="chevron" data-size="12"></i></button>
+      <div class="group-body">
+        <ul id="colourList" class="colours"></ul>
+        <p class="hint" id="strokeNote" hidden></p>
+      </div>
+    </section>
+
+    <section class="group" data-group="size">
+      <button class="group-head"><h2>Size &amp; style</h2><i data-icon="chevron" data-size="12"></i></button>
+      <div class="group-body">
+        <div class="field">
+          <span>Fit to</span>
+          <div class="seg mini" data-key="sizeAxis">
+            <button value="width">Width</button>
+            <button value="height">Height</button>
+          </div>
+        </div>
+        <div class="field slider" data-key="size" data-min="5" data-max="250" data-step="0.5" data-unit="mm">Size</div>
+        <div class="field stack">
+          <span>Style</span>
+          <div class="seg" data-key="mode">
+            <button value="flat" title="The shape on its own, no base plate">Flat</button>
+            <button value="raised" title="The shape on a base plate">Raised</button>
+            <button value="engraved" title="The shape cut into a plate">Engraved</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Curves</span>
+          <div class="seg mini" data-key="surface">
+            <button value="smooth" title="Smooth curved surfaces. Your slicer turns them into layers when printing.">Smooth</button>
+            <button value="layers" title="Build curves from steps at your layer height, exactly as they will print">Print layers</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="group" data-group="artwork" data-show="mode:flat,raised">
+      <button class="group-head"><h2>Artwork</h2><span class="count" id="artSummary"></span><i data-icon="chevron" data-size="12"></i></button>
+      <div class="group-body">
+        <div class="field slider" data-key="artHeight" data-min="0.2" data-max="20" data-step="0.1" data-unit="mm">Height</div>
+        <h3>Edge profile</h3>
+        <div id="artProfile"></div>
+      </div>
+    </section>
+
+    <section class="group" data-group="plate">
+      <button class="group-head"><h2>Base plate</h2><span class="count" id="plateSummary"></span><i data-icon="chevron" data-size="12"></i></button>
+      <div class="group-body">
+        <label class="check"><input type="checkbox" id="plateToggle" /> Use a base plate</label>
+        <div data-show="mode:raised,engraved">
+          <label class="field">
+            <span>Shape</span>
+            <select data-key="plateShape">
+              <option value="rect">Rectangle</option>
+              <option value="rounded">Rounded rectangle</option>
+              <option value="outline">Follow outline</option>
+              <option value="circle">Circle</option>
+            </select>
+          </label>
+          <div class="field slider" data-key="plateMargin" data-min="0" data-max="30" data-step="0.5" data-unit="mm">Margin</div>
+          <div class="field slider" data-key="plateCorner" data-min="0" data-max="30" data-step="0.5" data-unit="mm" data-show="plateShape:rounded">Corner</div>
+          <div class="field slider" data-key="plateThickness" data-min="0.6" data-max="20" data-step="0.1" data-unit="mm">Thickness</div>
+          <div class="field slider" data-key="engraveDepth" data-min="0.2" data-max="10" data-step="0.1" data-unit="mm" data-show="mode:engraved">Engrave depth</div>
+          <h3>Edge profile</h3>
+          <div id="plateProfile"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="group" data-group="print">
+      <button class="group-head"><h2>Print</h2><i data-icon="chevron" data-size="12"></i></button>
+      <div class="group-body">
+        <div class="field slider" data-key="layerHeight" data-min="0.04" data-max="0.4" data-step="0.02" data-unit="mm">Layer height</div>
+        <div class="field slider" data-key="nozzle" data-min="0.2" data-max="1" data-step="0.05" data-unit="mm">Nozzle</div>
+        <label class="check"><input type="checkbox" data-key="showThin" /> Mark areas thinner than the nozzle</label>
+        <div class="field slider" data-key="curveDetail" data-min="4" data-max="48" data-step="1" data-unit="pts">Curve detail</div>
+      </div>
+    </section>
+
+    <footer class="panel-foot">
+      <div class="menu-wrap">
+        <button id="presetsBtn" class="link-btn">Edge presets <i data-icon="chevron" data-size="10"></i></button>
+        <div id="presetsMenu" class="menu menu-up" role="menu"></div>
+        <input id="presetInput" type="file" accept=".json,application/json" hidden />
+      </div>
+      <button id="resetBtn" class="link-btn">Reset settings</button>
+    </footer>
+  </aside>
+
+  <!-- ============ STAGE ============ -->
+  <main class="stage" data-view="split">
+    <div class="views">
+      <div class="pane pane-2d">
+        <div id="editor2d" class="fill"></div>
+        <div class="pane-toolbar left">
+          <button id="fit2dBtn" class="tool" title="Fit drawing in view (F)"><i data-icon="fit"></i></button>
+          <span class="tool-sep"></span>
+          <button id="delPointBtn" class="tool" title="Remove selected point (Del)" disabled><i data-icon="trash"></i></button>
+          <button id="curveBtn" class="tool" title="Line ↔ curve after selected point (C)" disabled><i data-icon="curve"></i></button>
+        </div>
+        <p id="editHint" class="pane-hint"></p>
+        <span class="pane-label">2D</span>
+      </div>
+      <div class="splitter" id="splitter" role="separator" aria-label="Resize views" title="Drag to resize · double-click to reset"></div>
+      <div class="pane pane-3d">
+        <div id="viewport" class="fill"></div>
+        <div class="pane-toolbar right">
+          <label class="swatch" title="Artwork colour (preview only)"><input type="color" data-colour="artColour" /><span>Artwork</span></label>
+          <label class="swatch" title="Plate colour (preview only)"><input type="color" data-colour="plateColour" /><span>Plate</span></label>
+          <span class="tool-sep"></span>
+          <button id="edgesBtn" class="tool" title="Outline sharp edges (E)"><i data-icon="edges"></i></button>
+          <span class="tool-sep"></span>
+          <button class="tool" data-view3d="iso" title="Angled view"><i data-icon="iso"></i></button>
+          <button class="tool" data-view3d="top" title="Top view"><i data-icon="top"></i></button>
+          <button class="tool" data-view3d="front" title="Front view"><i data-icon="front"></i></button>
+          <button id="frameBtn" class="tool" title="Fit model in view (F)"><i data-icon="fit"></i></button>
+        </div>
+        <span class="pane-label">3D</span>
+      </div>
+    </div>
+
+    <footer class="statusbar">
+      <div id="stats" class="stats"></div>
+      <div id="warnings" class="warnings"></div>
+    </footer>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+  </main>
+
+  <div id="dropOverlay" class="drop" hidden><div>Drop an SVG to import<small>or an edge-presets .json</small></div></div>
+
+  <!-- ============ SHORTCUTS ============ -->
+  <dialog id="shortcuts" class="dialog">
+    <header><h2>Keyboard shortcuts</h2><button class="tool" id="closeShortcuts" aria-label="Close"><i data-icon="close"></i></button></header>
+    <div class="kb-cols">
+      <table>
+        <tr><th colspan="2">General</th></tr>
+        <tr><td><kbd>Ctrl</kbd> <kbd>O</kbd></td><td>Import SVG</td></tr>
+        <tr><td><kbd>Ctrl</kbd> <kbd>S</kbd></td><td>Download 3MF</td></tr>
+        <tr><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></td><td>Save edited SVG</td></tr>
+        <tr><td><kbd>Ctrl</kbd> <kbd>Enter</kbd></td><td>Send to program</td></tr>
+        <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>2D · Split · 3D view</td></tr>
+          <tr><td>Edge profile</td><td>Click a point · <kbd>Ctrl</kbd>+click adds more · drag empty space to box-select</td></tr>
+          <tr><td>Edge profile</td><td>Arrows nudge 0.05 mm (<kbd>Shift</kbd> 0.5 mm) · <kbd>Shift</kbd>-drag locks direction · <kbd>Del</kbd> removes · <kbd>Ctrl A</kbd> all</td></tr>
+          <tr><td><kbd>E</kbd></td><td>Edge outlines in 3D on/off</td></tr>
+          <tr><td>Drag divider</td><td>Resize 2D / 3D (double-click resets)</td></tr>
+        <tr><td><kbd>F</kbd></td><td>Fit views</td></tr>
+        <tr><td><kbd>?</kbd></td><td>This list</td></tr>
+        <tr><th colspan="2">Sidebar</th></tr>
+        <tr><td>Drag a label</td><td>Change its value (<kbd>Shift</kbd> = fine)</td></tr>
+      </table>
+      <table>
+        <tr><th colspan="2">2D editor</th></tr>
+        <tr><td>Click</td><td>Select a shape</td></tr>
+        <tr><td>Drag</td><td>Move point, handle or shape</td></tr>
+        <tr><td>Double-click outline</td><td>Add a point</td></tr>
+        <tr><td><kbd>Del</kbd></td><td>Remove selected point</td></tr>
+        <tr><td><kbd>C</kbd></td><td>Line ↔ curve after point</td></tr>
+        <tr><td><kbd>Alt</kbd> + drag handle</td><td>Break a smooth point</td></tr>
+        <tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Y</kbd></td><td>Undo / redo</td></tr>
+        <tr><td>Right-drag · <kbd>Space</kbd>+drag</td><td>Pan</td></tr>
+        <tr><td>Wheel</td><td>Zoom</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Deselect</td></tr>
+      </table>
+    </div>
+  </dialog>
+
+</body>
+</html>

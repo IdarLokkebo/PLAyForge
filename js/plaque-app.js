@@ -226,6 +226,7 @@ $('p-svg').onchange = async e => { const f = e.target.files[0]; e.target.value =
   else { which = svgW; const m = which === 'ins' ? Math.min(P.w, P.h) * .6 : (Math.min(P.fw, P.fh) - Math.min(P.w, P.h)) / 2 * .7;
     const n = it({kind: 'svg', svg: s, name: nm, size: +m.toFixed(1), mode: which === 'ins' ? 'light' : 'flush', slot: which === 'ins' ? P.glow : 3 % P.colors.length}); P[which].push(n); sel = n.id }
   say(`Added ${nm}${s.layers.length > 1 ? `, with ${s.layers.length} colours` : ''}`); hard() };
+ArtLib.target('plaques', 'Plaques', 'Adds it as a shape on the plaque insert', (s, n) => { svgFor = 'add'; svgW = 'ins'; which = 'ins'; ArtLib.feed($('p-svg'), s, n) });
 const goto = s => { last = s; P = clean(JSON.parse(s)); if (!cur()) { which = 'ins'; sel = P.ins[0]?.id || null } try { localStorage.setItem(LS, last) } catch (e) {} panel(); kick(1) },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
 function focusView(id) { root.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); root.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id)); draw2d(); ask() }
