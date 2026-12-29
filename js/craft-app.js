@@ -51,7 +51,7 @@ const seg = (k, label, o) => `<div class="seg">${label ? `<span>${label}</span>`
 const pick = (k, label, o) => `<label class="pick"><span>${label}</span><select data-p="${k}" id="cf-p-${k}">${o.map(([v, l]) => `<option value="${v}" ${get(k) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
 const isNeedle = () => P.item === 'needle';
 const beadBody = () => seg('bead', 'Bead size', [['mini', 'Mini 2.6'], ['midi', 'Midi 5'], ['own', 'Own']]) + sl('bd') + sl('bh') + sl('play')
-  + help('The grooves and pockets follow the bead. Mini beads are about 2.5 mm wide, midi 5 mm. Measure yours, brands differ a little, and the room round a bead keeps them from sticking.');
+  + help('The grooves and pockets follow the bead. Mini beads (2.6 mm between pegs) are about 2.5 mm wide, midi (5 mm) 5 mm wide. Measure yours, brands differ a little, and the room round a bead keeps them from sticking.');
 const trayBody = () => seg('tstyle', 'Kind', [['ridged', 'Ridged'], ['plain', 'Plain, pouring corner']])
   + (P.tstyle === 'ridged' ? sl('n') + sl('tl') + sl('ridge') + sl('tfl') + sl('twall') + sl('wh') + sl('cr') + (X && !X.empty ? help(`The tray is ${X.parts[0].W.toFixed(0)} mm wide, from the number of grooves.`, 1) : '')
       + help('The beads line up in single file in the grooves and roll out at the open end when you tip the tray. A needle or tweezers picks them one at a time.')
