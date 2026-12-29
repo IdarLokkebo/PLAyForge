@@ -111,7 +111,7 @@ await page.reload({timeout: 60000}); await ready(); ok('home: the New label stay
 ok('versions: whatsnew.js matches package.json', await ev(() => WhatsNew.version) === JSON.parse(await readFile(new URL('../package.json', import.meta.url))).version);
 await page.evaluate(() => { location.hash = '#handles' }); await page.waitForTimeout(200);
 ok('versions: opening a tool clears its Update label, other labels stay', await ev(() => !document.querySelector('.tools a[href="#handles"] .upd') && !!document.querySelector('.tools a[href="#frames"] .upd')));
-await ev(() => { WhatsNew.version = '0.8.0'; WhatsNew.tools.handles.updated = '0.8.0'; Home.refresh() });
+await ev(() => { WhatsNew.version = '0.9.0'; WhatsNew.tools.handles.updated = '0.9.0'; Home.refresh() });
 ok('versions: a later substantial update shows Update again for a tool opened in an older version', await ev(() => document.querySelector('.tools a[href="#handles"] .upd')?.textContent === 'Update'));
 await page.evaluate(() => { location.hash = '#home' }); await page.waitForTimeout(100); await page.evaluate(() => { location.hash = '#handles' }); await page.waitForTimeout(200);
 ok('versions: and opening it clears that too', await ev(() => !document.querySelector('.tools a[href="#handles"] .upd')));
