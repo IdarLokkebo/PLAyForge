@@ -16,6 +16,8 @@ globalThis.Icon = (() => {
     bases: '<path d="M4 20.500h16M6 20.500l1.500-4.500h9l1.500 4.500M9 16l-.500-3.500h7L15 16"/><circle cx="12" cy="7.500" r="3.500"/>',
     wands: '<path d="M4 20L15 9M14 3.500l1 2.200 2.200 1-2.200 1-1 2.200-1-2.200-2.200-1 2.200-1zM19 12l.7 1.300 1.300.7-1.300.7-.7 1.300-.7-1.300-1.300-.7 1.300-.7z"/>',
     beads: '<circle cx="6" cy="6" r="2.1"/><circle cx="12" cy="6" r="2.1"/><circle cx="18" cy="6" r="2.1"/><circle cx="6" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="18" cy="12" r="2.1"/><circle cx="6" cy="18" r="2.1"/><circle cx="12" cy="18" r="2.1"/><circle cx="18" cy="18" r="2.1"/>',
+    trace: '<path d="M3.500 18c3.500-11 6.500-11 8.500-5.500s5 3.500 8.500-7"/><rect x="2" y="16.500" width="3.500" height="3.500"/><rect x="18.500" y="4.500" width="3.500" height="3.500"/>',
+    svg3d: '<path d="M12 3.500L20 15H4z"/><path d="M4 15v3.500h16V15"/><path d="M12 3.500v8"/>',
     crafting: '<ellipse cx="7" cy="7" rx="3.500" ry="3" transform="rotate(-45 7 7)"/><path d="M9.500 9.500L19 19M12 6l4-2M20 4L9 15"/>',
     align: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M7.500 15.500l4.500 2.500 4.500-2.500"/>',
     orient: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 4v4.500h-4.500"/><circle cx="12" cy="12" r="2"/>',
@@ -70,7 +72,7 @@ globalThis.Prefs = (() => {
 
 /* ---------- the tools and what surrounds them ---------- */
 globalThis.Shell = (() => {
-  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'align', 'beads', 'crafting', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
+  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'align', 'beads', 'crafting', 'trace', 'svg3d', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), btn = (sh, icon, label, key) => `<button class="ib" data-sh="${sh}" aria-label="${label}" title="${label}${key ? ` (${key})` : ''}">${Icon(icon)}</button>`;
   const probe = document.createElement('i'); probe.hidden = true;
   // the colour a CSS variable has right now in the preview, for the 3D scenes
@@ -78,15 +80,16 @@ globalThis.Shell = (() => {
 
   function add(name, h) {
     T[name] = h; const r = h.root = $('tool-' + name), tabs = r.querySelector('.tabs');
+    if (h.embed) { draw(); return }       // a page shown whole, such as SVG 3D: it has its own controls
     r.querySelector('.top').insertAdjacentHTML('afterend', `<div class="phase" role="group" aria-label="Panel"><button data-phase="design">${Icon('shape')}Design</button><button data-phase="print">${Icon('print')}Print</button></div>`);
     tabs.insertAdjacentHTML('beforeend', `<span class="cost"></span><span class="sp1"></span>${btn('home', 'home', 'Reset the view', 'R')}${btn('camera', 'camera', 'Save a picture')}${btn('strip', 'strip', 'Small views')}`);
     draw(); tell(name) }
   // called by a tool after every rebuild
-  function tell(name) { const h = T[name]; if (!h) return; const g = h.vol() * .00124, p = Prefs.v.price, e = h.root.querySelector('.cost'), c = g * p / 1000; e.textContent = p && g ? `${c.toFixed(c < 10 ? 2 : 0)} ${Prefs.v.currency}`.trim() : ''; e.title = 'Filament cost at the weight shown, before purge and supports' }
+  function tell(name) { const h = T[name]; if (!h || h.embed) return; const g = h.vol() * .00124, p = Prefs.v.price, e = h.root.querySelector('.cost'), c = g * p / 1000; e.textContent = p && g ? `${c.toFixed(c < 10 ? 2 : 0)} ${Prefs.v.currency}`.trim() : ''; e.title = 'Filament cost at the weight shown, before purge and supports' }
   function phase(p) { document.body.dataset.phase = p; document.querySelectorAll('[data-phase]').forEach(b => { if (b !== document.body) b.setAttribute('aria-pressed', b.dataset.phase === p) }) }
   function draw() {
     phase(document.body.dataset.phase || 'design'); const d = Prefs.dark(); sys.querySelector('[data-do=theme]').innerHTML = `${Icon(d ? 'sun' : 'moon')}${d ? 'Light mode' : 'Dark mode'}<kbd>T</kbd>`;
-    document.querySelectorAll('.exp .row button').forEach(b => { const f = b.id.split('-').pop(), fav = f === (b.parentNode.querySelector('[id$=mf3]').hidden && Prefs.v.format === 'mf3' ? 'stl' : Prefs.v.format), l = {stl: 'STL', step: 'STEP', mf3: '3MF'}[f]; b.classList.toggle('fav', fav); b.textContent = fav ? 'Export ' + l : l; b.setAttribute('aria-label', 'Export ' + l) });
+    document.querySelectorAll('.exp .row button').forEach(b => { const f = b.id.split('-').pop(); if (!/^(stl|step|mf3)$/.test(f)) return; const  fav = f === (b.parentNode.querySelector('[id$=mf3]').hidden && Prefs.v.format === 'mf3' ? 'stl' : Prefs.v.format), l = {stl: 'STL', step: 'STEP', mf3: '3MF'}[f]; b.classList.toggle('fav', fav); b.textContent = fav ? 'Export ' + l : l; b.setAttribute('aria-label', 'Export ' + l) });
     document.querySelectorAll('[data-sh=strip]').forEach(b => b.setAttribute('aria-pressed', Prefs.v.strip)); document.querySelectorAll('[data-sh=panel]').forEach(b => b.setAttribute('aria-pressed', !document.body.classList.contains('nopanel')));
     for (const k in T) { tell(k); if (!T[k].root.hidden) T[k].draw() } }
   Prefs.onChange(draw);
@@ -94,7 +97,7 @@ globalThis.Shell = (() => {
   /* pictures of the 3D view */
   const picture = h => { if (!h.root.querySelector('.v3d').classList.contains('on')) h.root.querySelector('.tabs [data-v]').click(); return h.canvas() };
   const small = h => { try { const c = picture(h), o = document.createElement('canvas'), W = o.width = 320, H = o.height = 240, s = Math.min(W / c.width, H / c.height) * 1.12; o.getContext('2d').drawImage(c, (W - c.width * s) / 2, (H - c.height * s) / 2, c.width * s, c.height * s); return o.toDataURL('image/webp', .8) } catch (e) { return '' } };
-  const shoot = h => { const c = picture(h); if (!c || !c.width) return h.say('There is no 3D view to save.'); c.toBlob(b => b.arrayBuffer().then(a => h.save(h.base() + '.png', new Uint8Array(a)))) };
+  const shoot = h => { if (h.shoot) return h.shoot(); const c = picture(h); if (!c || !c.width) return h.say('There is no 3D view to save.'); c.toBlob(b => b.arrayBuffer().then(a => h.save(h.base() + '.png', new Uint8Array(a)))) };
 
   /* ---------- my designs: one shelf per tool, kept in this browser ---------- */
   const KD = 'playforge-designs'; let shelf = [], gone = null; try { shelf = (JSON.parse(localStorage.getItem(KD)) || []).filter(q => q && q.name && typeof q.json === 'string' && TOOLS.includes(q.tool)) } catch (e) {}
@@ -115,8 +118,8 @@ globalThis.Shell = (() => {
   /* ---------- file menu ---------- */
   const menu = document.createElement('div'); menu.className = 'menu'; menu.popover = 'auto'; document.body.append(menu);
   const item = (a, i, l, k) => `<button data-do="${a}">${Icon(i)}${l}${k ? `<kbd>${k}</kbd>` : ''}</button>`;
-  menu.innerHTML = item('designs', 'start', 'My designs', 'Ctrl S') + '<hr>' + item('save', 'save', 'Save to a file') + item('open', 'open', 'Open a file', 'Ctrl O') + '<hr>' + item('reset', 'reset', 'Start over');
-  const files = {designs, save: () => { const h = now(); h.save(h.base() + '.json', h.json()) }, open: () => now().openFile(), reset: () => { now().reset(); now().say('Started over. Undo brings your design back.') }};
+  menu.innerHTML = item('designs', 'start', 'My designs', 'Ctrl S') + '<hr>' + item('save', 'save', 'Save to a file') + item('open', 'open', 'Open a file', 'Ctrl O') + '<hr>' + item('artlib', 'picture', 'Art library') + item('reset', 'reset', 'Start over');
+  const files = {artlib: () => ArtLib.open(), designs, save: () => { const h = now(); h.save(h.base() + '.json', h.json()) }, open: () => now().openFile(), reset: () => { now().reset(); now().say('Started over. Undo brings your design back.') }};
   menu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { menu.hidePopover(); files[b.dataset.do]() } });
 
   /* ---------- settings window ---------- */
@@ -156,12 +159,12 @@ globalThis.Shell = (() => {
     if (d.act === 'clear') { if (!sure) { sure = true; return prefsDraw() } mineKeys().forEach(k => localStorage.removeItem(k)); leave() } });
   pd.addEventListener('input', e => { if (e.target.id === 'pr-find') { tq = e.target.value; toolsDraw() } });
   pd.addEventListener('change', e => { const t = e.target, k = t.dataset.set; if (!k) return; if (t.type === 'checkbox') return change(k, t.checked); if (t.type === 'number') { const v = parseFloat(t.value); return Number.isFinite(v) ? change(k, v) : prefsDraw() } change(k, t.value) });
-  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand|align)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
+  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|svg3d\.|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand|align)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
   const bf = document.createElement('input'); bf.type = 'file'; bf.accept = '.json'; bf.hidden = true; bf.id = 'backup-file'; document.body.append(bf);
   bf.onchange = async () => { const f = bf.files[0]; bf.value = ''; if (!f) return; const was = {}; let o;
     try { o = JSON.parse(await smallText(f)); if (o.app !== 'PLAyForge' || !o.data || typeof o.data !== 'object') throw 0 } catch (e) { note = 'That file is not a PLAyForge backup.'; return prefsDraw() }
     for (const k of mineKeys()) was[k] = localStorage.getItem(k);
-    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand|align)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
+    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|svg3d\.|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand|align)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
     catch (e) { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in was) localStorage.setItem(k, was[k]); note = 'The backup did not fit in this browser. Nothing was changed.'; prefsDraw() } };
 
   /* ---------- buttons and keys ---------- */
@@ -180,7 +183,7 @@ globalThis.Shell = (() => {
     if (s === 'home') h.home(); if (s === 'camera') shoot(h); if (s === 'strip') Prefs.set({strip: !Prefs.v.strip}); if (s === 'panel') panel(); if (s === 'undo') h.undo(); if (s === 'redo') h.redo();
     if (s === 'file') { menu.showPopover(); const r = b.getBoundingClientRect(); menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.right - menu.offsetWidth)) + 'px'; menu.style.top = r.bottom + 6 + 'px' } });
   addEventListener('keydown', e => { if (document.querySelector('dialog[open]')) return; const t = e.target, typing = t.matches && t.matches('textarea,select,input:not([type=checkbox]):not([type=range]):not([type=color])'), c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), h = now(); let f = null;
-    if (c && !e.altKey) { if (h) f = {s: designs, o: files.open, e: () => h.root.querySelector('.exp .fav').click(), ...(typing ? {} : {z: () => e.shiftKey ? h.redo() : h.undo(), y: h.redo})}[k] }
+    if (c && !e.altKey) { if (h) f = {s: designs, o: files.open, e: () => h.root.querySelector('.exp .fav')?.click(), ...(typing ? {} : {z: () => e.shiftKey ? h.redo() : h.undo(), y: h.redo})}[k] }
     else if (!typing && !e.altKey) { const n = /^Digit([0-9])$/.exec(e.code); if (n && e.shiftKey) f = () => location.hash = '#' + TOOLS[(n[1] - 1 + 10) % 10]; else if (n && h) f = () => h.root.querySelectorAll('.tabs [data-v]')[n[1] - 1]?.click();
       else f = {',': () => settings(), '?': () => settings('keys'), t: flip, ...(h ? {r: h.home, h: panel, p: () => phase(document.body.dataset.phase === 'print' ? 'design' : 'print')} : {})}[k] }
     if (f) { e.preventDefault(); f() } });
