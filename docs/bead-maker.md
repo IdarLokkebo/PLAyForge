@@ -9,7 +9,7 @@ Pegboards and stencils for ironing beads (Hama, Perler, Artkal), made to match a
 - **Pattern:** rose from above, or from the side. Beads across (8 to 90). Mirror, for when the side facing up while you iron ends up facing down.
 - **Bead colours:** six colours, each with a name and colour. The panel counts the beads per colour.
 - **Beads and pegs:** Mini (2.6 mm between pegs), Midi (5 mm) or your own measurements: distance between pegs, bead width and height, peg width and height, peg taper. Defaults: mini bead 2.5 mm, peg 1.2 × 2.2 mm; midi bead 5 mm, peg 2.4 × 4 mm. Measure your own boards.
-- **Board:** peg layout (square, offset rows, round rings), board shape (rectangle, circle, hexagon, star with 5 or 6 points, or cut to the pattern), size (fit the pattern plus empty pegs round it, or set by hand: pegs across and down, or rings), thickness, border, corner rounding.
+- **Board:** peg layout (square, offset rows, round rings), board shape (rectangle, circle, hexagon, six pointed star (or five), which starts with offset rows like the star board in Idar's photo, or cut to the pattern), size (fit the pattern plus empty pegs round it, or set by hand: pegs across and down, or rings), thickness, border, corner rounding.
 - **Stencils:** thickness (0.6 mm), play round a bead (0.25), play round a peg (0.2).
 - **Material:** PLA, PETG, ABS, ASA, polycarbonate, nylon. PLA and PETG show a warning, and a note about heat is always visible.
 

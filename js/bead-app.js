@@ -10,6 +10,7 @@ const PRE = {
   'Rose from the side, mini beads': () => ({pattern: 'side', n: 24}),
   'Rose from above, midi beads': () => ({pattern: 'front', n: 21, bead: 'midi', ...BEAD_SIZES.midi, edge: 2, cr: 4}),
   'Round board, rose from above': () => ({pattern: 'front', n: 28, grid: 'circular', outline: 'round'}),
+  'Six pointed star, offset rows': () => ({pattern: 'front', n: 24, grid: 'offset', outline: 'star', points: 6}),
   'Offset pegs, cut to the rose': () => ({pattern: 'side', n: 24, grid: 'offset', outline: 'shape'})};
 
 /* [label, min, max, step, unit] */
@@ -57,7 +58,7 @@ const beadBody = () => seg('bead', 'Bead size', [['mini', 'Mini 2.6'], ['midi', 
 const boardBody = () => seg('grid', 'Pegs', [['square', 'Square'], ['offset', 'Offset rows'], ['circular', 'Round rings']])
   + help(P.grid === 'square' ? 'Pegs in straight rows and columns, like most square boards.' : P.grid === 'offset' ? 'Every other row sits half a peg to the side, so the beads pack like honeycomb. The pattern is squashed a little in height, because the rows are closer.' : 'Pegs in rings round a middle peg, like the round boards. Rings step one peg out each time.')
   + seg('outline', 'Board shape', [['box', 'Rectangle'], ['round', 'Circle'], ['hex', 'Hexagon'], ['star', 'Star'], ['shape', 'Cut to pattern']])
-  + (P.outline === 'star' ? sl('points') : '') + (P.outline === 'shape' ? help('The board follows the pattern and has pegs only where there are beads. The stencils then cover only those pegs.') : '')
+  + (P.outline === 'star' ? sl('points') + help('Choosing the star switches square pegs to offset rows, like the star boards. You can switch back.') : '') + (P.outline === 'shape' ? help('The board follows the pattern and has pegs only where there are beads. The stencils then cover only those pegs.') : '')
   + seg('size', 'Board size', [['fit', 'Fit the pattern'], ['set', 'Set by hand']])
   + (P.size === 'fit' ? (P.outline === 'shape' ? '' : sl('margin')) : P.outline === 'box' ? sl('bx') + sl('by') : sl('rings') + help(P.outline === 'star' ? 'Pegs from the middle to the tips of the star.' : 'Pegs from the middle peg to the edge.'))
   + sl('plate') + sl('edge') + (P.outline === 'box' ? sl('cr') : '');
@@ -110,7 +111,7 @@ root.addEventListener('click', e => { const b = e.target.closest('button'); if (
   if (d.show) { showing = d.show; if (showing === 'stencil' && $('bd-which').value === 'board') $('bd-which').value = 's0'; return refresh() }
   if (d.cs) { colSel = !colSel; return panel() }
   if (d.seg === 'bead') { if (d.val !== 'own') Object.assign(P, BEAD_SIZES[d.val]); P.bead = d.val; return hard() }
-  if (d.seg) { set(d.seg, d.val); return hard() }
+  if (d.seg) { set(d.seg, d.val); if (d.seg === 'outline' && d.val === 'star' && P.grid === 'square') P.grid = 'offset'; return hard() }
   if (d.fil) return Filaments.pick(f => { P.plate_c = {...f, name: f.name.slice(0, 24)}; hard() });
   if (d.pre) return load({...DEF(), ...PRE[d.pre](), plate_c: P.plate_c, colors: P.colors, bedX: P.bedX, bedY: P.bedY, layer: P.layer, material: P.material}) });
 $('bd-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;

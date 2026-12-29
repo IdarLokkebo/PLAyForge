@@ -9,7 +9,7 @@ globalThis.BEAD_SIZES = {
 globalThis.BEAD_DEFAULTS = () => ({
   pattern: 'front', n: 30, mirror: false,                    // pattern, beads across, mirror it for fusing
   bead: 'mini', ...BEAD_SIZES.mini,                          // bead size preset, then pitch, bead diameter and height, peg diameter and height
-  points: 5, taper: .15, plate: 1.6, edge: 1.2, cr: 3,                  // peg taper, board thickness, border outside the outer beads, corner rounding
+  points: 6, taper: .15, plate: 1.6, edge: 1.2, cr: 3,                  // peg taper, board thickness, border outside the outer beads, corner rounding
   grid: 'square', outline: 'box', size: 'fit', margin: 2,    // peg layout, board outline, fit to the pattern or set by hand, beads of border
   bx: 29, by: 29, rings: 14,                                 // size set by hand: pegs across and down, or rings of pegs
   st: .6, play: .25, pclr: .2,                               // stencil thickness, play round a bead, play round a peg
