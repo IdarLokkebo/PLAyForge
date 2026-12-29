@@ -33,6 +33,8 @@ ok('STL export of a stencil', stl > 1000); ok('STEP export of the board', +step 
 ok('the colour map has a legend and counts', await ev(() => { const m = __bead.map(); return m.body.includes('Total:') && m.body.includes('Deep red') }));
 await opn('board'); await page.click('#tool-beads [data-seg="grid"][data-val="offset"]'); await page.waitForTimeout(800);
 ok('offset grid builds', await ev(() => __bead.P.grid === 'offset' && !__bead.X.empty));
+ok('paper pages are at true size with a test square', await ev(() => { __bead.set({n: 90, outline: 'shape'}); __bead.rebuild(); return true }) && (await page.waitForTimeout(6000), await ev(() => { const h = __bead.paper(); return /width="210mm"/.test(h) && /must measure/.test(h) && (h.match(/class="pg"/g) || []).length >= 3 && /@page\{size:A4/.test(h) })));
+await ev(() => { __bead.set({n: 30}); __bead.rebuild() }); await page.waitForTimeout(1200);
 await page.click('#tool-beads [data-seg="outline"][data-val="star"]'); await page.waitForTimeout(1200);
 ok('star board builds', await ev(() => __bead.P.outline === 'star' && !__bead.X.empty && __bead.X.pegs.length > 100));
 await opn('beads'); await page.click('#tool-beads [data-seg="bead"][data-val="midi"]'); await page.waitForTimeout(800);
