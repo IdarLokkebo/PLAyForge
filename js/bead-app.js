@@ -32,10 +32,12 @@ const val = (k, v, d) => {
 const hx = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
 function clean(o) {
   const d = DEF(); o = o && typeof o === 'object' ? o : {}; const p = {};
-  for (const k in d) if (k !== 'colors' && k !== 'plate_c') p[k] = val(k, o[k], d[k]);
+  for (const k in d) if (k !== 'colors' && k !== 'plate_c' && k !== 'image') p[k] = val(k, o[k], d[k]);
   const c = o.plate_c && typeof o.plate_c === 'object' ? o.plate_c : d.plate_c;
   p.plate_c = {name: String(c.name || 'Colour').slice(0, 24), hex: hx(c.hex, '#e6e0d2'), finish: Finish.clean(c.finish, c.name)};
   p.colors = d.colors.map((q, i) => { const s = Array.isArray(o.colors) && o.colors[i] || q; return {name: String(s.name || q.name).slice(0, 24), hex: hx(s.hex, q.hex)} });
+  const im = Array.isArray(o.image) ? o.image.slice(0, 96).map(r => String(r).slice(0, 96).replace(/[^.1-8]/g, '.')) : [], w = im[0] ? im[0].length : 0;
+  p.image = w && im.every(r => r.length === w) ? im : [];
   return p }
 const strip = p => JSON.stringify(p);
 let P = clean(); try { const s = localStorage.getItem(LS); if (s) P = clean(JSON.parse(s)) } catch (e) {}
@@ -53,7 +55,7 @@ const heat = () => mat()[2] === 'no' ? `<p class="h live" role="alert"><b>${mat(
   : help(`Ironing beads melt at roughly 130 to 160 °C, so <b>never print the board or stencils in PLA</b>, and PETG is too soft as well. ${mat()[0]} softens at about ${mat()[1]} °C.`, 1);
 const colList = () => { const n = X && !X.empty ? X.counts : null;
   return `<ul class="fils">${P.colors.map((c, i) => n && !n[i + 1] ? '' : `<li><div class="slot" style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="color" data-col="${i}" value="${c.hex}" aria-label="Colour ${i + 1}"><input class="txt" data-cname="${i}" maxlength="24" value="${esc(c.name)}" aria-label="Name of colour ${i + 1}" style="flex:1;min-width:0"><b>${n ? n[i + 1] : ''}</b></div></li>`).join('')}</ul>` + (n ? help(`${X.beads} beads in all. Buy a few more of each colour.`, 1) : '') };
-const patternBody = () => pick('pattern', 'Pattern', E.pattern) + sl('n') + chk('mirror', 'Mirror the pattern')
+const patternBody = () => pick('pattern', 'Pattern', E.pattern) + (P.pattern === 'image' ? `<div class="add"><button data-act="pic">Open a picture</button><input type="file" id="bd-pic" accept="image/*" hidden></div>` + help(P.image.length ? `Using a picture ${P.image[0].length} × ${P.image.length} beads.` : 'Open pixel art, one pixel becomes one bead and see-through pixels stay empty. Colours are matched to your bead colours. Small pictures up to 64 pixels are used as they are. Bigger ones, such as photos, are shrunk to the number of beads across below, and need a high count (60 or more) to be recognisable.') + sl('n') : sl('n') + (P.n < 30 && /^(front|front2|side|bud)$/.test(P.pattern) ? help('The roses look best from about 30 beads across. Below that they get hard to read, so the smallest sizes use hand drawn pixel art.') : '')) + chk('mirror', 'Mirror the pattern')
   + help('Beads across is the width of the pattern. More beads give more detail but a bigger board. Mirror it when the side that faces up while you iron ends up facing down.') + (X && !X.empty ? help(`The pattern is ${(X.patW).toFixed(0)} × ${(X.patH).toFixed(0)} mm when it is done.`, 1) : '');
 const beadBody = () => seg('bead', 'Bead size', [['mini', 'Mini 2.6'], ['midi', 'Midi 5'], ['own', 'Own']]) + sl('pitch') + sl('bd') + sl('bh') + sl('pd') + sl('ph') + sl('taper')
   + help('Measure your own boards and beads: brands differ a little. Mini beads sit 2.6 mm apart, midi 5 mm. The peg should be a little thinner than the hole in the bead.');
@@ -116,11 +118,28 @@ root.addEventListener('click', e => { const b = e.target.closest('button'); if (
   if (d.v) return focusView(d.v);
   if (d.show) { showing = d.show; if (showing === 'stencil' && $('bd-which').value === 'board') $('bd-which').value = 's0'; return refresh() }
   if (d.act === 'paper') return savePaper();
+  if (d.act === 'pic') return $('bd-pic').click();
   if (d.cs) { colSel = !colSel; return panel() }
   if (d.seg === 'bead') { if (d.val !== 'own') Object.assign(P, BEAD_SIZES[d.val]); P.bead = d.val; return hard() }
   if (d.seg) { set(d.seg, d.val); if (d.seg === 'outline' && d.val === 'star' && P.grid === 'square') P.grid = 'offset'; return hard() }
   if (d.fil) return Filaments.pick(f => { P.plate_c = {...f, name: f.name.slice(0, 24)}; hard() });
   if (d.pre) return load({...DEF(), ...PRE[d.pre](), plate_c: P.plate_c, colors: P.colors, bedX: P.bedX, bedY: P.bedY, layer: P.layer, material: P.material}) });
+/* A picture becomes a bead map: one pixel is one bead up to 64 pixels, bigger pictures are shrunk to P.n beads across. */
+const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+async function openPicture(f) {
+  const url = URL.createObjectURL(f); try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url });
+    let w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) throw 0;
+    const small = Math.max(w, h) <= 64, s = small ? 1 : P.n / w; w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
+    if (w > 96 || h > 96) throw 1;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', {willReadFrequently: true}); cx.imageSmoothingEnabled = !small; cx.drawImage(im, 0, 0, w, h);
+    const px = cx.getImageData(0, 0, w, h).data, pal = P.colors.map(c => rgbOf(c.hex)), rows = [];
+    for (let j = 0; j < h; j++) { let r = ''; for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; if (px[k + 3] < 128) { r += '.'; continue }
+      let b = 0, bd = 1e12; pal.forEach((c, q) => { const d = 2 * (c[0] - px[k]) ** 2 + 4 * (c[1] - px[k + 1]) ** 2 + 3 * (c[2] - px[k + 2]) ** 2; if (d < bd) { bd = d; b = q } }); r += b + 1 } rows.push(r) }
+    if (!rows.some(r => /[1-8]/.test(r))) throw 2;
+    P.pattern = 'image'; P.image = rows; hard(); say(small ? `Picture used as it is: ${w} × ${h} beads.` : `Picture shrunk to ${w} × ${h} beads. Photos need a high bead count.`)
+  } catch (x) { say(x === 1 ? 'That picture would need more than 96 beads across. Lower the beads across.' : x === 2 ? 'The picture has no visible pixels.' : 'That picture could not be opened.') } finally { URL.revokeObjectURL(url) } }
+root.addEventListener('change', e => { const t = e.target; if (t.id === 'bd-pic') { const f = t.files[0]; t.value = ''; if (f) openPicture(f) } });
 $('bd-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const o = JSON.parse(await smallText(f)); if (!o || typeof o.pattern !== 'string') throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not a bead design.') } };
 const goto = s => { last = s; P = clean(JSON.parse(s)); try { localStorage.setItem(LS, last) } catch (e) {} panel(); kick(1) },
