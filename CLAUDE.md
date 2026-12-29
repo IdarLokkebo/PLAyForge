@@ -87,7 +87,7 @@ js/bead-app.js          bead UI, colour map, views, export
 js/craft-geom.js        crafting tools geometry: picking trays, bead organizer with lid, spoon and needle handle (also run in Node)
 js/craft-app.js         crafting tools UI, 3D view, export
 js/artlib.js            art library of SVG drawings and Send to; every tool that takes an SVG registers as a target (`ArtLib`)
-js/trace-app.js         Trace UI; js/trace-worker.js runs the tracing (imagetracerjs in vendor/)
+js/trace-app.js         Trace UI; the tracing is SVGVectoria's engine (apps/vectoria, built into vendor/vectoria.worker.js and vendor/vectoria.settings.js by tools/build.mjs)
 js/svg3d-app.js         shows svg3d/ (built from apps/svg3d with `npm run build:svg3d`) in a frame
 js/filaments.js         filament library + shared `Finish` (preview material)
 js/feedback.js          Send feedback form (posts to the relay in `feedback-relay/`, see `docs/feedback.md`)

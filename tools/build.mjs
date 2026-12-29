@@ -32,10 +32,14 @@ globalThis.SvgLoader = SVGLoader;
 const files = {Cinzel, Grotesk, Pirata}, ready = {};
 globalThis.coinFont = n => ready[n] || (ready[n] = opentype.parse(files[n].slice().buffer));`, 'shapes.bundle.js');
 
+// the same tracer's settings, presets and slider ranges, so the Trace tab shows exactly what it understands
+await bundle(`import {BUILTIN_PRESETS, DEFAULT_PRESET_ID} from './apps/vectoria/presets';
+import {GROUPS, DEFAULT_SETTINGS, sanitizeSettings} from './apps/vectoria/settingsSchema';
+globalThis.Vectoria = {BUILTIN_PRESETS, DEFAULT_PRESET_ID, GROUPS, DEFAULT_SETTINGS, sanitizeSettings};`, 'vectoria.settings.js');
 await copyFile(nm('three/build/three.min.js'), out('three.min.js'));
 
-// picture to SVG tracing (runs in js/trace-worker.js)
-await build({entryPoints: [nm('imagetracerjs/imagetracer_v1.2.6.js')], outfile: out('imagetracer.min.js'), minify: true, target: 'es2020', logLevel: 'warning'});
+// picture to SVG tracing: the engine of Idar's SVGVectoria (apps/vectoria), with ImageTracer and Potrace, as one worker script
+await build({entryPoints: [join(root, 'apps/vectoria/worker/trace.worker.ts')], outfile: out('vectoria.worker.js'), bundle: true, minify: true, format: 'iife', target: 'es2020', logLevel: 'warning', external: ['node:fs']});
 
 // the font of the page itself
 let css = '';
@@ -47,6 +51,6 @@ for (const w of [400, 500, 600, 700]) for (const set of ['latin', 'latin-ext']) 
 }
 await writeFile(out('fonts', 'fonts.css'), css);
 
-for (const p of ['three', 'manifold-3d', 'opentype.js', 'tiny-inflate', '@fontsource/cinzel', '@fontsource/familjen-grotesk', '@fontsource/pirata-one', 'imagetracerjs'])
+for (const p of ['three', 'manifold-3d', 'opentype.js', 'tiny-inflate', '@fontsource/cinzel', '@fontsource/familjen-grotesk', '@fontsource/pirata-one', 'imagetracerjs', 'esm-potrace-wasm'])
   await writeFile(out('licenses', p.split('/').pop() + '.txt'), await readFile(nm(p, 'LICENSE')));
 console.log('vendor/ is up to date');

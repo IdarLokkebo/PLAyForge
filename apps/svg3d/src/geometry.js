@@ -21,7 +21,7 @@ export async function initGeometry(wasmUrl) {
 export function buildColourSections(groups) {
   const { CrossSection } = wasm;
   return groups.map((g) => {
-    const parts = g.shapes.map((s) => new CrossSection(s.contours, s.fillRule));
+    const parts = g.shapes.map((s) => new CrossSection(solidContours(s.contours), s.fillRule));
     const section = parts.length === 1 ? parts[0] : CrossSection.union(parts);
     if (parts.length > 1) parts.forEach((p) => p.delete());
     return section;
@@ -401,4 +401,17 @@ export function toMeshArrays(manifold) {
     positions[j + 2] = vp[i + 2];
   }
   return { positions, indices: new Uint32Array(mesh.triVerts) };
+}
+
+// Drops loops that have no area (a traced picture can leave a few); the modeller fails on them.
+function solidContours(contours) {
+  return contours.filter((c) => {
+    if (c.length < 3) return false;
+    let a = 0;
+    for (let i = 0; i < c.length; i++) {
+      const p = c[i], q = c[(i + 1) % c.length];
+      a += p[0] * q[1] - q[0] * p[1];
+    }
+    return Math.abs(a) > 1e-9;
+  });
 }

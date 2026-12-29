@@ -20,28 +20,28 @@ await ev(async () => {
   const c = document.createElement('canvas'); c.width = 300; c.height = 200; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 300, 200);
   x.fillStyle = '#d02020'; x.beginPath(); x.arc(90, 100, 60, 0, 7); x.fill(); x.fillStyle = '#2040c0'; x.fillRect(170, 40, 100, 120); x.fillStyle = '#fff'; x.fillRect(200, 80, 40, 40);
   const b = await new Promise(r => c.toBlob(r, 'image/png')); await __trace.open(new File([b], 'shapes.png', {type: 'image/png'})) });
-await traced(); await settle();
+await traced(); await settle(); await ev(() => __trace.set({removeBg: true})); await settle();
 let o = await ev(() => ({svg: __trace.OUT.svg, paths: __trace.OUT.paths, colours: __trace.OUT.colours}));
 ok(`a picture is traced into shapes (${o.paths} shapes, ${o.colours} colours)`, o.paths >= 2 && o.colours >= 2 && /viewBox="0 0 300 200"/.test(o.svg));
-ok('the background is left out', !/fill="#fff/i.test(o.svg) || (o.svg.match(/fill="#f[ef]f[ef]f[ef]"/gi) || []).length === 0);
+ok('the background is left out', !/<path fill="#f[0-9a-f]f[0-9a-f]f[0-9a-f]"[^>]* d="M0 0/i.test(o.svg));
 ok('the result is plain filled shapes (no strokes, no scripts)', !/stroke|<script|onload/i.test(o.svg));
 ok('the traced picture is shown', await ev(() => document.getElementById('tr-out').complete && document.getElementById('tr-out').naturalWidth > 0));
 await page.screenshot({path: '/tmp/trace-1.png'}); (await import('node:fs')).writeFileSync('/tmp/traced.svg', o.svg);
 
 // every preset runs
 for (const k of await ev(() => __trace.BUILT)) { await ev(k => __trace.pre(k), k); await page.waitForTimeout(400); await page.waitForFunction(() => !__trace.busy, null, {timeout: 30000}); const n = await ev(() => __trace.OUT.paths); ok(`preset ${k}: ${n} shapes`, n > 0) }
-await ev(() => __trace.pre('Silhouette')); await settle(); ok('black and white keeps only the dark shapes', await ev(() => !/fill="#(?!000000)/.test(__trace.OUT.svg)));
+await ev(() => __trace.pre('silhouette')); await settle(); ok('black and white keeps only the dark shapes', await ev(() => !/fill="#(?!000000)/.test(__trace.OUT.svg) && __trace.OUT.paths > 0));
 
 // undo
-const m0 = await ev(() => __trace.P.mode); await ev(() => __trace.set({mode: 'colour', colours: 5})); await settle(); await page.click('#tr-undo'); await settle();
-ok('undo brings the settings back', await ev(() => __trace.P.mode) === m0);
+const m0 = await ev(() => __trace.P.colors); await ev(() => __trace.set({colors: 5})); await settle(); await page.click('#tr-undo'); await settle();
+ok('undo brings the settings back', await ev(() => __trace.P.colors) === m0);
 
 // saving a preset of your own
 await page.fill('#tr-pn', 'My look'); await page.press('#tr-pn', 'Enter');
 ok('a preset of your own is saved', await ev(() => JSON.parse(localStorage.getItem('playforge-trace-presets')).some(q => q.name === 'My look')));
 
 // the art library and Send to
-await ev(() => __trace.pre('Logo or flat graphic')); await settle();
+await ev(() => __trace.pre('logo')); await settle();
 await page.click('#tr-lib'); ok('Add to library keeps the drawing', await ev(() => ArtLib.items.length === 1 && /<svg/.test(ArtLib.items[0].svg)));
 await page.click('#tr-send'); ok('Send to lists the tools that take an SVG', await ev(() => [...document.querySelectorAll('#artlib .sendto button')].map(b => b.dataset.go).sort().join()) === 'art,bases,coins,frames,knives,plaques,svg3d,vessels');
 await page.click('#artlib [data-go=coins]'); await page.waitForTimeout(800);
