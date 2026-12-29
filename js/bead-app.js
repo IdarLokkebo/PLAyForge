@@ -7,6 +7,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const DEF = () => { const d = BEAD_DEFAULTS(); d.bedX = Prefs.v.bedX; d.bedY = Prefs.v.bedY; return d };
 const PRE = {
   'Rose from above, mini beads': () => ({pattern: 'front', n: 30}),
+  'Rose full bloom from above': () => ({pattern: 'front2', n: 40}),
+  'Rose bud from the side': () => ({pattern: 'bud', n: 28}),
   'Rose from the side, mini beads': () => ({pattern: 'side', n: 24}),
   'Rose from above, midi beads': () => ({pattern: 'front', n: 21, bead: 'midi', ...BEAD_SIZES.midi, edge: 2, cr: 4}),
   'Round board, rose from above': () => ({pattern: 'front', n: 28, grid: 'circular', outline: 'round'}),
@@ -21,7 +23,7 @@ const R = {n: ['Beads across the pattern', 8, 90, 1, ''], pitch: ['Distance betw
   layer: ['Layer height', .05, .4, .01, 'mm'], bedX: ['Bed width', 100, 500, 1, 'mm'], bedY: ['Bed depth', 100, 500, 1, 'mm']};
 const MATS = Object.entries(BEAD_MATERIALS).map(([k, m]) => [k, m[0]]);
 const E = {material: MATS, pattern: Object.entries(BEAD_PATTERNS).map(([k, v]) => [k, v.name]), grid: ['square', 'offset', 'circular'].map(k => [k]), outline: ['box', 'round', 'hex', 'star', 'shape'].map(k => [k]),
-  size: ['fit', 'set'].map(k => [k]), bead: ['mini', 'midi', 'own'].map(k => [k])};
+  size: ['fit', 'set'].map(k => [k]), paper: [['a4', 'A4'], ['letter', 'Letter']], bead: ['mini', 'midi', 'own'].map(k => [k])};
 const val = (k, v, d) => {
   if (typeof v !== typeof d) return d;
   if (typeof d === 'number') { const r = R[k]; return !Number.isFinite(v) ? d : r ? Math.min(r[2], Math.max(r[1], v)) : v }
@@ -65,16 +67,20 @@ const boardBody = () => seg('grid', 'Pegs', [['square', 'Square'], ['offset', 'O
 const stencilBody = () => sl('st') + sl('play') + sl('pclr') + help('A stencil lies on the board with the pegs through snug holes. Where a colour goes, the stencil is open, so you drop the beads in and then lift the stencil straight up over them. Pick the stencil under Export to see it in 3D.');
 const matBody = () => pick('material', 'Material', MATS) + heat() + help('Print the board flat, pegs up. A brim helps against warping. Let it cool flat after ironing.')
   + `<ul class="fils"><li class="${colSel ? 'sel' : ''}"><button data-cs="1" aria-expanded="${colSel}"><i style="background:${P.plate_c.hex}"></i><b>${esc(P.plate_c.name)}</b><small>${P.plate_c.finish === 'basic' ? '' : Finish.label(P.plate_c.finish)}</small></button>${colSel ? `<div class="slot"><input type="color" data-pc="1" value="${P.plate_c.hex}" aria-label="Colour"><input class="txt" data-pname="1" maxlength="24" value="${esc(P.plate_c.name)}" aria-label="Name of the colour"><select class="txt fin" data-pfin="1" aria-label="Finish">${Finish.options(P.plate_c.finish)}</select><button data-fil="1">From my filaments</button></div>` : ''}</li></ul>`;
+const paperBody = () => pick('paper', 'Paper', E.paper) + chk('dots', 'Show the empty pegs as small dots')
+  + help('Prints the pattern at true size, so every bead is exactly as far from the next as the pegs are. Tape the pages to the back of a see-through board and place the beads by looking down through it. Large patterns are cut into pages with corner marks. The first page has a test square: it must measure 50 mm, or the printer scaled the page.')
+  + `<div class="add"><button data-act="paper">Save the pages to print</button></div>` + help('Open the saved file and print it from the browser at 100% (no "fit to page"). The pattern is not mirrored: you look at the printed side through the board.');
 const secs = [
   ['start', 'Start', () => `<p class="sub">Examples</p><div class="add">${Object.keys(PRE).map(k => `<button data-pre="${k}">${k}</button>`).join('')}</div>` + heat(), () => ''],
   ['pattern', 'Pattern', patternBody, () => `${BEAD_PATTERNS[P.pattern].name.split(',')[0]}, ${P.n} across`],
   ['colours', 'Bead colours', colList, () => X && !X.empty ? `${X.beads} beads` : ''],
   ['beads', 'Beads and pegs', beadBody, () => P.bead === 'own' ? `${P.pitch} mm pitch` : P.bead === 'mini' ? 'Mini 2.6 mm' : 'Midi 5 mm'],
   ['board', 'Board', boardBody, () => `${{square: 'Square', offset: 'Offset', circular: 'Round'}[P.grid]} pegs`],
+  ['paper', 'Print on paper', paperBody, () => P.paper === 'letter' ? 'Letter' : 'A4'],
   ['stencil', 'Stencils', stencilBody, () => `${P.st} mm`],
   ['material', 'Material', matBody, () => mat()[0]],
   ['printer', 'Printer', () => sl('layer') + sl('bedX') + sl('bedY'), () => `${P.layer} mm layers`]];
-const COLS = {1: [['start', 'pattern', 'colours', 'beads', 'board', 'stencil', 'material', 'printer']], 2: [['start', 'pattern', 'colours', 'beads'], ['board', 'stencil', 'material', 'printer']], 3: [['start', 'pattern', 'colours'], ['beads', 'board', 'stencil'], ['material', 'printer']]};
+const COLS = {1: [['start', 'pattern', 'colours', 'beads', 'board', 'stencil', 'paper', 'material', 'printer']], 2: [['start', 'pattern', 'colours', 'beads'], ['board', 'stencil', 'paper', 'material', 'printer']], 3: [['start', 'pattern', 'colours'], ['beads', 'board', 'stencil'], ['material', 'printer']]};
 const opens = Panels.open('bead-maker-open', ['start', 'pattern']); opens.watch(root);
 const sums = () => secs.forEach(s => { const e = root.querySelector(`[data-sum="${s[0]}"]`); if (e) { const t = s[3](); if (e._t !== t) { e._t = t; e.innerHTML = t } } });
 function whichList() { const o = [['board', 'Board']]; if (X && !X.empty) { o.push(['s0', 'Stencil, all colours']); X.counts.forEach((k, c) => { if (c && k) o.push(['s' + c, `Stencil, ${P.colors[c - 1].name}`]) }) } return o }
@@ -109,6 +115,7 @@ root.addEventListener('change', e => { const t = e.target, k = t.dataset.p;
 root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.v) return focusView(d.v);
   if (d.show) { showing = d.show; if (showing === 'stencil' && $('bd-which').value === 'board') $('bd-which').value = 's0'; return refresh() }
+  if (d.act === 'paper') return savePaper();
   if (d.cs) { colSel = !colSel; return panel() }
   if (d.seg === 'bead') { if (d.val !== 'own') Object.assign(P, BEAD_SIZES[d.val]); P.bead = d.val; return hard() }
   if (d.seg) { set(d.seg, d.val); if (d.seg === 'outline' && d.val === 'star' && P.grid === 'square') P.grid = 'offset'; return hard() }
@@ -200,11 +207,38 @@ $('bd-stl').onclick = () => out('stl'); $('bd-step').onclick = () => out('step')
 $('bd-svg').onclick = () => { const m = mapSvg(true); if (!m) return say('There is no pattern yet.');
   save(base() + '-colour-map.svg', `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="${m.vb}" width="${(m.w * 4).toFixed(0)}" height="${(m.h * 4).toFixed(0)}"><rect width="100%" height="100%" fill="#fff"/>${m.body}</svg>`, 'image/svg+xml') };
 
+/* ---------- printing on paper, at true size ---------- */
+function paperDoc() {
+  if (!X || X.empty) return null; const p = P.pitch, [PW, PH] = P.paper === 'letter' ? [215.9, 279.4] : [210, 297], M = 10, HD = 9, uw = PW - 2 * M, uh = PH - 2 * M - HD;
+  const q = X.pegs.filter(a => a.c || P.dots); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const a of q) { x0 = Math.min(x0, a.x); x1 = Math.max(x1, a.x); y0 = Math.min(y0, a.y); y1 = Math.max(y1, a.y) }
+  x0 -= p / 2; x1 += p / 2; y0 -= p / 2; y1 += p / 2; const rw = x1 - x0, rh = y1 - y0, cols = Math.ceil(rw / uw - 1e-6), rows = Math.ceil(rh / uh - 1e-6), name = esc(BEAD_PATTERNS[P.pattern].name);
+  const bead = a => a.c ? `<circle cx="${(a.x - x0).toFixed(2)}" cy="${(y1 - a.y).toFixed(2)}" r="${(P.bd / 2 * .94).toFixed(2)}" fill="${P.colors[a.c - 1].hex}" stroke="${dark(P.colors[a.c - 1].hex)}" stroke-width=".15"/>` : `<circle cx="${(a.x - x0).toFixed(2)}" cy="${(y1 - a.y).toFixed(2)}" r="${(p * .09).toFixed(2)}" fill="#999"/>`;
+  const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}mm" height="${PH}mm" viewBox="0 0 ${PW} ${PH}" font-family="sans-serif"><rect width="${PW}" height="${PH}" fill="#fff"/>${body}</svg>`;
+  const used = X.counts.map((k, c) => k && c ? c : 0).filter(Boolean), pages = [];
+  // page 1: how to use it, a test square and the colours
+  let o = `<text x="${M}" y="${M + 6}" font-size="6" font-weight="700">${name}</text><text x="${M}" y="${M + 13}" font-size="3.6">${P.n} beads across, ${X.beads} beads, ${p} mm between pegs. ${cols} × ${rows} page${cols * rows > 1 ? 's' : ''} at true size.</text>`
+    + `<rect x="${M}" y="${M + 20}" width="50" height="50" fill="none" stroke="#000" stroke-width=".4"/><text x="${M + 25}" y="${M + 47}" font-size="3.4" text-anchor="middle">This square must measure</text><text x="${M + 25}" y="${M + 52}" font-size="3.4" text-anchor="middle">50 × 50 mm.</text>`
+    + `<text x="${M + 60}" y="${M + 25}" font-size="3">Print at 100%, not "fit to page". If the square is not 50 mm, the printer</text><text x="${M + 60}" y="${M + 30}" font-size="3">has scaled the page and the beads will not line up with the pegs.</text>`
+    + `<text x="${M + 60}" y="${M + 40}" font-size="3">Tape the pages to the back of the see-through board, printed side to the board,</text><text x="${M + 60}" y="${M + 45}" font-size="3">and place the beads looking down through it. The corner marks show where pages meet.</text>`;
+  used.forEach((c, i) => { const y = M + 82 + i * 8; o += `<circle cx="${M + 3}" cy="${y - 1.2}" r="2.8" fill="${P.colors[c - 1].hex}" stroke="${dark(P.colors[c - 1].hex)}" stroke-width=".2"/><text x="${M + 9}" y="${y}" font-size="4">${esc(P.colors[c - 1].name)}: ${X.counts[c]}</text>` });
+  o += `<text x="${M}" y="${M + 82 + used.length * 8 + 4}" font-size="4" font-weight="700">Total: ${X.beads} beads${P.mirror ? ' (mirrored)' : ''}</text>`;
+  if (cols * rows > 1) { const s = Math.min(8, 60 / Math.max(cols, rows)); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) o += `<rect x="${M + 110 + c * s}" y="${M + 82 + r * s}" width="${s}" height="${s}" fill="none" stroke="#000" stroke-width=".3"/><text x="${M + 110 + c * s + s / 2}" y="${M + 82 + r * s + s / 2 + 1.2}" font-size="3" text-anchor="middle">${r * cols + c + 2}</text>` }
+  pages.push(svg(o));
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const ox = M - c * uw, oy = M + HD - r * uh, cx0 = c * uw - p, cx1 = (c + 1) * uw + p, cy0 = r * uh - p, cy1 = (r + 1) * uh + p;
+    const body = q.filter(a => { const x = a.x - x0, y = y1 - a.y; return x > cx0 && x < cx1 && y > cy0 && y < cy1 }).map(bead).join('');
+    const tick = (x, y, dx, dy) => `<path d="M${x} ${y}h${dx * 4}M${x} ${y}v${dy * 4}" stroke="#000" stroke-width=".25"/>`, ux = M, uy = M + HD;
+    pages.push(svg(`<text x="${M}" y="${M + 3}" font-size="3.4">${name}, page ${r * cols + c + 2} of ${rows * cols + 1} (row ${r + 1}, column ${c + 1}). Print at 100%.</text><clipPath id="cp"><rect x="${ux}" y="${uy}" width="${uw}" height="${uh}"/></clipPath><g clip-path="url(#cp)"><g transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)})">${body}</g></g>`
+      + tick(ux - 1, uy - 1, -1, -1) + tick(ux + uw + 1, uy - 1, 1, -1) + tick(ux - 1, uy + uh + 1, -1, 1) + tick(ux + uw + 1, uy + uh + 1, 1, 1))) }
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${name}, to print</title><style>@page{size:${P.paper === 'letter' ? 'letter' : 'A4'};margin:0}body{margin:0;background:#888}.pg{width:${PW}mm;height:${PH}mm;overflow:hidden;page-break-after:always;margin:0 auto 8px;background:#fff}svg{display:block}@media print{body{background:#fff}.pg{margin:0}}</style></head><body>${pages.map(s => `<div class="pg">${s}</div>`).join('')}</body></html>`;
+}
+function savePaper() { const h = paperDoc(); if (!h) return say('There is no pattern yet.'); save(base() + '-print-at-true-size.html', h, 'text/html') }
+
 panel();
 Shell.add('beads', {base, json: () => strip(P), load, undo, redo, reset: () => load(DEF()), openFile: () => $('bd-file').click(), say, save, vol: () => X && !X.empty ? X.vol : 0, bed: o => { P.bedX = o.bedX; P.bedY = o.bedY; hard() },
   home() { yaw = -.4; pit = .85; zoom = 1; ask() }, canvas() { render(); return ren && ren.domElement }, draw() { draw2d(); render() }});
 sharedManifold().then(w => { SG = StarGeom(THREE, w); G = BeadGeom(THREE, w, SG.getTris); panel(); rebuild() })
   .catch(e => { console.error(e); $('bd-st').textContent = 'The modeller could not start in this browser.' });
 globalThis.__bead = {rebuild: () => { clearTimeout(tm); rebuild() }, set: o => { P = clean({...P, ...o}); hard() }, pre: k => load({...DEF(), ...PRE[k]()}), PRE: Object.keys(PRE), DEF, show: s => { showing = s; refresh() },
-  out: (ext, w) => { if (w) { $('bd-which').value = w; } return ext === 'stl' ? [...SG.stl(onPlate())] : SG.step(onPlate().map(c => ({name: c.name, rgb: c.rgb, tris: c.tris})), 'b', .06, .9999999, 2e-4) }, map: () => mapSvg(true), get P() { return P }, get X() { return X }};
+  out: (ext, w) => { if (w) { $('bd-which').value = w; } return ext === 'stl' ? [...SG.stl(onPlate())] : SG.step(onPlate().map(c => ({name: c.name, rgb: c.rgb, tris: c.tris})), 'b', .06, .9999999, 2e-4) }, map: () => mapSvg(true), paper: () => paperDoc(), get P() { return P }, get X() { return X }};
 }

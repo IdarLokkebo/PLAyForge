@@ -13,6 +13,7 @@ globalThis.BEAD_DEFAULTS = () => ({
   grid: 'square', outline: 'box', size: 'fit', margin: 2,    // peg layout, board outline, fit to the pattern or set by hand, beads of border
   bx: 29, by: 29, rings: 14,                                 // size set by hand: pegs across and down, or rings of pegs
   st: .6, play: .25, pclr: .2,                               // stencil thickness, play round a bead, play round a peg
+  paper: 'a4', dots: true,                                   // printing on paper: page size, show the empty pegs as dots
   material: 'abs', layer: .2, bedX: 256, bedY: 256,
   plate_c: {name: 'Natural', hex: '#e6e0d2', finish: 'matte'},
   colors: BEAD_PALETTE.map(c => ({...c}))});
@@ -21,34 +22,63 @@ globalThis.BEAD_DEFAULTS = () => ({
 globalThis.BEAD_MATERIALS = {pla: ['PLA', 55, 'no'], petg: ['PETG', 75, 'no'], abs: ['ABS', 95, 'ok'], asa: ['ASA', 100, 'ok'], pc: ['Polycarbonate', 115, 'good'], nylon: ['Nylon (PA)', 130, 'good']};
 
 const TAU = Math.PI * 2, fr = x => x - Math.floor(x);
-globalThis.BEAD_PALETTE = [{name: 'Deep red', hex: '#7d0f22'}, {name: 'Red', hex: '#c4152e'}, {name: 'Rose', hex: '#e8566e'}, {name: 'Pink', hex: '#f6a5b7'}, {name: 'Dark green', hex: '#1f5c2b'}, {name: 'Green', hex: '#3c9b45'}];
+globalThis.BEAD_PALETTE = [{name: 'Deep red', hex: '#6e0c1f'}, {name: 'Red', hex: '#c4152e'}, {name: 'Rose', hex: '#e8566e'}, {name: 'Pink', hex: '#f6a5b7'},
+  {name: 'Dark green', hex: '#1f5c2b'}, {name: 'Green', hex: '#3c9b45'}, {name: 'Dark red', hex: '#98112a'}, {name: 'Light green', hex: '#8fd46a'}];
 
-/* Patterns: f(u, v, px) gives a colour number 1 to 6, or 0 for nothing. u and v run 0 to 1 over the pattern;
-   px is the size of one bead in the same units, so thin lines never get thinner than a bead. asp is height over width. */
+/* Patterns are drawn like a painting, front to back: a list of layers, and the first layer that covers a point wins.
+   A layer has a test, a colour (number or function), and an edge colour that is drawn along the rim of the layer, so that
+   petals that overlap get a dark line between them. Each bead looks at 16 points in its own square and takes the colour that
+   most of them have, with dark edge lines counting extra: that is how pixel art keeps thin lines when it is made smaller. */
+const ell = (x, y, cx, cy, a, b, rot = 0) => { const c = Math.cos(rot), s = Math.sin(rot), dx = x - cx, dy = y - cy, u = (dx * c + dy * s) / a, v = (-dx * s + dy * c) / b; return u * u + v * v };
+const lens = (x, y, ax, ay, bx, by, w, mw = 0) => { const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), s = ((x - ax) * dx + (y - ay) * dy) / (L * L); if (s < 0 || s > 1) return null;
+  const d = ((x - ax) * dy - (y - ay) * dx) / L; return Math.abs(d) < Math.max(w * Math.sin(Math.PI * s), s > .04 && s < .96 ? mw : 0) ? {s, d} : null };
+const mk = (t, f, e) => ({t, f: typeof f === 'function' ? f : () => f, e});
+const paint = (layers, x, y, w) => { for (const L of layers) if (L.t(x, y)) return L.e && !(L.t(x + w, y) && L.t(x - w, y) && L.t(x, y + w) && L.t(x, y - w)) ? L.e : L.f(x, y); return 0 };
+const leaf = (ax, ay, bx, by, w, mw, tip = 8) => mk((x, y) => lens(x, y, ax, ay, bx, by, w, mw), (x, y) => { const r = lens(x, y, ax, ay, bx, by, w, mw); return Math.abs(r.d) < mw * .7 ? 5 : r.d > 0 ? tip : 6 }, 5);
+const stem = (x0, y0, y1, px) => mk((x, y) => y >= y0 && y <= y1 && Math.abs(x - x0 - .025 * Math.sin(y * 6)) < Math.max(.032, px * .55), (x, y) => x - x0 - .025 * Math.sin(y * 6) < -px * .1 ? 6 : 5, 5);
+const swirl = (cx, cy, a, b, rot, dark = 1) => (x, y) => { const e = ell(x, y, cx, cy, a, b, rot), th = Math.atan2(y - cy, x - cx), f = fr(Math.sqrt(e) * 2.2 - th / TAU); return f < .28 ? dark : e < .45 ? 7 : e < .8 ? 2 : 3 };
+// one picture, built for a bead size px (in the picture's own units); space turns the pattern's 0 to 1 into the picture's units
+const pat = (name, asp, k, space, build) => { let bp = -1, S; return {name, asp, f(u, v, b) { if (b !== bp) { bp = b; S = build(b * k) } const [x, y] = space(u, v); return paint(S.layers, x, y, S.w) }} };
+const top = (u, v) => [(u - .5) * 2, (v - .5) * 2], sideSp = (u, v) => [u - .5, v * 1.5];
+
+// the flower from above: rings of petals, the inner ring in front, each petal a little over the next one
+const RAMP = [[1, 7, 2, 3], [7, 2, 3, 4], [2, 3, 4, 4]];
+// a rose with few beads: one spiral of petals inside a scalloped edge, like the spiral in a pixel art rose
+const spiral = (px, sepals, sepalR) => { const w = Math.max(.012, px * .5), Rf = th => .8 + .07 * Math.cos(5 * th + .6), L = [], lw = Math.min(.45, Math.max(.14, px * .85 * 2.6 / .8));
+  L.push(mk((x, y) => Math.hypot(x, y) < Rf(Math.atan2(y, x)), (x, y) => { const r = Math.hypot(x, y), th = Math.atan2(y, x), t = r / Rf(th);
+    if (t < Math.max(.08, px * .5)) return 1; const f = fr(t * 2.6 - (th / TAU + .5)); if (f < lw) return 1; return t < .3 ? 7 : t < .55 ? 2 : t < .8 ? 3 : 4 }, 1));
+  for (let k = 0; k < sepals; k++) { const ph = (90 + 180 / sepals + k * 360 / sepals) * Math.PI / 180; L.push(leaf(sepalR * .72 * Math.cos(ph), sepalR * .72 * Math.sin(ph), sepalR * Math.cos(ph), sepalR * Math.sin(ph), .13, px * .5)) }
+  return {layers: L, w} };
+const flower = (rings, sepals, sepalR, few) => px => { if (few && px > .065) return spiral(px, sepals, sepalR); const L = [], w = Math.max(.012, px * .7), ramp = RAMP;
+  rings.forEach(([n, rad, a, off], ri) => { const b = Math.max(a * 1.05, Math.PI * rad / n * 1.25);
+    for (let k = 0; k < n; k++) { const ph = (off + 90 + k * 360 / n) * Math.PI / 180, cx = rad * Math.cos(ph), cy = rad * Math.sin(ph);
+      L.push(rad === 0 ? mk((x, y) => ell(x, y, 0, 0, a, a) < 1, swirl(0, 0, a, a, 0), 1)
+        : mk((x, y) => ell(x, y, cx, cy, a, b, ph + .5) < 1, (x, y) => { const t = (Math.hypot(x, y) - (rad - a)) / (2 * a), r = ramp[Math.min(ri - 1, 2)]; return t > .88 ? r[3] : t > .66 ? r[2] : t > .4 ? r[1] : r[0] }, 1)) } });
+  for (let k = 0; k < sepals; k++) { const ph = (90 + 180 / sepals + k * 360 / sepals) * Math.PI / 180; L.push(leaf(sepalR * .72 * Math.cos(ph), sepalR * .72 * Math.sin(ph), sepalR * Math.cos(ph), sepalR * Math.sin(ph), .13, px * .5)) }
+  return {layers: L, w} };
+
+const sideFlower = px => { const w = Math.max(.009, px * .65), L = [], mw = px * .5, lip = x => .9 + .09 * (1 - Math.min(1, (x / .3) ** 2));
+  L.push(leaf(-.03, .7, -.3, .5, .055, mw), leaf(.03, .7, .3, .53, .055, mw), leaf(0, .74, -.06, .48, .045, mw));
+  L.push(mk((x, y) => ell(x, y, 0, .8, .3, .28) < 1 && y < lip(x), (x, y) => y > lip(x) - .05 ? 4 : y > lip(x) - .13 ? 3 : x > .12 ? (y > .66 ? 7 : 1) : y > .66 ? 2 : 7, 1));               // the front petal
+  L.push(mk((x, y) => ell(x, y, -.31, 1.0, .1, .25, .25) < 1, (x, y) => y > 1.1 ? 3 : 2, 1), mk((x, y) => ell(x, y, .31, .98, .1, .25, -.25) < 1, (x, y) => x > .35 ? 7 : y > 1.1 ? 3 : 2, 1));   // petals that curl out
+  L.push(mk((x, y) => ell(x, y, 0, 1.2, .27, .15) < 1, swirl(0, 1.2, .27, .15, 0), 1));                                                  // the opening, seen at an angle
+  L.push(mk((x, y) => ell(x, y, 0, 1.07, .37, .33) < 1 || ell(x, y, 0, .9, .31, .34) < 1, (x, y) => y > 1.3 ? (x < 0 ? 4 : 3) : x > .24 ? 7 : x < -.26 ? 3 : y < .78 ? 7 : 2, 1));
+  L.push(leaf(-.01, .3, -.38, .47, .09, mw, 8), leaf(.02, .2, .36, .27, .08, mw, 8), leaf(.02, .44, .32, .6, .075, mw, 8), stem(0, 0, .72, px));
+  return {layers: L, w} };
+
+const budShape = px => { const w = Math.max(.009, px * .65), L = [], mw = px * .5;
+  L.push(leaf(-.05, .68, -.28, 1.0, .055, mw), leaf(.05, .68, .28, .96, .055, mw), leaf(0, .7, -.2, .5, .05, mw), leaf(.02, .7, .2, .52, .045, mw));
+  L.push(mk((x, y) => ell(x, y, -.05, .98, .19, .31, .12) < 1, (x, y) => y > 1.22 ? 4 : x < -.15 || y > 1.12 ? 3 : y < .8 ? 7 : 2, 1));                               // the petal wrapped round the front
+  L.push(mk((x, y) => ell(x, y, 0, 1.3, .14, .08) < 1, swirl(0, 1.3, .14, .08, 0), 1));
+  L.push(mk((x, y) => ell(x, y, .05, 1.0, .24, .37, -.1) < 1, (x, y) => x > .22 || y < .75 ? 1 : x > .1 || y < .86 ? 7 : 2, 1));
+  L.push(leaf(.04, .42, .36, .62, .09, mw), leaf(-.03, .3, -.27, .42, .06, mw), stem(0, 0, .72, px));
+  return {layers: L, w} };
+
 globalThis.BEAD_PATTERNS = {
-  front: {name: 'Rose, the open flower from above', asp: 1, f(u, v, bp) {
-    const x = (u - .5) * 2, y = (v - .5) * 2, px = bp * 2, r = Math.hypot(x, y), th = Math.atan2(y, x), Rf = .80 + .04 * Math.cos(5 * th);
-    if (r < Rf) { const t = r / Rf;
-      if (t < Math.max(.1, px * .5 / Rf) || r > Rf - px * .6) return 1;
-      const q = t * 3.2 - (th / TAU + .5), f = fr(q), lw = Math.min(.5, Math.max(.12, px * .8 * 3.2 / Rf));
-      if (f < lw) return 1;
-      return t < .4 ? 2 : t < .75 ? 3 : 4 }
-    if (r < .98) for (let k = 0; k < 5; k++) { let d = Math.abs(th - (Math.PI / 5 + k * TAU / 5)); d = Math.min(d, TAU - d) * r;
-      if (d < .17 * (.99 - r) / .2 + px * .3 && r > Rf - .02) return d < px * .4 && r < .93 ? 5 : 6 }
-    return 0 }},
-  side: {name: 'Rose, seen from the side', asp: 1.5, f(u, v, px) {
-    const x = u - .5, y = v * 1.5, ry = y >= 1 ? .5 : .4, e = Math.hypot(x / .42, (y - 1) / ry);
-    const leaf = (ax, ay, bx, by, w) => { const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), s = ((x - ax) * dx + (y - ay) * dy) / (L * L); if (s < 0 || s > 1) return 0;
-      const d = Math.abs(((x - ax) * dy - (y - ay) * dx) / L); if (d < Math.max(w * Math.sin(Math.PI * s), s > .04 && s < .96 ? px * .5 : 0)) return d < px * .45 ? 5 : 6; return 0 };
-    if (e < 1) {
-      if (Math.hypot(x / .27, (y - 1.2) / .12) < 1) return 1;
-      if (e > 1 - Math.max(.05, px * .9)) return 1;
-      for (const s of [-1, 1]) if (y < 1.15 && Math.abs(Math.hypot(x - s * .2, y - .84) - .3) < Math.max(.012, px * .5)) return 1;
-      return y > 1.12 ? 4 : y > .92 ? 3 : 2 }
-    if (y > .46 && y < .7 && Math.abs(x) < .26 * (y - .46) / .24 + px * .3) return 6;
-    const L1 = leaf(.03, .22, .38, .5, .1) || leaf(-.02, .12, -.3, .32, .08); if (L1) return L1;
-    if (y < .52 && Math.abs(x - .04 * Math.sin(y * 5.5)) < Math.max(.035, px * .6)) return 5;
-    return 0 }}};
+  front: {...pat('Rose from above, layered petals', 1, 2, top, flower([[1, 0, .1, 0], [3, .13, .16, 0], [5, .33, .2, 36], [5, .58, .26, 0]], 5, .98, true))},
+  front2: {...pat('Rose from above, full bloom', 1, 2, top, flower([[1, 0, .08, 0], [3, .1, .12, 0], [5, .24, .16, 36], [6, .42, .2, 10], [8, .64, .24, 0]], 6, .98))},
+  side: {...pat('Rose from the side, open', 1.5, 1, sideSp, sideFlower)},
+  bud: {...pat('Rose bud from the side', 1.5, 1, sideSp, budShape)}};
 
 /* A chubby star for board outlines: n points (5 or 6), one tip up, radius R to the tips. */
 globalThis.beadStar = (R, n) => { const k = n === 6 ? .58 : .55; return [...Array(2 * n)].map((_, i) => { const a = Math.PI / 2 + i * Math.PI / n, r = i % 2 ? R * k : R; return [r * Math.cos(a), r * Math.sin(a)] }) };
@@ -74,8 +104,13 @@ globalThis.beadLayout = P => {
     if (P.outline === 'star') { RR = fit ? starFit(P.points, R0) : R0; poly = beadStar(RR, P.points); reg.R = RR }
     if (P.grid === 'circular') disc(Math.ceil(RR / p)); else box(2 * Math.ceil(RR / p) + 1, 2 * Math.ceil(RR / (p * rf)) + 1);
     keep = P.outline === 'round' ? q => Math.hypot(q.x, q.y) <= RR + 1e-6 : P.outline === 'star' ? q => inPoly(q.x, q.y, poly) : q => Math.abs(q.y) <= RR * Math.sqrt(3) / 2 + 1e-6 && Math.sqrt(3) * Math.abs(q.x) + Math.abs(q.y) <= Math.sqrt(3) * RR + 1e-6 }
-  for (const q of pegs) { const u = (P.mirror ? -q.x : q.x) / W + .5, v = q.y / H + .5; q.c = u >= 0 && u <= 1 && v >= 0 && v <= 1 ? PT.f(u, v, 1 / P.n) | 0 : 0 }
-  const all = pegs.filter(keep), counts = [0, 0, 0, 0, 0, 0, 0]; all.forEach(q => counts[q.c]++);
+  const S = 4, cw = p, ch = p * rf;
+  for (const q of pegs) { const w = new Array(BEAD_PALETTE.length + 1).fill(0);
+    for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) { const x = q.x + ((sx + .5) / S - .5) * cw, y = q.y + ((sy + .5) / S - .5) * ch, u = (P.mirror ? -x : x) / W + .5, v = y / H + .5;
+      w[u >= 0 && u <= 1 && v >= 0 && v <= 1 ? PT.f(u, v, 1 / P.n) | 0 : 0]++ }
+    w[1] *= 1.3; let best = 0, bw = 0; for (let c = 1; c < w.length; c++) if (w[c] > bw) { bw = w[c]; best = c }
+    q.c = w[0] > S * S * .55 || !best ? 0 : best }
+  const all = pegs.filter(keep), counts = new Array(BEAD_PALETTE.length + 1).fill(0); all.forEach(q => counts[q.c]++);
   const x0 = Math.min(...all.map(q => q.x)), x1 = Math.max(...all.map(q => q.x)), y0 = Math.min(...all.map(q => q.y)), y1 = Math.max(...all.map(q => q.y));
   if (all.length && (x1 - x0 + p < W - p * .5 || y1 - y0 + p < H - p * .5)) notes.push('The board is smaller than the pattern, so the edges of the pattern are cut off. Make the board bigger, or use fewer beads across.');
   return {pegs: all, counts, W, H, reg, notes, bbox: [x0, y0, x1, y1], beads: all.length - counts[0]} };

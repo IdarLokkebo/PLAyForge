@@ -6,16 +6,20 @@ New 29 Dec 2026 (version 0.6.0). Tab: Beads (Artwork group). Files: `js/bead-geo
 Pegboards and stencils for ironing beads (Hama, Perler, Artkal), made to match a bead pattern. The first patterns are a rose seen from above (the open flower) and a rose seen from the side. You choose how many beads wide the pattern is, and the board follows.
 
 ## What you set
-- **Pattern:** rose from above, or from the side. Beads across (8 to 90). Mirror, for when the side facing up while you iron ends up facing down.
+- **Pattern:** four roses: from above with layered petals, from above in full bloom, from the side with the flower open (layered petals, sepals, stem and leaves), and a rose bud from the side. Beads across (8 to 90). Mirror, for when the side facing up while you iron ends up facing down.
 - **Bead colours:** six colours, each with a name and colour. The panel counts the beads per colour.
 - **Beads and pegs:** Mini (2.6 mm between pegs), Midi (5 mm) or your own measurements: distance between pegs, bead width and height, peg width and height, peg taper. Defaults: mini bead 2.5 mm, peg 1.2 × 2.2 mm; midi bead 5 mm, peg 2.4 × 4 mm. Measure your own boards.
 - **Board:** peg layout (square, offset rows, round rings), board shape (rectangle, circle, hexagon, six pointed star (or five), which starts with offset rows like the star board in Idar's photo, or cut to the pattern), size (fit the pattern plus empty pegs round it, or set by hand: pegs across and down, or rings), thickness, border, corner rounding.
 - **Stencils:** thickness (0.6 mm), play round a bead (0.25), play round a peg (0.2).
 - **Material:** PLA, PETG, ABS, ASA, polycarbonate, nylon. PLA and PETG show a warning, and a note about heat is always visible.
 
+## How the patterns are drawn
+Each rose is a stack of layers painted front to back (petals, sepals, leaves, stem), with a dark edge line round every layer so overlapping petals show. Each bead looks at 16 points in its own square and takes the commonest colour, with edge lines counting extra, so thin lines survive at few beads (the pixel art way of making a picture small). The top rose switches to a simpler spiral when the beads are few (under about 33 across). Eight colours: deep red, red, rose, pink, dark red, dark green, green, light green. The shapes follow the rose photos Idar sent, but they are drawn by formulas, so they are a starting point to refine. The side rose looks best from 30 beads across; the top roses are weakest below 30.
+
 ## What comes out
 - **Board:** a plate with a tapered peg for every bead position, flat on the bed, pegs up. In "cut to pattern" mode the board has pegs only under beads.
 - **Stencils:** one per colour, and one for all colours. A stencil lies on the board with the pegs through snug holes. Where that colour goes the stencil is open (bead width plus play), so the beads drop in, and the stencil then lifts straight off over them. Openings next to each other merge.
+- **Print on paper:** a page file (HTML) to print at 100%, with a first page that holds a 50 mm test square, the colour legend with counts and an overview of the pages. The pattern is at true size, every bead as far from the next as the pegs are, split into A4 or Letter pages with corner marks. Tape it to the back of a see-through board with the printed side to the board and place beads looking through. It is not mirrored. Printing is checked by eye on screen only, not on a printer.
 - **Colour map (SVG):** every bead drawn in its colour, with a legend and a count per colour. It is also the Colour map view.
 
 ## Layouts
