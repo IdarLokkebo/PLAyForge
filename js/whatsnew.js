@@ -9,8 +9,9 @@
                Bug fixes and small tweaks do not count. Only the latest one is kept; set it again for the next one.
    When someone skips versions they still see everything since the version they had. */
 globalThis.WhatsNew = {
-  version: '0.9.0',
+  version: '0.10.0',
   fallback: '0.1.0',
+  // 0.10.0 added Stamps (holders, bases, flat pads and pattern rollers).
   // 0.9.0 added Trace (picture to SVG) and SVG 3D (SVG to 3D model), the art library and Send to.
   // 0.8.0 updated Beads (own pictures as patterns, hand drawn small roses).
   // 0.7.0 added Crafting (bead picking trays, organizer, spoon and needle handle).
@@ -22,6 +23,6 @@ globalThis.WhatsNew = {
   tools: {
     stars: {added: '0.1.0'}, coins: {added: '0.1.0'}, plaques: {added: '0.1.0'}, frames: {added: '0.1.0', updated: '0.2.0'}, art: {added: '0.1.0'},
     handles: {added: '0.1.0', updated: '0.2.0'}, knives: {added: '0.1.0'}, vessels: {added: '0.1.0'}, bases: {added: '0.1.0'},
-    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, align: {added: '0.5.0'}, beads: {added: '0.6.0', updated: '0.8.0'}, crafting: {added: '0.7.0'}, trace: {added: '0.9.0'}, svg3d: {added: '0.9.0'}, filaments: {added: '0.1.0'}
+    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, align: {added: '0.5.0'}, beads: {added: '0.6.0', updated: '0.8.0'}, crafting: {added: '0.7.0'}, trace: {added: '0.9.0'}, svg3d: {added: '0.9.0'}, stamps: {added: '0.10.0'}, filaments: {added: '0.1.0'}
   }
 };
