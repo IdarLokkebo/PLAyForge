@@ -15,6 +15,11 @@ globalThis.Icon = (() => {
     vessels: '<path d="M9.500 3h5v4.500c0 1.500 4 2.500 4 7.500v4.500a1.500 1.500 0 0 1-1.500 1.500h-10a1.500 1.500 0 0 1-1.500-1.500V15c0-5 4-6 4-7.500zM9 3h6M7 14.500h10"/>',
     bases: '<path d="M4 20.500h16M6 20.500l1.500-4.500h9l1.500 4.500M9 16l-.500-3.500h7L15 16"/><circle cx="12" cy="7.500" r="3.500"/>',
     wands: '<path d="M4 20L15 9M14 3.500l1 2.200 2.200 1-2.200 1-1 2.200-1-2.200-2.200-1 2.200-1zM19 12l.7 1.300 1.300.7-1.300.7-.7 1.300-.7-1.300-1.300-.7 1.300-.7z"/>',
+    beads: '<circle cx="6" cy="6" r="2.1"/><circle cx="12" cy="6" r="2.1"/><circle cx="18" cy="6" r="2.1"/><circle cx="6" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="18" cy="12" r="2.1"/><circle cx="6" cy="18" r="2.1"/><circle cx="12" cy="18" r="2.1"/><circle cx="18" cy="18" r="2.1"/>',
+    crafting: '<ellipse cx="7" cy="7" rx="3.500" ry="3" transform="rotate(-45 7 7)"/><path d="M9.500 9.500L19 19M12 6l4-2M20 4L9 15"/>',
+    align: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M7.500 15.500l4.500 2.500 4.500-2.500"/>',
+    orient: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 4v4.500h-4.500"/><circle cx="12" cy="12" r="2"/>',
+    suggest: '<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
     cases: '<path d="M5 21h14M6 21V9.500h12V21M7 9.500l1-5h8l1 5M9 12v6M15 12v6"/>',
     textures: '<path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/>',
     model: '<circle cx="12" cy="6" r="3"/><path d="M8 21l1.500-9h5l1.500 9zM6 21h12"/>',
@@ -25,6 +30,7 @@ globalThis.Icon = (() => {
     match: '<circle cx="9" cy="10" r="6"/><circle cx="15" cy="14" r="6"/>',
     filaments: '<circle cx="11" cy="12" r="8.5"/><circle cx="11" cy="12" r="3"/><path d="M11 6.5a5.5 5.5 0 0 1 5.5 5.5M19.5 12v6.5a2 2 0 0 0 2 2"/>',
     settings: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
+    star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.800-5.200-2.800-5.200 2.800 1-5.800L3.500 9.700l5.900-.8z"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>',
     chev: '<path d="M6 9l6 6 6-6"/>', hints: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.9 2.5c-.9.5-1.3 1-1.3 1.9M12 17v.01"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     moon: '<path d="M20.5 14.3A8.7 8.7 0 0 1 9.7 3.5a8.7 8.7 0 1 0 10.8 10.8z"/>',
@@ -64,7 +70,7 @@ globalThis.Prefs = (() => {
 
 /* ---------- the tools and what surrounds them ---------- */
 globalThis.Shell = (() => {
-  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
+  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'align', 'beads', 'crafting', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), btn = (sh, icon, label, key) => `<button class="ib" data-sh="${sh}" aria-label="${label}" title="${label}${key ? ` (${key})` : ''}">${Icon(icon)}</button>`;
   const probe = document.createElement('i'); probe.hidden = true;
   // the colour a CSS variable has right now in the preview, for the 3D scenes
@@ -127,26 +133,35 @@ globalThis.Shell = (() => {
       + '<p>Changing these updates all the tools at once. You can still set another bed for one design under Print.</p>' + num('price', 'Filament price per kg', 0, 1e5, '', .01) + `<div class="r"><label for="pr-currency">Currency</label><input class="txt" id="pr-currency" data-set="currency" maxlength="6" value="${esc(Prefs.v.currency)}" placeholder="kr, €, $"></div><p>With a price, the cost shows beside the weight. 0 turns it off.</p>`],
     files: ['file', 'Files and backup', () => seg('format', 'Main export button', [['mf3', '3MF'], ['stl', 'STL'], ['step', 'STEP']]) + '<p>3MF keeps the parts and their names together for OrcaSlicer. The other two stay beside it.</p><div class="seg"><span>Backup</span></div><p>One file with your designs, filaments, profiles and settings. They are stored only in this browser, so save a copy now and then.</p>'
       + `<div class="add"><button data-act="backup">Save a backup</button><button data-act="restore">Restore a backup</button></div><div class="seg"><span>Clear</span></div><p>Removes everything PLAyForge has stored in this browser. This cannot be undone.</p><div class="add"><button data-act="clear">${sure ? 'Yes, delete everything' : 'Delete everything'}</button></div><p role="status">${esc(note)}</p>`],
+    tools: ['start', 'Tools', () => `<p>Favourites go first, in the side bar and on Home. Hidden tools leave the side bar and wait in a folded group at the bottom of Home, so you can still open them.</p><input class="txt" id="pr-find" type="search" placeholder="Search the tools" aria-label="Search the tools" value="${esc(tq)}"><div class="tl" id="pr-tools">${toolRows()}</div><div class="add"><button data-act="showall">Show all hidden tools</button></div>`],
     keys: ['keys', 'Shortcuts', () => `<table class="keys">${[['Undo', 'Ctrl', 'Z'], ['Redo', 'Ctrl', 'Y'], ['My designs', 'Ctrl', 'S'], ['Open a file', 'Ctrl', 'O'], ['Export', 'Ctrl', 'E'], ['Switch view', '1', '–', '5'], ['Switch tool', 'Shift', '1', '–', '9', '0'], ['Design or Print', 'P'], ['Reset the view', 'R'], ['Hide or show the panel', 'H'], ['Home screen', 'Home'], ['Dark or light', 'T'], ['Settings', ','], ['This list', '?']].map(([l, ...k]) => `<tr><td>${l}</td><td>${k.map(x => x === '–' ? ' to' : `<kbd>${x}</kbd>`).join('')}</td></tr>`).join('')}</table>`]};
+  /* the Tools page: every tool in a searchable list, split into favourites, the rest and hidden */
+  let tq = '';
+  const toolRows = () => { const q = tq.trim().toLowerCase(), L = MyTools.all().filter(t => !q || `${t.name} ${t.desc} ${t.gname}`.toLowerCase().includes(q)), row = t => `<div class="tr" style="--g:${t.colour}"><span class="ti">${t.icon}</span><span class="tn"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><button class="ib" data-tfav="${t.id}" aria-pressed="${t.state === 'fav'}" aria-label="${t.state === 'fav' ? 'Remove ' + t.name + ' from favourites' : 'Add ' + t.name + ' to favourites'}" title="Favourite">${Icon('star')}</button><button class="ib" data-thide="${t.id}" aria-pressed="${t.state === 'hide'}" aria-label="${t.state === 'hide' ? 'Show ' + t.name + ' again' : 'Hide ' + t.name}" title="${t.state === 'hide' ? 'Show again' : 'Hide'}">${Icon(t.state === 'hide' ? 'eye' : 'eyeoff')}</button></div>`,
+    sec = (h, f, ord) => { const x = L.filter(f); if (ord) x.sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id)); return x.length ? `<h3>${h} (${x.length})</h3>${x.map(row).join('')}` : '' };
+    return (sec('Favourites', t => t.state === 'fav', MyTools.favs) + sec('Tools', t => !t.state) + sec('Hidden', t => t.state === 'hide')) || `<p role="status">No tool matches “${esc(tq)}”.</p>` };
+  const toolsDraw = f => { $('pr-tools').innerHTML = toolRows(); if (f) pd.querySelector(f)?.focus() };
   function prefsDraw() { const y = pd.querySelector('.pp')?.scrollTop || 0, f = document.activeElement?.id;
     pd.innerHTML = `<div class="dh"><h2 id="pr-t">${Icon('settings')}Settings</h2><button class="ib" data-x aria-label="Close">${Icon('close')}</button></div><div class="pb"><div class="pn">${Object.entries(PAGES).map(([k, p]) => `<button data-page="${k}" aria-pressed="${k === page}">${Icon(p[0])}${p[1]}</button>`).join('')}</div><div class="pp">${PAGES[page][2]()}</div></div>`; pd.querySelector('.pp').scrollTop = y; if (f && $(f)) $(f).focus() }
-  const settings = p => { page = p || page; sure = false; note = ''; prefsDraw(); if (!pd.open) pd.showModal() };
+  const settings = p => { page = p || page; sure = false; note = ''; if (p !== 'tools') tq = ''; prefsDraw(); if (!pd.open) pd.showModal() };
   const beds = () => { for (const k in T) T[k].bed(Prefs.bed) };
   function change(k, v) {
     if (k === 'cols') Panels.setCols(v); else if (k === 'hints') Panels.setHints(v); else if (k === 'shine') document.querySelector('.shine:not(.lit) input').click();
     else if (k === 'printer') { const p = PR[v]; Prefs.set({printer: v, ...(p[1] ? {bedX: p[1], bedY: p[2], bedZ: p[3]} : {})}); if (p[1]) beds() }
     else if (/^bed/.test(k)) { Prefs.set({[k]: v, printer: 'own'}); beds() } else Prefs.set({[k]: v}); prefsDraw() }
   pd.addEventListener('click', e => { if (e.target === pd) return pd.close(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('x' in d) return pd.close(); if (d.page) return settings(d.page); if (d.set) return change(d.set, d.val);
+    if (d.tfav || d.thide) { MyTools.toggle(d.tfav || d.thide, d.tfav ? 'fav' : 'hide'); return toolsDraw(`[data-t${d.tfav ? 'fav' : 'hide'}="${d.tfav || d.thide}"]`) } if (d.act === 'showall') { MyTools.showAll(); return toolsDraw() }
     if (d.act === 'backup') { const data = {}; for (const k of mineKeys()) data[k] = localStorage.getItem(k); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({app: 'PLAyForge', version: 1, saved: new Date().toISOString(), data}, null, 1)])); a.download = `playforge-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); note = 'Backup saved.'; prefsDraw() }
     if (d.act === 'restore') bf.click();
     if (d.act === 'clear') { if (!sure) { sure = true; return prefsDraw() } mineKeys().forEach(k => localStorage.removeItem(k)); leave() } });
+  pd.addEventListener('input', e => { if (e.target.id === 'pr-find') { tq = e.target.value; toolsDraw() } });
   pd.addEventListener('change', e => { const t = e.target, k = t.dataset.set; if (!k) return; if (t.type === 'checkbox') return change(k, t.checked); if (t.type === 'number') { const v = parseFloat(t.value); return Number.isFinite(v) ? change(k, v) : prefsDraw() } change(k, t.value) });
-  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
+  const mineKeys = () => Object.keys(localStorage).filter(k => /^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand|align)-maker)/.test(k)), leave = () => { Shell.leaving = true; location.reload() };
   const bf = document.createElement('input'); bf.type = 'file'; bf.accept = '.json'; bf.hidden = true; bf.id = 'backup-file'; document.body.append(bf);
   bf.onchange = async () => { const f = bf.files[0]; bf.value = ''; if (!f) return; const was = {}; let o;
     try { o = JSON.parse(await smallText(f)); if (o.app !== 'PLAyForge' || !o.data || typeof o.data !== 'object') throw 0 } catch (e) { note = 'That file is not a PLAyForge backup.'; return prefsDraw() }
     for (const k of mineKeys()) was[k] = localStorage.getItem(k);
-    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
+    try { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (/^(playforge-|maker-|(star|coin|plaque|frame|art|handle|knife|vessel|base|case|wand|align)-maker)/.test(k) && typeof o.data[k] === 'string') localStorage.setItem(k, o.data[k]); leave() }
     catch (e) { mineKeys().forEach(k => localStorage.removeItem(k)); for (const k in was) localStorage.setItem(k, was[k]); note = 'The backup did not fit in this browser. Nothing was changed.'; prefsDraw() } };
 
   /* ---------- buttons and keys ---------- */
