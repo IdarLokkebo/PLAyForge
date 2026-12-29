@@ -254,3 +254,5 @@ body[data-tool=crafting]{--acc:var(--craft)}
 #artlib li div{display:flex;align-items:center;padding:0 4px 4px 10px;color:var(--mut);font-size:13px}#artlib li div span{flex:1}#artlib li .txt{margin:6px 8px 0;width:calc(100% - 16px);min-height:32px}
 #artlib .none{color:var(--mut);margin:6px 0 12px}#artlib .two .wide{flex:1}
 .sendto{display:grid;gap:8px;margin-bottom:12px}.sendto button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--ink)}.sendto button:hover{border-color:var(--acc)}.sendto small{color:var(--mut);font-size:13px}
+body[data-tool=align] .phase{display:none}
+body[data-tool=align][data-n="1"][data-phase=print] details[data-g=design]{display:block}

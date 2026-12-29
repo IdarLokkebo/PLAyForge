@@ -27,7 +27,9 @@ const seg = (k, label, o) => `<div class="seg${o.length > 3 ? ' many' : ''}">${l
 const help = (t, live) => `<p class="h${live ? ' live' : ''}">${t}</p>`;
 const same = (o, q) => { const a = AG.matrix(o), b = AG.matrix(q); return a.every((v, i) => Math.abs(v - b[i]) < .01) };
 const modelBody = () => `<button class="wide full" data-act="open">${MD ? 'Choose another model' : 'Open a model (STL, OBJ or 3MF)'}</button>` + (MD
-  ? help(`${esc(MD.name)}: ${MD.M.n.toLocaleString()} triangles, ${(MD.M.bb.max.map((v, i) => v - MD.M.bb.min[i])).map(mm).join(' × ')} mm`, 1) + seg('up', 'Which way is up in the file', [['z', 'Z'], ['y', 'Y'], ['x', 'X'], ['-z', 'Upside down']]) + `<div class="add"><button data-act="drop">Remove the model</button></div>`
+  ? help(`${esc(MD.name)}: ${MD.M.n.toLocaleString()} triangles, ${(MD.M.bb.max.map((v, i) => v - MD.M.bb.min[i])).map(mm).join(' × ')} mm`, 1) + seg('up', 'Which way is up in the file', [['z', 'Z'], ['y', 'Y'], ['x', 'X'], ['-z', 'Upside down']])
+    + `<div class="r"><label for="al-size">Size of the model</label><span class="num"><input type="number" id="al-size" data-sc min="0.01" max="100000" step="any" value="${+(MD.scale * 100).toFixed(2)}">%</span></div>` + (MD.rep && !fits(MD.rep) ? help('This model does not fit the bed at this angle.', 1) : '')
+    + `<div class="add"><button data-act="fit" ${MD.rep ? '' : 'disabled'}>Fit to the bed</button><button data-act="mm">Model is in metres: ×1000</button><button data-act="drop">Remove the model</button></div>`
   : help('Opens the model you want to print. It stays in this window and is not saved with the design, so open it again next time. You can also drop a file on the 3D view.', 1));
 const orientBody = () => sl('tilt') + sl('azim') + sl('spin') + `<div class="add"><button data-act="asis">As loaded</button><button data-act="flip">Upside down</button><button data-act="flat" ${MD ? '' : 'disabled'}>Largest flat face down</button><button data-act="fitspin" ${MD ? '' : 'disabled'}>Smallest footprint</button></div>`
   + help('Layer steps show on gentle slopes, such as the top of a head or an arm. Walls and flat faces stay smooth. Try a few angles and watch the Steps view change.', 1);
@@ -46,22 +48,26 @@ const secs = [
 const COLS = {1: [['model', 'orient', 'suggest', 'print', 'printer']], 2: [['model', 'orient', 'suggest'], ['print', 'printer']], 3: [['model', 'orient'], ['suggest'], ['print', 'printer']]};
 const opens = Panels.open('align-maker-open', ['model', 'orient', 'suggest']); opens.watch(root);
 const sums = () => secs.forEach(s => { const e = root.querySelector(`[data-sum="${s[0]}"]`); if (e) { const t = s[3](); if (e._t !== t) { e._t = t; e.innerHTML = t } } });
+let paneling = false;
 function panel() {
+  if (paneling) return; paneling = true; // taking out a focused box can fire its change event, which must not draw again
+  try { drawPanel() } finally { paneling = false } }
+function drawPanel() {
   const c = $('al-ctl'), ys = [...c.children].map(x => x.scrollTop), a = document.activeElement, f = a && root.contains(a) ? a.id : null;
-  c.innerHTML = COLS[Panels.n].map(col => `<div class="colm">${col.map(id => secs.find(s => s[0] === id)).map(([id, t, b]) => `<details ${Panels.attr(id)} ${opens.is(id) ? 'open' : ''}>${Panels.head(id, t)}<small data-sum="${id}"></small></summary><div>${b()}</div></details>`).join('')}</div>`).join('');
+  c.innerHTML = COLS[Panels.n].map(col => `<div class="colm">${col.map(id => secs.find(s => s[0] === id)).map(([id, t, b]) => `<details data-t="${id}" data-g="design" ${opens.is(id) ? 'open' : ''}>${Panels.head(id, t)}<small data-sum="${id}"></small></summary><div>${b()}</div></details>`).join('')}</div>`).join('');
   sums(); [...c.children].forEach((x, i) => x.scrollTop = ys[i] || 0); if (f && $(f)) $(f).focus({preventScroll: true}); steps() }
 const steps = () => { $('al-undo').disabled = !hist.length; $('al-redo').disabled = !fut.length };
 Panels.onChange(() => panel());
 function commit() { const s = strip(P); if (s === last) return; fut = []; hist.push(last); if (hist.length > 60) hist.shift(); last = s; try { localStorage.setItem(LS, s) } catch (e) {} steps() }
 let pend = 0; const soon = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; update() }) }; // a slider can fire faster than a big model can be worked out
-const later = () => { clearTimeout(ht); ht = setTimeout(commit, 500) }, hard = () => { panel(); update(); commit() };
+const later = () => { clearTimeout(ht); ht = setTimeout(commit, 500) }, hard = () => { update(); panel(); commit() };
 const load = o => { P = clean(o); SUG = null; if (MD) remount(); hard() };
 
 /* ---------- editing ---------- */
 const setP = (k, v) => { P[k] = v; if (['h', 'nozzle', 'ovh', 'up'].includes(k)) SUG = null };
 root.addEventListener('input', e => { const t = e.target, k = t.dataset.p; if (!k || !R[k]) return; const v = parseFloat(t.value); if (!Number.isFinite(v) || v < R[k][1] || v > R[k][2]) return;
   setP(k, v); root.querySelectorAll(`[data-p="${k}"]`).forEach(x => { if (x !== t) x.value = v }); sums(); soon(); later() });
-root.addEventListener('change', e => { if (e.target.id === 'al-lines' || e.target.id === 'al-edges') { P[e.target.id === 'al-lines' ? 'lines' : 'edges'] = e.target.checked; paint(); return commit() } if (e.target.dataset.p) { panel(); commit() } });
+root.addEventListener('change', e => { if (e.target.id === 'al-lines' || e.target.id === 'al-edges') { P[e.target.id === 'al-lines' ? 'lines' : 'edges'] = e.target.checked; paint(); return commit() } if (e.target.dataset.sc !== undefined) return resize(parseFloat(e.target.value) / 100); if (e.target.dataset.p) { panel(); commit() } });
 root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.v) return focusView(d.v);
   if (d.mode) { P.mode = d.mode; paint(); return commit() }
@@ -76,7 +82,10 @@ root.addEventListener('click', e => { const b = e.target.closest('button'); if (
     case 'flat': { const f = MD && AG.flatFaces(MD.M, 1)[0]; if (!f) return say('No large flat face was found.'); const o = AG.fromUp(f, AG.bestSpin(MD.M, f)); Object.assign(P, o); return hard() }
     case 'fitspin': if (MD) { const u = AG.upOf(P); Object.assign(P, AG.fromUp(u, AG.bestSpin(MD.M, u))); hard() } return;
     case 'find': return find();
+    case 'fit': if (MD && MD.rep) { const z = MD.rep.size, f = Math.min(P.bedZ / z[2], Math.max(Math.min(P.bedX / z[0], P.bedY / z[1]), Math.min(P.bedX / z[1], P.bedY / z[0]))) * .95; resize(MD.scale * f, `Scaled to ${(MD.scale * f * 100).toFixed(1)}% so it fits the bed.`) } return;
+    case 'mm': if (MD) resize(MD.scale * 1000, 'Made ×1000.'); return;
   } });
+function resize(k, msg) { if (!MD || !(k > 1e-6) || !(k < 1e6)) return panel(); MD.scale = k; SUG = null; remount(); if (msg) say(msg); hard() }
 const goto = s => { last = s; P = clean(JSON.parse(s)); SUG = null; if (MD) remount(); try { localStorage.setItem(LS, last) } catch (e) {} panel(); update() },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
 function focusView(id) { root.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); root.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id)); slopes(); ask() }
@@ -84,12 +93,19 @@ root.querySelectorAll('.v').forEach(v => v.addEventListener('click', () => { if 
 
 /* ---------- the model ---------- */
 // the file's own up axis, turned to z (the same turns as the Base maker)
-function upFix(t, up) { if (up === 'z') return t; const o = new Float32Array(t.length);
-  for (let i = 0; i < t.length; i += 3) { const x = t[i], y = t[i + 1], z = t[i + 2]; if (up === 'y') { o[i] = x; o[i + 1] = -z; o[i + 2] = y } else if (up === 'x') { o[i] = -z; o[i + 1] = y; o[i + 2] = x } else { o[i] = x; o[i + 1] = -y; o[i + 2] = -z } } return o }
+function upFix(t, up, k = 1) { if (up === 'z' && k === 1) return t; const o = new Float32Array(t.length);
+  for (let i = 0; i < t.length; i += 3) { const x = t[i] * k, y = t[i + 1] * k, z = t[i + 2] * k; if (up === 'z') { o[i] = x; o[i + 1] = y; o[i + 2] = z } else if (up === 'y') { o[i] = x; o[i + 1] = -z; o[i + 2] = y } else if (up === 'x') { o[i] = -z; o[i + 1] = y; o[i + 2] = x } else { o[i] = x; o[i + 1] = -y; o[i + 2] = -z } } return o }
+// a model in metres or centimetres arrives tiny: the unit that makes it 20 to 300 mm is the likely one
+function guessScale(raw) { let lo = [1e30, 1e30, 1e30], hi = [-1e30, -1e30, -1e30]; for (let i = 0; i < raw.length; i += 3) for (let k = 0; k < 3; k++) { const v = raw[i + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v }
+  const d = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); if (!(d > 0) || d >= 5) return {k: 1, d};
+  for (const k of [1000, 100, 10, 25.4]) if (d * k >= 20 && d * k <= 300) return {k, d}; return {k: 1, d} }
+function adopt(raw, name) { const g = guessScale(raw), M = AG.prep(upFix(raw, P.up, g.k)); MD = {raw, M, name, scale: g.k}; SUG = null; Object.assign(P, {tilt: 0, azim: 0, spin: 0}); clipAll = true; mount();
+  say(g.k === 1 ? `Opened ${name}` : `${name} was only ${g.d.toPrecision(2)} mm across, so it looks like ${g.k === 1000 ? 'metres' : g.k === 100 ? 'centimetres' : g.k === 25.4 ? 'inches' : 'a different unit'}. I made it ${g.k === 25.4 ? '' : '×'}${g.k} (${(g.d * g.k).toFixed(0)} mm). Change Size under Model if that is wrong.`); hard() }
 async function openModel(f) { if (!f) return;
-  try { say('Reading the model…'); const raw = await BaseModel.read(f); const M = AG.prep(upFix(raw, P.up)); MD = {raw, M, name: f.name}; SUG = null; Object.assign(P, {tilt: 0, azim: 0, spin: 0}); clipAll = true; mount(); say(`Opened ${f.name}`); hard() }
+  try { say('Reading the model…'); adopt(await BaseModel.read(f), f.name) }
   catch (x) { console.error(x); say(x && x.message || 'That model could not be read.') } }
-function remount() { try { MD.M = AG.prep(upFix(MD.raw, P.up)); mount() } catch (x) { say(x.message) } }
+function remount() { try { MD.M = AG.prep(upFix(MD.raw, P.up, MD.scale)); mount() } catch (x) { say(x.message) } }
+const fits = r => r.size[2] <= P.bedZ && (r.size[0] <= P.bedX && r.size[1] <= P.bedY || r.size[0] <= P.bedY && r.size[1] <= P.bedX);
 $('al-model').onchange = e => { const f = e.target.files[0]; e.target.value = ''; openModel(f) };
 $('al-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const o = JSON.parse(await smallText(f)); if (!o || typeof o.tilt !== 'number') throw 0; load(o); say(`Opened ${f.name}`) } catch (x) { say('That file is not an Align design.') } };
@@ -159,9 +175,9 @@ function update() {
   const empty = $('al-empty'); empty.hidden = !!MD; if (!MD) { $('al-st').textContent = ren ? 'No model yet' : 'This browser cannot show 3D.'; $('al-notes').textContent = ''; $('al-clipbar').hidden = true; slopes(); paint(); Shell.tell('align'); return }
   const s = set(), pl = MD.pl = AG.place(MD.M, P), e = pl.R; mesh.matrix.set(e[0], e[1], e[2], pl.t[0], e[3], e[4], e[5], pl.t[1], e[6], e[7], e[8], pl.t[2], 0, 0, 0, 1); mesh.matrixWorldNeedsUpdate = true;
   const r = MD.rep = AG.report(MD.M, P, s); clip(); paint(); slopes();
-  const fits = r.size[2] <= P.bedZ && (r.size[0] <= P.bedX && r.size[1] <= P.bedY || r.size[0] <= P.bedY && r.size[1] <= P.bedX);
+  const ok = fits(r);
   const n = $('al-notes'); n.textContent = '';
-  for (const t of [`${r.size.map(mm).join(' × ')} mm, ${r.layers.toLocaleString()} layers at ${P.h} mm. ${fits ? 'Fits the bed.' : 'Does not fit the bed at this angle.'}`,
+  for (const t of [`${r.size.map(mm).join(' × ')} mm, ${r.layers.toLocaleString()} layers at ${P.h} mm. ${ok ? 'Fits the bed.' : 'Does not fit the bed at this angle. Fit to the bed under Model scales it down.'}`,
     `Layer steps show on ${pct(r.seen)} of the surface. About ${pct(r.support)} (${(r.supportMm2 / 100).toFixed(1)} cm²) leans out past ${P.ovh}° and needs support.`, `${pct(r.bed)} of the surface lies on the plate.`]) { const l = document.createElement('li'); l.textContent = t; n.append(l) }
   $('al-st').textContent = `${r.size.map(mm).join(' × ')} mm, about ${(MD.M.vol * .00124).toFixed(0)} g`; Shell.tell('align'); sums(); ask() }
 
@@ -198,6 +214,6 @@ Prefs.onChange(() => { gridBuild(); ask() });
 Shell.add('align', {base, json: () => strip(P), load, undo, redo, reset: () => { load(DEF()) }, openFile: () => $('al-file').click(), say, save, vol: () => MD ? MD.M.vol : 0, bed: o => { Object.assign(P, {bedX: o.bedX, bedY: o.bedY, bedZ: o.bedZ}); gridBuild(); panel(); update() },
   home() { yaw = .5; pit = .6; zoom = 1; ask() }, canvas() { render(); return ren && ren.domElement }, draw() { gridBuild(); slopes(); render() }});
 sharedManifold().then(w => { SG = StarGeom(THREE, w); $('al-st').textContent = MD ? $('al-st').textContent : 'No model yet' }).catch(e => { console.error(e); $('al-st').textContent = 'The modeller could not start in this browser.' });
-globalThis.__align = {get ren() { return ren }, get mesh() { return mesh }, get cam() { return cam }, get P() { return P }, get MD() { return MD }, get SUG() { return SUG }, setModel: (tris, name = 'test') => { MD = {raw: tris, M: AG.prep(upFix(tris, P.up)), name}; SUG = null; mount(); hard() }, set: o => { P = clean({...P, ...o}); SUG = null; if (MD) remount(); hard() }, find: () => { find(); return new Promise(r => { const t = setInterval(() => { if (!busy) { clearInterval(t); r(SUG) } }, 20) }) },
+globalThis.__align = {get ren() { return ren }, get mesh() { return mesh }, get cam() { return cam }, get P() { return P }, get MD() { return MD }, get SUG() { return SUG }, setModel: (tris, name = 'test') => { MD = {raw: tris, M: AG.prep(upFix(tris, P.up)), name, scale: 1}; SUG = null; mount(); hard() }, adopt, resize, set: o => { P = clean({...P, ...o}); SUG = null; if (MD) remount(); hard() }, find: () => { find(); return new Promise(r => { const t = setInterval(() => { if (!busy) { clearInterval(t); r(SUG) } }, 20) }) },
   out: ext => out(ext), mode: m => { P.mode = m; paint() }, get U() { return U }, bytes: ext => { const o = AG.oriented(MD.M, P), part = {name: 'x', rgb: [.8, .8, .8], tris: o.tris}; return ext === 'stl' ? SG.stl([part]) : SG.mf3([part], [P.bedX, P.bedY]) }};
 }
