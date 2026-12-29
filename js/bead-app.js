@@ -171,7 +171,7 @@ function mapSvg(legend) {
   const pad = p * 1.2, w = x1 - x0 + 2 * pad, h = y1 - y0 + 2 * pad, fs = Math.max(p * 1.5, w / 34), used = X.counts.map((k, c) => k && c ? c : 0).filter(Boolean), lh = legend ? (used.length + 3) * fs * 1.7 : 0;
   let o = q.map(a => a.c ? `<circle cx="${(a.x - x0 + pad).toFixed(2)}" cy="${(y1 - a.y + pad).toFixed(2)}" r="${(P.bd / 2 * .94).toFixed(2)}" fill="${P.colors[a.c - 1].hex}" stroke="${dark(P.colors[a.c - 1].hex)}" stroke-width="${(p * .05).toFixed(2)}"/>`
     : `<circle cx="${(a.x - x0 + pad).toFixed(2)}" cy="${(y1 - a.y + pad).toFixed(2)}" r="${(p * .09).toFixed(2)}" fill="#8a8f98" fill-opacity=".6"/>`).join('');
-  if (legend) { let y = h + fs * 1.6; o += `<text x="${pad}" y="${y}" font-size="${fs * 1.2}" font-family="sans-serif" font-weight="700">${esc(BEAD_PATTERNS[P.pattern].name)}, ${P.n} beads across</text>`;
+  if (legend) { let y = h + fs * 1.6; o += `<text x="${pad}" y="${y}" font-size="${fs * 1.2}" font-family="sans-serif" font-weight="700">${esc(BEAD_PATTERNS[P.pattern].name)}, ${X.mapN || P.n} beads across</text>`;
     for (const c of used) { y += fs * 1.7; o += `<circle cx="${pad + fs * .5}" cy="${y - fs * .35}" r="${fs * .45}" fill="${P.colors[c - 1].hex}" stroke="${dark(P.colors[c - 1].hex)}" stroke-width="${fs * .06}"/><text x="${pad + fs * 1.4}" y="${y}" font-size="${fs}" font-family="sans-serif">${esc(P.colors[c - 1].name)}: ${X.counts[c]}</text>` }
     y += fs * 1.7; o += `<text x="${pad}" y="${y}" font-size="${fs}" font-family="sans-serif" font-weight="700">Total: ${X.beads} beads${P.mirror ? ' (mirrored)' : ''}</text>` }
   return {vb: `0 0 ${w.toFixed(2)} ${(h + lh).toFixed(2)}`, w, h: h + lh, body: o} }
@@ -216,7 +216,7 @@ function paperDoc() {
   const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}mm" height="${PH}mm" viewBox="0 0 ${PW} ${PH}" font-family="sans-serif"><rect width="${PW}" height="${PH}" fill="#fff"/>${body}</svg>`;
   const used = X.counts.map((k, c) => k && c ? c : 0).filter(Boolean), pages = [];
   // page 1: how to use it, a test square and the colours
-  let o = `<text x="${M}" y="${M + 6}" font-size="6" font-weight="700">${name}</text><text x="${M}" y="${M + 13}" font-size="3.6">${P.n} beads across, ${X.beads} beads, ${p} mm between pegs. ${cols} × ${rows} page${cols * rows > 1 ? 's' : ''} at true size.</text>`
+  let o = `<text x="${M}" y="${M + 6}" font-size="6" font-weight="700">${name}</text><text x="${M}" y="${M + 13}" font-size="3.6">${X.mapN || P.n} beads across, ${X.beads} beads, ${p} mm between pegs. ${cols} × ${rows} page${cols * rows > 1 ? 's' : ''} at true size.</text>`
     + `<rect x="${M}" y="${M + 20}" width="50" height="50" fill="none" stroke="#000" stroke-width=".4"/><text x="${M + 25}" y="${M + 47}" font-size="3.4" text-anchor="middle">This square must measure</text><text x="${M + 25}" y="${M + 52}" font-size="3.4" text-anchor="middle">50 × 50 mm.</text>`
     + `<text x="${M + 60}" y="${M + 25}" font-size="3">Print at 100%, not "fit to page". If the square is not 50 mm, the printer</text><text x="${M + 60}" y="${M + 30}" font-size="3">has scaled the page and the beads will not line up with the pegs.</text>`
     + `<text x="${M + 60}" y="${M + 40}" font-size="3">Tape the pages to the back of the see-through board, printed side to the board,</text><text x="${M + 60}" y="${M + 45}" font-size="3">and place the beads looking down through it. The corner marks show where pages meet.</text>`;
