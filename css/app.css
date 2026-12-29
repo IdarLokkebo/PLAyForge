@@ -235,3 +235,5 @@ dialog h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}dialo
 /* Crafting tools */
 :root{--craft:light-dark(#a4413a,#f2a096)}
 body[data-tool=crafting]{--acc:var(--craft)}
+body[data-tool=align] .phase{display:none}
+body[data-tool=align][data-n="1"][data-phase=print] details[data-g=design]{display:block}
