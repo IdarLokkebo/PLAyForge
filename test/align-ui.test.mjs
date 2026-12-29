@@ -35,6 +35,9 @@ await page.click('[data-mode=steps]'); ok('the steps view shows a legend and col
 await page.click('[data-mode=over]'); ok('the overhang view has its own legend', await ev(() => /Overhangs/.test(document.getElementById('al-lgd').textContent)));
 await page.click('[data-mode=shaded]'); ok('the plain view has no legend', await ev(() => document.getElementById('al-lgd').hidden));
 await page.click('#tool-align .shine.lit'); ok('layer lines turn on and are saved', await ev(() => __align.U.uLines.value === 1 && __align.P.lines));
+ok('sharp lines are off by default', await ev(() => __align.U.uEdges.value === 0 && !__align.P.edges && !document.getElementById('al-edges').checked));
+await page.click('#tool-align label:has(#al-edges)'); ok('sharp lines turn on and are saved', await ev(() => __align.U.uEdges.value === 1 && __align.P.edges && JSON.parse(localStorage.getItem('align-maker-1')).edges === true));
+await page.click('#tool-align label:has(#al-edges)'); ok('and off again', await ev(() => __align.U.uEdges.value === 0));
 ok('a layer slider appears', await ev(() => !document.getElementById('al-clipbar').hidden && +document.getElementById('al-clip').max > 100));
 await page.fill('#al-clip', '40'); await page.dispatchEvent('#al-clip', 'input'); ok('the layer slider cuts the model', await ev(() => __align.U.uClip.value < 10 && /40 of/.test(document.getElementById('al-clipn').textContent)));
 await ev(() => { const c = document.getElementById('al-clip'); c.value = c.max; c.dispatchEvent(new Event('input', {bubbles: true})) }); ok('the top layer shows everything again', await ev(() => __align.U.uClip.value > 1e8));

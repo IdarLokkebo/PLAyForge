@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), root = $('tool-align'), LS = 'align
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
 /* ---------- the design: angle and print settings (the model itself is not saved) ---------- */
-const DEF = () => ({up: 'z', tilt: 0, azim: 0, spin: 0, h: .2, nozzle: .4, ovh: 45, mode: 'shaded', lines: false, wd: 70, ws: 50, wt: 20, wg: 30, bedX: Prefs.v.bedX, bedY: Prefs.v.bedY, bedZ: Prefs.v.bedZ});
+const DEF = () => ({up: 'z', tilt: 0, azim: 0, spin: 0, h: .2, nozzle: .4, ovh: 45, mode: 'shaded', lines: false, edges: false, wd: 70, ws: 50, wt: 20, wg: 30, bedX: Prefs.v.bedX, bedY: Prefs.v.bedY, bedZ: Prefs.v.bedZ});
 /* [label, min, max, step, unit] */
 const R = {tilt: ['Tilt', 0, 180, 1, '°'], azim: ['Tilt towards', -180, 180, 1, '°'], spin: ['Turn', -180, 180, 1, '°'], h: ['Layer height', .04, .6, .01, 'mm'], ovh: ['Overhang limit', 20, 70, 1, '°'],
   wd: ['Smooth surfaces', 0, 100, 1, ''], ws: ['Fewer supports', 0, 100, 1, ''], wt: ['Low and quick', 0, 100, 1, ''], wg: ['Grip on the plate', 0, 100, 1, ''], bedX: ['Bed width', 100, 500, 1, 'mm'], bedY: ['Bed depth', 100, 500, 1, 'mm'], bedZ: ['Print height', 100, 500, 1, 'mm']};
@@ -61,7 +61,7 @@ const load = o => { P = clean(o); SUG = null; if (MD) remount(); hard() };
 const setP = (k, v) => { P[k] = v; if (['h', 'nozzle', 'ovh', 'up'].includes(k)) SUG = null };
 root.addEventListener('input', e => { const t = e.target, k = t.dataset.p; if (!k || !R[k]) return; const v = parseFloat(t.value); if (!Number.isFinite(v) || v < R[k][1] || v > R[k][2]) return;
   setP(k, v); root.querySelectorAll(`[data-p="${k}"]`).forEach(x => { if (x !== t) x.value = v }); sums(); soon(); later() });
-root.addEventListener('change', e => { if (e.target.id === 'al-lines') { P.lines = e.target.checked; paint(); return commit() } if (e.target.dataset.p) { panel(); commit() } });
+root.addEventListener('change', e => { if (e.target.id === 'al-lines' || e.target.id === 'al-edges') { P[e.target.id === 'al-lines' ? 'lines' : 'edges'] = e.target.checked; paint(); return commit() } if (e.target.dataset.p) { panel(); commit() } });
 root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.v) return focusView(d.v);
   if (d.mode) { P.mode = d.mode; paint(); return commit() }
@@ -106,14 +106,17 @@ try { ren = new THREE.WebGLRenderer({antialias: true, alpha: true}); ren.setPixe
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 1, 12000); cam.up.set(0, 0, 1); scene.add(cam);
 const all = new THREE.Group(); scene.add(all);
 let yaw = .5, pit = .6, zoom = 1, raf = 0, mesh = null, grid = null, geo = null;
-const U = {uH: {value: .2}, uMode: {value: 0}, uLines: {value: 0}, uClip: {value: 1e9}, uBase: {value: new THREE.Color('#c4c8cf')}};
+const U = {uH: {value: .2}, uMode: {value: 0}, uLines: {value: 0}, uEdges: {value: 0}, uClip: {value: 1e9}, uBase: {value: new THREE.Color('#c4c8cf')}};
 const mat = new THREE.ShaderMaterial({uniforms: U, side: THREE.DoubleSide,
   vertexShader: 'attribute vec3 heat; varying vec3 vN; varying vec3 vC; varying float vZ; void main(){ vN = normalize(normalMatrix * normal); vC = heat; vec4 w = modelMatrix * vec4(position,1.0); vZ = w.z; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `uniform float uH, uClip, uLines; uniform int uMode; uniform vec3 uBase; varying vec3 vN; varying vec3 vC; varying float vZ;
+  fragmentShader: `uniform float uH, uClip, uLines, uEdges; uniform int uMode; uniform vec3 uBase; varying vec3 vN; varying vec3 vC; varying float vZ;
     void main(){ if (vZ > uClip) discard; if (!gl_FrontFacing && uClip < 1e8) { gl_FragColor = vec4(.96,.62,.28,1.0); return; }
       vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float l = .38 + .55 * max(dot(n, normalize(vec3(-.4,.55,.75))), 0.0) + .25 * max(dot(n, normalize(vec3(.7,-.2,.4))), 0.0);
       vec3 c = uMode == 0 ? uBase * l : mix(vC * (.5 + .5 * l), vC, .35);
       if (uLines > .5) { float q = vZ / uH, t = fract(q), w = fwidth(q), fade = 1.0 - smoothstep(.25, .7, w); c *= 1.0 - .38 * fade * (1.0 - smoothstep(0.0, .22, t)); c *= 1.0 - .05 * fade * step(.5, fract(q * .5)); }
+      if (uEdges > .5) { float q = vZ / uH, w = max(fwidth(q), 1e-6), d = abs(fract(q + .5) - .5) / w, line = (1.0 - smoothstep(.4, 1.3, d)) * (1.0 - smoothstep(.22, .42, w)); // a thin line at every layer, as sharp as the screen allows
+        float Q = q / 10.0, W = w / 10.0, D = abs(fract(Q + .5) - .5) / W, major = (1.0 - smoothstep(.6, 1.8, D)) * (1.0 - smoothstep(.22, .42, W)); // and a stronger one every ten layers
+        c = mix(c, vec3(.03, .04, .06), clamp(max(line * .8, major), 0.0, 1.0)); }
       gl_FragColor = vec4(c, 1.0); }`});
 function gridBuild() { if (grid) { all.remove(grid); grid.geometry.dispose(); grid.material.dispose() }
   const w = P.bedX, d = P.bedY, pts = []; for (let x = -Math.floor(w / 20) * 10; x <= w / 2 + 1e-6; x += 10) pts.push(x, -d / 2, 0, x, d / 2, 0); for (let y = -Math.floor(d / 20) * 10; y <= d / 2 + 1e-6; y += 10) pts.push(-w / 2, y, 0, w / 2, y, 0);
@@ -141,8 +144,8 @@ new ResizeObserver(() => { slopes(); render() }).observe(host.parentNode); new R
 addEventListener('hashchange', () => { if (!root.hidden) { slopes(); ask() } });
 
 /* the look of the model: mode, layer lines, section */
-function paint() { const m = P.mode; U.uMode.value = m === 'shaded' ? 0 : 1; U.uLines.value = P.lines ? 1 : 0; U.uH.value = P.h; U.uClip.value = MD && !clipAll ? clipN * P.h - 1e-4 : 1e9;
-  root.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('al-lines').checked = P.lines;
+function paint() { const m = P.mode; U.uMode.value = m === 'shaded' ? 0 : 1; U.uLines.value = P.lines ? 1 : 0; U.uEdges.value = P.edges ? 1 : 0; U.uH.value = P.h; U.uClip.value = MD && !clipAll ? clipN * P.h - 1e-4 : 1e9;
+  root.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('al-lines').checked = P.lines; $('al-edges').checked = P.edges;
   if (MD && m !== 'shaded' && buf) { AG.heat(MD.M, P, set(), m, buf); geo.attributes.heat.needsUpdate = true }
   const g = $('al-lgd'); g.hidden = !MD || m === 'shaded';
   if (m === 'steps') g.innerHTML = `Layer steps<i></i><span><span>none</span><span>tall</span></span><span style="display:block;margin-top:3px">Red: steps as tall as a ${AG.STEP_RED} mm layer</span>`;
