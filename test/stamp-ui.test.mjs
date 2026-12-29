@@ -42,6 +42,18 @@ await page.selectOption('#sp-which', 'all');
 const stl = await ev(() => __stamp.out('stl', 'all').length), step = await ev(() => String(__stamp.out('step', 'p2').length));
 ok('STL export of all parts', stl > 5000); ok('STEP export of the base', +step > 1000);
 ok('design round trip, with the picture', await ev(() => { const a = JSON.stringify(__stamp.P); __stamp.set({rn: 5}); __stamp.set(JSON.parse(a)); return JSON.stringify(__stamp.P) === a }));
+// saving: a pad with the user's own picture is kept in My designs and comes back
+await ev(() => __stamp.set({item: 'pad', ptype: 'svg', pshape: 'follow'}));
+await page.keyboard.press('Control+s'); await page.waitForSelector('#sh-n'); await page.fill('#sh-n', 'Heart pad'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+ok('a pad design is saved in My designs with its picture', await ev(() => { const l = JSON.parse(localStorage.getItem('playforge-designs') || '[]').filter(q => q.tool === 'stamps' && q.name === 'Heart pad'); return l.length === 1 && JSON.parse(l[0].json).svg?.all?.length > 0 }));
+await ev(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+await ev(() => __stamp.set({item: 'roller', rpat: 'dots'}));
+await page.keyboard.press('Control+s'); await page.waitForSelector('#sh-n'); await page.click('button[data-load]'); await page.waitForTimeout(500);
+ok('and it opens again later', await ev(() => __stamp.P.item === 'pad' && __stamp.P.pshape === 'follow' && !!__stamp.P.svg));
+ok('the art library lists Stamps in Send to', await ev(() => ArtLib.targets.has('stamps')));
+await ev(() => ArtLib.add({name: 'Star', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#000" d="M50 5l12 28 30 3-23 20 7 30-26-16-26 16 7-30L8 36l30-3z"/></svg>'}));
+await ev(() => { const q = ArtLib.items[0]; ArtLib.go('stamps', q.svg, q.name) }); await page.waitForTimeout(900);
+ok('Send to puts a library picture on the pad', await ev(() => __stamp.P.ptype === 'svg' && __stamp.P.svg.all.length === 1));
 ok('Stamps has a rail link', await ev(() => !!document.querySelector('.tools a[href="#stamps"]')));
 ok('no errors on the page', bad.length === 0); bad.forEach(b => console.log('  ' + b));
 console.log(fails ? `${fails} of ${n} failed` : `All ${n} stamp page checks passed`);

@@ -1,6 +1,6 @@
 # Stamp maker
 
-New 29 Dec 2026 (version 0.9.0). Tab: Stamps (Artwork group). Files: `js/stamp-geom.js` (geometry), `js/stamp-app.js` (controls, 3D view, export), tests `npm run test:stamps` (geometry, in Node) and `npm run test:stamps-ui` (the page, in Chrome). **Status: checked in software only. Nothing is printed, so every size, play and bump value is untested.**
+New 29 Dec 2026 (version 0.10.0). Tab: Stamps (Artwork group). Files: `js/stamp-geom.js` (geometry), `js/stamp-app.js` (controls, 3D view, export), tests `npm run test:stamps` (geometry, in Node) and `npm run test:stamps-ui` (the page, in Chrome). **Status: checked in software only. Nothing is printed, so every size, play and bump value is untested.**
 
 ## Idea
 Stamps for putting figures on surfaces (clay, paint, model bases), not for envelopes. A stamp is three parts that click together, so one holder can be used with many pads:
@@ -20,9 +20,12 @@ Rollers are made in the same tab: a plain pattern roller, or a soft sleeve over 
 ## Roller
 Patterns: straight ribs, spiral ribs, diamond knurl, dots, stars, diamonds, or your own SVG repeated round the roller. Repeats, motif size, gap, stagger and a plain end margin are adjustable. The motif is made smaller if it would touch its neighbours. Prints standing on one end. Bore 6.3 mm by default (a 6 mm axle, such as a mini paint roller frame). **Soft sleeve on a hard core:** the sleeve slides over the core with a play of 0.2 mm and stops at a flange. **Fork handle and axle pin:** flat parts, glued at the pin end. This is the base for pattern rollers for bases and backgrounds later.
 
+## Pictures, saving and the art library
+- **Choose a picture (SVG)** offers the shared art library first (the SVG tools update), with a button to pick a file instead. Stamps is also a **Send to** target, so a drawing from Trace or the library goes straight onto a pad (or a roller, when the roller is open).
+- **Saving:** File > My designs keeps each design by name in this browser, with its own picture inside, and opens it again later. Make one design per pad (for example "Heart pad", "Honeycomb pad") and reopen it when you want to print another copy or change the size. File > Save to a file works the same way. The picture is stored in the design, so it stays even if the library entry is deleted.
+
 ## Not done yet
 - Everything is unprinted: peg and bump fit, pad snap, TPU pad thickness on a rocker, roller bore.
 - Compound curves (a domed stamp) are not possible with flat pads, so only one-way curves are made.
-- Pads or rollers that use the shared SVG library of the SVG tools update (when that lands): for now a picture is chosen from a file here.
 - A rolling stamp with a pad that wraps round a roller (a flat pattern bent on a roller) is not made. Rollers use repeated motifs or ribs.
 - Seamless photo textures on rollers, and an assembled view of the parts.

@@ -184,6 +184,7 @@ $('fr-svg').onchange = async e => { const f = e.target.files[0]; e.target.value 
   const nm = f.name.replace(/\.svg$/i, '').slice(0, 40) || 'Drawing', svg = drawing(s);
   if (svgFor === 'replace' && cur()) Object.assign(cur(), {svg, name: nm}); else { const z = +(P.pw * .6).toFixed(1), n = it({kind: 'svg', svg, name: nm, size: z, gap: +(z * 1.3).toFixed(1), clear: Math.round(P.pw * .8), slot: P.colors.length > 1 ? (P.slot + 1) % P.colors.length : 0}); P.orn.push(n); sel = n.id }
   say(`Added ${nm}`); hard() };
+ArtLib.target('frames', 'Frames', 'Adds it as an ornament on the frame', (s, n) => { svgFor = 'add'; ArtLib.feed($('fr-svg'), s, n) });
 const goto = s => { last = s; const i = P.orn.findIndex(q => q.id === sel); P = clean(JSON.parse(s)); sel = (P.orn[i] || P.orn[0])?.id || null; pt = Math.min(pt, P.nodes.length - 1); try { localStorage.setItem(LS, last) } catch (e) {} panel(); profile(); kick(1) },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
 function focusView(id) { root.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); root.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id)); draw2d(); ask() }

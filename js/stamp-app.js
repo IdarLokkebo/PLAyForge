@@ -144,6 +144,7 @@ $('sp-svg').onchange = async e => { const f = e.target.files[0]; e.target.value 
   let s = null; try { s = f.size < 6e6 ? CG.parseSvg(await f.text()) : null } catch (x) { console.error(x) }
   if (!s || !s.all.length) return say('No filled shapes were found in that SVG. Turn text and lines into outlines and try again.');
   P.svg = drawing(s); P.only = -1; if (P.item === 'roller') P.rpat = 'svg'; else P.ptype = 'svg'; say(`Loaded ${f.name}`); hard() };
+ArtLib.target('stamps', 'Stamps', 'Uses it as the picture on a stamp pad, or on a roller', (s, n) => { if (P.item === 'holder') { P.item = 'kit'; panel() } ArtLib.feed($('sp-svg'), s, n) });
 const goto = s => { last = s; P = clean(JSON.parse(s)); try { localStorage.setItem(LS, last) } catch (e) {} panel(); kick(1) },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
 root.querySelectorAll('.v').forEach(v => v.addEventListener('click', () => ask()));
