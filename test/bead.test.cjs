@@ -22,8 +22,10 @@ const only = process.argv[2];
       if (want.warn && !X.notes.some(q => want.warn.test(q))) why.push('missing warning ' + want.warn);
       if (X.beads < 20) why.push('too few beads: ' + X.beads) }
     if (why.length) { fails++; console.log('FAIL ' + name + ': ' + why.join('; ')) } else console.log(`ok   ${name} (${Date.now() - t0} ms${X.pegs ? ', ' + X.pegs.length + ' pegs, ' + X.beads + ' beads' : ''})`) };
-  for (const pattern of ['front', 'side']) for (const grid of ['square', 'offset', 'circular']) for (const outline of ['box', 'round', 'hex', 'shape'])
+  for (const pattern of ['front', 'side']) for (const grid of ['square', 'offset', 'circular']) for (const outline of ['box', 'round', 'hex', 'star', 'shape'])
     run(`${pattern} ${grid} ${outline}`, {pattern, grid, outline, n: 24}, {shape: outline === 'shape'});
+  run('six pointed star', {outline: 'star', points: 6, n: 24});
+  run('star set by hand', {outline: 'star', size: 'set', rings: 16, n: 20, grid: 'offset'});
   run('midi beads', {...BEAD_SIZES.midi, bead: 'midi', n: 20});
   run('mirror', {mirror: true, n: 24});
   run('square box set by hand, exact pegs', {size: 'set', bx: 29, by: 29, n: 24}, {pegs: 841});

@@ -33,6 +33,8 @@ ok('STL export of a stencil', stl > 1000); ok('STEP export of the board', +step 
 ok('the colour map has a legend and counts', await ev(() => { const m = __bead.map(); return m.body.includes('Total:') && m.body.includes('Deep red') }));
 await opn('board'); await page.click('#tool-beads [data-seg="grid"][data-val="offset"]'); await page.waitForTimeout(800);
 ok('offset grid builds', await ev(() => __bead.P.grid === 'offset' && !__bead.X.empty));
+await page.click('#tool-beads [data-seg="outline"][data-val="star"]'); await page.waitForTimeout(1200);
+ok('star board builds', await ev(() => __bead.P.outline === 'star' && !__bead.X.empty && __bead.X.pegs.length > 100));
 await opn('beads'); await page.click('#tool-beads [data-seg="bead"][data-val="midi"]'); await page.waitForTimeout(800);
 ok('midi size sets the distance between pegs to 5 mm', await ev(() => __bead.P.pitch === 5 && __bead.P.bead === 'midi'));
 ok('design round trip', await ev(() => { const a = JSON.stringify(__bead.P); __bead.set({n: 40}); __bead.set(JSON.parse(a)); return JSON.stringify(__bead.P) === a }));

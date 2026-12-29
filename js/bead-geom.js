@@ -9,7 +9,7 @@ globalThis.BEAD_SIZES = {
 globalThis.BEAD_DEFAULTS = () => ({
   pattern: 'front', n: 30, mirror: false,                    // pattern, beads across, mirror it for fusing
   bead: 'mini', ...BEAD_SIZES.mini,                          // bead size preset, then pitch, bead diameter and height, peg diameter and height
-  taper: .15, plate: 1.6, edge: 1.2, cr: 3,                  // peg taper, board thickness, border outside the outer beads, corner rounding
+  points: 5, taper: .15, plate: 1.6, edge: 1.2, cr: 3,                  // peg taper, board thickness, border outside the outer beads, corner rounding
   grid: 'square', outline: 'box', size: 'fit', margin: 2,    // peg layout, board outline, fit to the pattern or set by hand, beads of border
   bx: 29, by: 29, rings: 14,                                 // size set by hand: pegs across and down, or rings of pegs
   st: .6, play: .25, pclr: .2,                               // stencil thickness, play round a bead, play round a peg
@@ -50,6 +50,12 @@ globalThis.BEAD_PATTERNS = {
     if (y < .52 && Math.abs(x - .04 * Math.sin(y * 5.5)) < Math.max(.035, px * .6)) return 5;
     return 0 }}};
 
+/* A chubby star for board outlines: n points (5 or 6), one tip up, radius R to the tips. */
+globalThis.beadStar = (R, n) => { const k = n === 6 ? .58 : .55; return [...Array(2 * n)].map((_, i) => { const a = Math.PI / 2 + i * Math.PI / n, r = i % 2 ? R * k : R; return [r * Math.cos(a), r * Math.sin(a)] }) };
+const inPoly = (x, y, pl) => { let c = false; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const [xi, yi] = pl[i], [xj, yj] = pl[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c } return c };
+// the tip radius at which a circle of radius r just fits inside the star
+const starFit = (n, r) => { const u = beadStar(1, n); let d = 1e9; for (let i = 0; i < u.length; i++) { const [ax, ay] = u[i], [bx, by] = u[(i + 1) % u.length], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy))); d = Math.min(d, Math.hypot(ax + t * dx, ay + t * dy)) } return r / d };
+
 /* Where the pegs are, and which colour each bead has. Pure, so the tests and the page share it. */
 globalThis.beadLayout = P => {
   const p = P.pitch, PT = BEAD_PATTERNS[P.pattern] || BEAD_PATTERNS.front, asp = PT.asp, W = P.n * p, H = W * asp, rf = P.grid === 'offset' ? Math.sqrt(3) / 2 : 1;
@@ -64,8 +70,10 @@ globalThis.beadLayout = P => {
     const bx = fit ? P.n + 2 * m : P.bx, by = fit ? rows + 2 * m : P.by; reg.HX = (bx - 1) * p / 2 + (P.grid === 'offset' ? p / 4 : 0); reg.HY = (by - 1) * p * rf / 2;
     if (P.grid === 'circular') { disc(Math.ceil(Math.hypot(reg.HX, reg.HY) / p)); keep = q => Math.abs(q.x) <= reg.HX + 1e-6 && Math.abs(q.y) <= reg.HY + 1e-6 } else box(bx, by) }
   else {
-    if (P.grid === 'circular') disc(Math.ceil(R0 / p)); else box(2 * Math.ceil(R0 / p) + 1, 2 * Math.ceil(R0 / (p * rf)) + 1);
-    keep = P.outline === 'round' ? q => Math.hypot(q.x, q.y) <= R0 + 1e-6 : q => Math.abs(q.y) <= R0 * Math.sqrt(3) / 2 + 1e-6 && Math.sqrt(3) * Math.abs(q.x) + Math.abs(q.y) <= Math.sqrt(3) * R0 + 1e-6 }
+    let RR = R0, poly = null;
+    if (P.outline === 'star') { RR = fit ? starFit(P.points, R0) : R0; poly = beadStar(RR, P.points); reg.R = RR }
+    if (P.grid === 'circular') disc(Math.ceil(RR / p)); else box(2 * Math.ceil(RR / p) + 1, 2 * Math.ceil(RR / (p * rf)) + 1);
+    keep = P.outline === 'round' ? q => Math.hypot(q.x, q.y) <= RR + 1e-6 : P.outline === 'star' ? q => inPoly(q.x, q.y, poly) : q => Math.abs(q.y) <= RR * Math.sqrt(3) / 2 + 1e-6 && Math.sqrt(3) * Math.abs(q.x) + Math.abs(q.y) <= Math.sqrt(3) * RR + 1e-6 }
   for (const q of pegs) { const u = (P.mirror ? -q.x : q.x) / W + .5, v = q.y / H + .5; q.c = u >= 0 && u <= 1 && v >= 0 && v <= 1 ? PT.f(u, v, 1 / P.n) | 0 : 0 }
   const all = pegs.filter(keep), counts = [0, 0, 0, 0, 0, 0, 0]; all.forEach(q => counts[q.c]++);
   const x0 = Math.min(...all.map(q => q.x)), x1 = Math.max(...all.map(q => q.x)), y0 = Math.min(...all.map(q => q.y)), y1 = Math.max(...all.map(q => q.y));
@@ -89,6 +97,7 @@ function prep(P) {
   if (!pegs.length) return {L};
   if (o.kind === 'shape') out = U(pegs.map(q => circ(Math.max(r0, p * .72), q.x, q.y)));
   else if (o.kind === 'round') out = K(CS.circle(o.R + r0, 96));
+  else if (o.kind === 'star') out = K(K(CS.ofPolygons([beadStar(o.R, P.points)])).offset(r0, 'Round', 2, 16));
   else if (o.kind === 'hex') out = ngon(o.R + r0 / Math.cos(Math.PI / 6), 6);
   else out = K(K(rrect(x1 - x0 + p + 2 * e, y1 - y0 + p + 2 * e, P.cr)).translate([(x0 + x1) / 2, (y0 + y1) / 2]));
   return {L, out} }

@@ -1,0 +1,55 @@
+// Checks the Align maths in Node: how a model behaves at different angles, and that suggested angles make sense.
+globalThis.window = globalThis; require('../js/align-geom.js');
+const A = globalThis.AlignGeom, D = Math.PI / 180, bad = []; let n = 0;
+const ok = (name, c, extra) => { n++; if (!c) bad.push(name + (extra !== undefined ? ' (' + extra + ')' : '')) };
+const near = (a, b, e = 1e-3) => Math.abs(a - b) <= e;
+
+// a box from min to max, outward triangles
+function box(w, d, h) {
+  const v = [[0, 0, 0], [w, 0, 0], [w, d, 0], [0, d, 0], [0, 0, h], [w, 0, h], [w, d, h], [0, d, h]], f = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [3, 0, 4, 7]], o = [];
+  for (const q of f) for (const t of [[0, 1, 2], [0, 2, 3]]) for (const i of t) o.push(...v[q[i]]); return Float32Array.from(o) }
+// the same box turned about the x axis
+const turnX = (tris, deg) => { const c = Math.cos(deg * D), s = Math.sin(deg * D), o = new Float32Array(tris.length); for (let i = 0; i < tris.length; i += 3) { o[i] = tris[i]; o[i + 1] = c * tris[i + 1] - s * tris[i + 2]; o[i + 2] = s * tris[i + 1] + c * tris[i + 2] } return o };
+const sphere = (r, a = 40, b = 20) => { const o = [], p = (i, j) => { const th = i / a * 2 * Math.PI, ph = j / b * Math.PI; return [r * Math.sin(ph) * Math.cos(th), r * Math.sin(ph) * Math.sin(th), r * Math.cos(ph)] };
+  for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { const q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]; if (j > 0) o.push(...q[0], ...q[2], ...q[1]); if (j < b - 1) o.push(...q[0], ...q[3], ...q[2]) } return Float32Array.from(o) };
+const SET = {h: .2, lw: .42, ovh: 45, bedZ: 250};
+
+// orientation maths
+for (const o of [{tilt: 0, azim: 0, spin: 0}, {tilt: 35, azim: 70, spin: 20}, {tilt: 120, azim: -150, spin: -80}, {tilt: 180, azim: 0, spin: 0}]) {
+  const R = A.matrix(o), det = R[0] * (R[4] * R[8] - R[5] * R[7]) - R[1] * (R[3] * R[8] - R[5] * R[6]) + R[2] * (R[3] * R[7] - R[4] * R[6]);
+  ok('a turn keeps its shape: ' + JSON.stringify(o), near(det, 1, 1e-9), det);
+  const u = A.upOf(o), back = A.fromUp(u, o.spin), R2 = A.matrix(back), r = A.apply(R2, u[0], u[1], u[2]); ok('fromUp points the same way up: ' + JSON.stringify(o), near(r[2], 1, 1e-9) && near(Math.hypot(r[0], r[1]), 0, 1e-6), r.join()) }
+
+// a box lying flat: flat on the plate, nothing to see or support
+{ const M = A.prep(box(30, 20, 10)), r = A.report(M, {tilt: 0, azim: 0, spin: 0}, SET);
+  ok('flat box: height', near(r.size[2], 10, 1e-4), r.size[2]); ok('flat box: no support', r.support === 0); ok('flat box: no steps', r.seen === 0, r.seen);
+  ok('flat box: floor on the plate', near(r.bed, 600 / (2 * (600 + 300 + 200)), 1e-4), r.bed); ok('flat box: layers', r.layers === 50, r.layers);
+  const o = A.oriented(M, {tilt: 0, azim: 0, spin: 0}); let lo = 1e9, cx = 0; for (let i = 0; i < o.tris.length; i += 3) { lo = Math.min(lo, o.tris[i + 2]); cx += o.tris[i] } ok('box sits on z = 0', near(lo, 0, 1e-5), lo); ok('box is centred', near(cx / (o.tris.length / 3), 0, 1e-3), cx) }
+
+// a box tilted 30 degrees: its walls become slopes, the underside leans out
+{ const M = A.prep(turnX(box(30, 20, 10), 30)), r = A.report(M, {tilt: 0, azim: 0, spin: 0}, SET);
+  ok('tilted box needs support', r.support > .1, r.support); ok('tilted box shows steps', r.seen > .1, r.seen);
+  const back = A.report(M, {tilt: 30, azim: 180, spin: 0}, SET); ok('tilting it back lays it flat', back.support === 0 && back.seen === 0, back.support + ' ' + back.seen) }
+
+// steps: nothing on a flat top, most on shallow slopes, little on near walls, and a finer layer shows less
+{ const f = (deg, s = SET) => A.steps(Math.cos(deg * D), s);
+  ok('flat top: no steps', f(0) === 0); ok('wall: no steps', f(90) < 1e-9); ok('shallow slope shows steps', f(10) > f(60) && f(10) > .1 * SET.h, f(10)); ok('smaller layers show fewer steps', f(10, {...SET, h: .08}) < f(10) * .5);
+  ok('a wider line hides steps', f(40, {...SET, lw: 1}) < f(40)); for (let d = 0; d <= 90; d += 3) ok('steps are finite and not above one layer', Number.isFinite(f(d)) && f(d) <= SET.h + 1e-9, f(d)) }
+
+// a thin slab leaning 12 degrees: the best angle lays it flat
+{ const M = A.prep(turnX(box(40, 40, 2), 12)), best = A.suggest(M, SET, {detail: 70, support: 70, speed: 20, grip: 40});
+  ok('five different suggestions', best.length === 5, best.length); const n = [0, -Math.sin(12 * D), Math.cos(12 * D)], b = best[0].u, ang = Math.acos(Math.abs(n[0] * b[0] + n[1] * b[1] + n[2] * b[2])) / D;
+  ok('the slab is laid flat', ang < 6, ang); ok('suggestions are ordered', best.every((c, i) => !i || c.cost >= best[i - 1].cost - 1e-9)); ok('suggestions have names', best.every(c => c.name && c.layers > 0), best.map(c => c.name).join());
+  for (let i = 0; i < best.length; i++) for (let j = i + 1; j < best.length; j++) ok('suggestions differ', Math.acos(Math.max(-1, Math.min(1, best[i].u[0] * best[j].u[0] + best[i].u[1] * best[j].u[1] + best[i].u[2] * best[j].u[2]))) > 10 * D);
+  const spin = A.bestSpin(M, best[0].u); ok('a spin comes back', Number.isFinite(spin) && spin >= 0 && spin < 180, spin) }
+
+// a ball has steps at every angle but the better angles still beat the worst
+{ const M = A.prep(sphere(20)), r0 = A.report(M, {tilt: 0, azim: 0, spin: 0}, SET); ok('ball: finite numbers', [r0.seen, r0.support, r0.bed].every(Number.isFinite)); ok('ball: surface is about 4 pi r2', near(M.total / (4 * Math.PI * 400), 1, .03), M.total);
+  ok('ball: a layer height finer by half shows fewer steps', A.report(M, {tilt: 0, azim: 0, spin: 0}, {...SET, h: .1}).seen <= r0.seen);
+  const col = A.heat(M, {tilt: 0, azim: 0, spin: 0}, SET, 'steps'); ok('heat map colours are in range', col.length === M.n * 9 && col.every(v => v >= 0 && v <= 1));
+  const c2 = A.heat(M, {tilt: 0, azim: 0, spin: 0}, SET, 'over'); ok('overhang colours are in range', c2.every(v => v >= 0 && v <= 1)) }
+
+// bad input
+for (const [name, t] of [['empty', new Float32Array(0)], ['not a multiple of nine', new Float32Array(10)], ['not a number', Float32Array.from([0, 0, 0, 1, 0, NaN, 0, 1, 0])], ['no area', new Float32Array(9)]]) { let e = null; try { A.prep(t) } catch (x) { e = x } ok('refuses ' + name, e && /model|surface/.test(e.message), e && e.message) }
+
+console.log(bad.length ? bad.map(b => 'FAIL ' + b).join('\n') + `\n${bad.length} of ${n} checks failed` : `Align maths passed (${n} checks)`); process.exit(bad.length ? 1 : 0);

@@ -14,12 +14,12 @@ const PRE = {
 
 /* [label, min, max, step, unit] */
 const R = {n: ['Beads across the pattern', 8, 90, 1, ''], pitch: ['Distance between pegs', 1.5, 8, .05, 'mm'], bd: ['Bead width', 1.5, 8, .05, 'mm'], bh: ['Bead height', 1.5, 8, .1, 'mm'],
-  pd: ['Peg width', .6, 5, .05, 'mm'], ph: ['Peg height', .8, 8, .1, 'mm'], taper: ['Peg taper', 0, .5, .01, ''], plate: ['Board thickness', .8, 4, .1, 'mm'], edge: ['Border outside the beads', .4, 6, .1, 'mm'],
+  pd: ['Peg width', .6, 5, .05, 'mm'], ph: ['Peg height', .8, 8, .1, 'mm'], points: ['Points on the star', 5, 6, 1, ''], taper: ['Peg taper', 0, .5, .01, ''], plate: ['Board thickness', .8, 4, .1, 'mm'], edge: ['Border outside the beads', .4, 6, .1, 'mm'],
   cr: ['Round the corners', 0, 10, .5, 'mm'], margin: ['Empty pegs round the pattern', 0, 8, 1, ''], bx: ['Pegs across', 3, 80, 1, ''], by: ['Pegs down', 3, 80, 1, ''], rings: ['Rings of pegs', 2, 40, 1, ''],
   st: ['Stencil thickness', .4, 2, .05, 'mm'], play: ['Play round a bead', 0, 1, .05, 'mm'], pclr: ['Play round a peg', 0, 1, .05, 'mm'],
   layer: ['Layer height', .05, .4, .01, 'mm'], bedX: ['Bed width', 100, 500, 1, 'mm'], bedY: ['Bed depth', 100, 500, 1, 'mm']};
 const MATS = Object.entries(BEAD_MATERIALS).map(([k, m]) => [k, m[0]]);
-const E = {material: MATS, pattern: Object.entries(BEAD_PATTERNS).map(([k, v]) => [k, v.name]), grid: ['square', 'offset', 'circular'].map(k => [k]), outline: ['box', 'round', 'hex', 'shape'].map(k => [k]),
+const E = {material: MATS, pattern: Object.entries(BEAD_PATTERNS).map(([k, v]) => [k, v.name]), grid: ['square', 'offset', 'circular'].map(k => [k]), outline: ['box', 'round', 'hex', 'star', 'shape'].map(k => [k]),
   size: ['fit', 'set'].map(k => [k]), bead: ['mini', 'midi', 'own'].map(k => [k])};
 const val = (k, v, d) => {
   if (typeof v !== typeof d) return d;
@@ -56,10 +56,10 @@ const beadBody = () => seg('bead', 'Bead size', [['mini', 'Mini 2.6'], ['midi', 
   + help('Measure your own boards and beads: brands differ a little. Mini beads sit 2.6 mm apart, midi 5 mm. The peg should be a little thinner than the hole in the bead.');
 const boardBody = () => seg('grid', 'Pegs', [['square', 'Square'], ['offset', 'Offset rows'], ['circular', 'Round rings']])
   + help(P.grid === 'square' ? 'Pegs in straight rows and columns, like most square boards.' : P.grid === 'offset' ? 'Every other row sits half a peg to the side, so the beads pack like honeycomb. The pattern is squashed a little in height, because the rows are closer.' : 'Pegs in rings round a middle peg, like the round boards. Rings step one peg out each time.')
-  + seg('outline', 'Board shape', [['box', 'Rectangle'], ['round', 'Circle'], ['hex', 'Hexagon'], ['shape', 'Cut to pattern']])
-  + (P.outline === 'shape' ? help('The board follows the pattern and has pegs only where there are beads. The stencils then cover only those pegs.') : '')
+  + seg('outline', 'Board shape', [['box', 'Rectangle'], ['round', 'Circle'], ['hex', 'Hexagon'], ['star', 'Star'], ['shape', 'Cut to pattern']])
+  + (P.outline === 'star' ? sl('points') : '') + (P.outline === 'shape' ? help('The board follows the pattern and has pegs only where there are beads. The stencils then cover only those pegs.') : '')
   + seg('size', 'Board size', [['fit', 'Fit the pattern'], ['set', 'Set by hand']])
-  + (P.size === 'fit' ? (P.outline === 'shape' ? '' : sl('margin')) : P.outline === 'box' ? sl('bx') + sl('by') : sl('rings') + help('Rings counted from the middle peg to the edge.'))
+  + (P.size === 'fit' ? (P.outline === 'shape' ? '' : sl('margin')) : P.outline === 'box' ? sl('bx') + sl('by') : sl('rings') + help(P.outline === 'star' ? 'Pegs from the middle to the tips of the star.' : 'Pegs from the middle peg to the edge.'))
   + sl('plate') + sl('edge') + (P.outline === 'box' ? sl('cr') : '');
 const stencilBody = () => sl('st') + sl('play') + sl('pclr') + help('A stencil lies on the board with the pegs through snug holes. Where a colour goes, the stencil is open, so you drop the beads in and then lift the stencil straight up over them. Pick the stencil under Export to see it in 3D.');
 const matBody = () => pick('material', 'Material', MATS) + heat() + help('Print the board flat, pegs up. A brim helps against warping. Let it cool flat after ironing.')

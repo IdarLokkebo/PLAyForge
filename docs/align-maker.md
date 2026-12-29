@@ -1,0 +1,30 @@
+# Align (print angle tool)
+
+Status: **stage 1**, new 28 Dec 2026, version 0.5.0. Software-checked only. Nothing here has been printed yet, so every number below is **untested** against real prints.
+
+Plan and research: `alignment-tool/plan.md` in the App Workshop project files (4 stages). This file records what exists.
+
+## What it does today (stage 1)
+- Opens an STL, OBJ or 3MF (same reader as the Base maker, `js/base-model.js`), up to 1.2 million triangles. Drop a file on the 3D view or use Model > Open. The model is not saved with the design.
+- **Angle**: Tilt, Tilt towards and Turn sliders, plus As loaded, Upside down, Largest flat face down, Smallest footprint. The file's own up axis can be Z, Y, X or upside down.
+- **Views**: Surface, Steps (heat map of where layer steps show), Overhangs (heat map of where support is needed, plate contact in blue). Layer lines can be switched on over any view (they fade out when the lines are smaller than a pixel, so zoom in). **Sharp lines** (off by default) draws a thin dark line at every layer boundary, a stronger one every ten layers, for close inspection; they stay crisp at any zoom and thin out instead of blurring when the layers get smaller than a few pixels. A Layer slider cuts the model at a layer, with an orange cut face. A Slopes tab charts how much surface sits at each slope and each overhang angle.
+- **Best angles**: four sliders (smooth surfaces, fewer supports, low and quick, grip on the plate) and one button. Tries 480 even directions, the upright direction and the largest flat faces on a sample of up to 40 000 triangles, then lists up to five different ones with exact numbers (layers, height, share of surface with visible steps, share needing support).
+- **Print settings**: nozzle 0.2, 0.4, 0.6 or 0.8 mm (line width is 1.05 times the nozzle), layer height 0.04 to 0.6 mm with Fine, Standard and Draft buttons, overhang limit 20 to 70 degrees (default 45). Bed size follows Settings > Printer.
+- **Export**: STL, and 3MF up to 300 000 triangles. The model is turned, centred and set on the plate. A warning says when the chosen angle does not fit the bed.
+
+## How the numbers work (all heuristics, tune after test prints)
+- Slope = angle of a surface from horizontal. Flat (under 1 degree) and walls show no steps.
+- A step shows as `h * cos(slope)` high, multiplied by how wide the step is compared with the line width (`run / (run + line width)`) and faded in between 1 and 5 degrees. Heat map red = steps as tall as a 0.2 mm layer, so finer layers visibly cool the map.
+- "Steps show on x%" counts surface where steps are at least a quarter of the layer height.
+- Overhang angle = how far a downward face leans from a wall (0 wall, 90 ceiling). Over the limit and not within 1.5 layers of the plate = needs support. Faces within 10 degrees of a ceiling at the plate are "on the plate".
+- Best-angle cost = detail x steps + supports x supported area + speed x height + grip x plate contact (capped), each scaled to about 0 to 1, plus a penalty when taller than the printer. Different directions that print the same (a slab upside down) count once.
+- Maths lives in `js/align-geom.js` and runs in Node (`npm run test:align`). The page is `js/align-app.js` (`npm run test:align-ui`, Chrome).
+
+## Not done yet (later stages in the plan)
+- Painting detail zones and keep-clear zones; auto-guessing important surfaces.
+- Base plate, fins, raft, mouse ears; several parts on one plate.
+- Sending a model from another PLAyForge tool (needs a small shared "send to" bridge).
+- Coach hints (off / light / full).
+- Strength mode: load arrow and strong-axis choice.
+- Settings advice and time estimate, slicer preset export, A/B compare, resin.
+- 3MF for very large models.
