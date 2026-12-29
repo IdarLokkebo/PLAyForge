@@ -2,16 +2,15 @@
 
 New in 0.9.0 (29 Dec 2026). Roadmap step 1. Software-checked only (`npm run test:trace`); not tried in the installed Windows app yet.
 
-## Trace (`js/trace-app.js`, `js/trace-worker.js`)
-Picture to SVG. PNG, JPG, WEBP, BMP or GIF; open, drop or paste.
-- Engine: imagetracerjs 1.2.6 (public domain), minified into `vendor/imagetracer.min.js` by `tools/build.mjs`. It runs in a Web Worker so the page stays responsive. Pictures are scaled down to 1400 px on the long side before tracing.
-- Settings: colour, grey or black and white; number of colours; black and white threshold; contrast; swap light and dark; remove the background (the corner colour); smoothness; remove specks; blur and edge sensitivity; stacked or cut-out shapes; decimals.
-- Presets: Logo or flat graphic, Line art or sketch, Icon, Photo detailed, Photo poster look, Pixel art, Signature or scan, Silhouette. Own presets are saved by name (`playforge-trace-presets`).
-- The result is filled shapes only (no strokes), with slivers and specks removed, because a zero-area shape breaks the 3D tools.
-- Views: Traced, Picture, Outlines. Wheel to zoom, drag to pan, double-click to reset.
-- Output: Save SVG, Add to library, Send to. The camera button saves a PNG of the traced drawing.
-- **This is a new tracer, not Idar's own image-to-SVG app.** That app's source was not in the project or in the approved folders. The feature list in the original chat was followed (presets, sensitivity, saved presets), but nothing was copied over. If the app turns up, its presets can be added to `BUILT` in `trace-app.js`.
-- Not done: compare slider, copy as SVG or PNG to the clipboard, drag out, PDF, EPS, DXF, a palette editor, batch conversion.
+## Trace (`js/trace-app.js`)
+Picture to SVG, using the engine of Idar's own converter, **SVGVectoria** (github.com/IdarLokkebo/SVGVectoria). PNG, JPG, WEBP, BMP or GIF; open, drop or paste.
+- The converter's tracing code is copied to `apps/vectoria` (worker, `types.ts`, `settingsSchema.ts`, `presets.ts`, LICENSE). `tools/build.mjs` bundles it into `vendor/vectoria.worker.js` (the tracing, in a Web Worker) and `vendor/vectoria.settings.js` (settings, presets and slider ranges). The Trace tab builds its controls from that schema, so presets and sliders are the converter's own. To change a preset or a range, edit it in `apps/vectoria` and run `node tools/build.mjs`.
+- What it does: k-means colour palette with colour sensitivity merging, speckle filter by area, one mask per colour (stacked or cut-out), ImageTracer for curves, Potrace (WASM) for black and white, an exact pixel-edge tracer for pixel art (smoothness 0), background removal by flood fill from the edges, outline style, working resolution.
+- Presets: the converter's eight (Logo, Line art, Icon, Photo detailed, Photo poster, Pixel art, Signature, Silhouette), and own presets saved by name (`playforge-trace-presets`).
+- Views: Traced, Picture, Outlines. Wheel to zoom, drag to pan, double-click to reset. A new setting starts a fresh trace; the old one is stopped.
+- Output: Save SVG, Add to library, Send to. The camera button saves a PNG.
+- **Not brought over from the converter:** the palette editor (lock and edit colours), batch conversion with ZIP, the before and after comparison slider, copy as SVG or PNG, installing as an app. The converter itself stays as it is.
+- **Licence:** Potrace makes the converter GPL-2.0-or-later (`apps/vectoria/LICENSE`). PLAyForge now includes Potrace in its installer, so a copy of PLAyForge given to others must come with its source under the same licence (the repository is public, which does this). The old B/W engine choice "ImageTracer" avoids Potrace if that is ever a problem: remove `esm-potrace-wasm` and the Potrace branch in `apps/vectoria/worker`.
 
 ## SVG 3D (`apps/svg3d`, built into `svg3d/`, shown by `js/svg3d-app.js`)
 The SVG to 3D Print app (0.5.0) in its own tab, in a frame. It keeps its own controls, so it looks a little different from the other tools; PLAyForge sends it its colours.
