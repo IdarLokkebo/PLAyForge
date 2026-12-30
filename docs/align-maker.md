@@ -21,11 +21,17 @@ Plan and research: `alignment-tool/plan.md` in the App Workshop project files (4
 - Best-angle cost = detail x steps + supports x supported area + speed x height + grip x plate contact (capped), each scaled to about 0 to 1, plus a penalty when taller than the printer. Different directions that print the same (a slab upside down) count once.
 - Maths lives in `js/align-geom.js` and runs in Node (`npm run test:align`). The page is `js/align-app.js` (`npm run test:align-ui`, Chrome).
 
+## Stage 2: detail zones and coach (30 Dec 2026, version 0.11.0, software-checked only)
+- **Detail zones:** Detail zones section. Pick Detail, Keep clear or Erase, set the brush size (mm) and drag on the model. Brush Off or the right mouse button turns the model. Painted triangles show blue (detail) or purple (keep clear).
+- **How it scores:** detail triangles count 5 times for layer steps, and detail and keep-clear triangles count 4 times for support contact, in the best-angle search, the numbers and the notes. Plate contact stays plain area. These factors are guesses (**untested**).
+- **Guess detail areas:** marks curved cells facing up (normal up more than 0.15 and a cell whose normals differ). Walls and flat faces are left alone. It is only a starting point to correct by hand.
+- **Marks** stay with the model in the window. They are not saved with the design and are not part of Undo (Clear all marks removes them).
+- **Coach** (Off, Light, Full; Light by default): one tip under the 3D view for the current state. Full adds the reason and a reason under each best angle.
+- Code: `AlignGeom.setZones`, `guessDetail`, per-triangle `M.wt` (steps) and `M.ws` (support), `M.zone`.
+
 ## Not done yet (later stages in the plan)
-- Painting detail zones and keep-clear zones; auto-guessing important surfaces.
 - Base plate, fins, raft, mouse ears; several parts on one plate.
 - Sending a model from another PLAyForge tool (needs a small shared "send to" bridge).
-- Coach hints (off / light / full).
 - Strength mode: load arrow and strong-axis choice.
 - Settings advice and time estimate, slicer preset export, A/B compare, resin.
 - 3MF for very large models.

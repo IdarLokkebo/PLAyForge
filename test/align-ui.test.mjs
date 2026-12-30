@@ -16,7 +16,7 @@ await page.goto(url + '#align', {timeout: 60000});
 await page.waitForFunction(() => window.__align && !/Loading/.test(document.getElementById('al-st').textContent), null, {timeout: 60000});
 ok('starts with no model and says so', await ev(() => !document.getElementById('al-empty').hidden && document.getElementById('al-st').textContent === 'No model yet'));
 ok('the rail has Align', await ev(() => document.querySelector('.tools a[href="#align"]')?.textContent.includes('Align')));
-ok('the panel has its sections', await ev(() => [...document.querySelectorAll('#al-ctl summary span')].map(s => s.textContent).join() === 'Model,Angle,Best angles,Print settings,Printer'));
+ok('the panel has its sections', await ev(() => [...document.querySelectorAll('#al-ctl summary span')].map(s => s.textContent).join() === 'Model,Angle,Detail zones,Best angles,Print settings,Printer,Coach'));
 
 // a binary STL of a leaning ellipsoid, opened through the file picker
 const dir = await mkdtemp(join(tmpdir(), 'align-')), tris = [];
@@ -107,6 +107,21 @@ ok('STL is named for the model', /^egg-aligned\.stl$/.test(dl.suggestedFilename(
 const [dm] = await Promise.all([page.waitForEvent('download'), page.click('#al-mf3')]); const mf = await readFile(await dm.path()); ok('3MF is a zip', mf.length > 1000 && mf[0] === 0x50 && mf[1] === 0x4b && /aligned\.3mf$/.test(dm.suggestedFilename()));
 
 // the look, in both themes and on a narrow screen
+await page.click('[data-mode=shaded]');
+await page.click('[data-seg=brush][data-val=detail]'); ok('the brush turns on and is saved', await ev(() => __align.P.brush === 'detail' && JSON.parse(localStorage.getItem('align-maker-1')).brush === 'detail'));
+{ const b = await page.locator('#al-v3d').boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2; await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 20, cy + 10, {steps: 4}); await page.mouse.up(); await page.waitForTimeout(400) }
+ok('dragging paints detail on the model', await ev(() => __align.MD.zone && __align.MD.zone.some(v => v === 1) && __align.mesh.geometry.attributes.zn.array.some(v => v === 1) && __align.MD.M.zone && __align.MD.rep.zones));
+ok('the notes report the painted area', await ev(() => [...document.querySelectorAll('#al-notes li')].some(l => /Painted detail areas/.test(l.textContent))));
+await page.screenshot({path: '/tmp/align-zones.png'});
+await page.click('[data-seg=brush][data-val=erase]');
+{ const b = await page.locator('#al-v3d').boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2; await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 20, cy + 10, {steps: 4}); await page.mouse.up(); await page.waitForTimeout(400) }
+ok('erase takes the marks away', await ev(() => !__align.MD.zone || __align.MD.zone.every(v => v === 0)));
+await page.click('[data-seg=brush][data-val=off]'); await page.click('[data-act=guess]'); ok('guess marks curved upward faces', await ev(() => __align.MD.zone && __align.MD.zone.some(v => v === 1)));
+await page.click('[data-act=wipe]'); ok('clear all marks', await ev(() => !__align.MD.zone && !__align.MD.rep.zones));
+ok('the coach shows a light tip by default', await ev(() => { const c = document.getElementById('al-coach'); return !c.hidden && c.textContent.length > 10 && !c.querySelector('small') }));
+await ev(() => document.querySelector('#al-ctl details[data-t=coach]').open = true); await page.click('[data-seg=coach][data-val=full]'); ok('full coach adds the reason', await ev(() => !!document.querySelector('#al-coach small')));
+await page.click('[data-seg=coach][data-val=off]'); ok('the coach turns off', await ev(() => document.getElementById('al-coach').hidden));
+await page.click('[data-seg=coach][data-val=light]');
 await page.screenshot({path: '/tmp/align-wide.png'});
 await page.click('[data-mode=steps]'); await page.screenshot({path: '/tmp/align-steps.png'});
 await page.setViewportSize({width: 375, height: 812}); await page.waitForTimeout(300); ok('narrow screen: nothing spills sideways', await ev(() => document.documentElement.scrollWidth <= innerWidth + 1)); await page.screenshot({path: '/tmp/align-phone.png'});

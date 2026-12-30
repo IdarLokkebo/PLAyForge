@@ -43,6 +43,23 @@ for (const o of [{tilt: 0, azim: 0, spin: 0}, {tilt: 35, azim: 70, spin: 20}, {t
   for (let i = 0; i < best.length; i++) for (let j = i + 1; j < best.length; j++) ok('suggestions differ', Math.acos(Math.max(-1, Math.min(1, best[i].u[0] * best[j].u[0] + best[i].u[1] * best[j].u[1] + best[i].u[2] * best[j].u[2]))) > 10 * D);
   const spin = A.bestSpin(M, best[0].u); ok('a spin comes back', Number.isFinite(spin) && spin >= 0 && spin < 180, spin) }
 
+// marked zones: a wedge with a gentle 20 degree face. Marking that face as detail makes the best angle hide its steps.
+{ const t = Math.tan(20 * D), v = [[0, 0, 0], [40, 0, 0], [40, 30, 0], [0, 30, 0], [0, 0, 10], [40, 0, 10 + 40 * t], [40, 30, 10 + 40 * t], [0, 30, 10]], f = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [3, 0, 4, 7]], o = [], top = [];
+  f.forEach((q, fi) => { for (const tr of [[0, 1, 2], [0, 2, 3]]) { for (const i of tr) o.push(...v[q[i]]); top.push(fi === 1 ? 1 : 0) } });
+  const M = A.prep(Float32Array.from(o)), as = {tilt: 0, azim: 0, spin: 0}, before = A.report(M, as, SET);
+  ok('without marks there are no zone numbers', before.zones === null);
+  A.setZones(M, Uint8Array.from(top)); const r0 = A.report(M, as, SET);
+  ok('the marked face shows steps as loaded', r0.zones && near(r0.zones.detailSeen, 1, 1e-6) && r0.zones.marked > 0, JSON.stringify(r0.zones));
+  const best = A.suggest(M, SET, {detail: 100, support: 20, speed: 0, grip: 0}), rb = A.report(M, A.fromUp(best[0].u, 0), SET);
+  ok('the best angle hides the steps on the marked face', rb.zones.detailSeen < .05, rb.zones.detailSeen);
+  A.setZones(M, null); ok('clearing the marks clears the numbers', A.report(M, as, SET).zones === null && M.wt.every(w => w === 1 || w === 0));
+  // keep-clear: a ceiling marked keep clear is counted when it needs support
+  const k = new Uint8Array(M.n).fill(2); A.setZones(M, k); const rk = A.report(M, {tilt: 180, azim: 0, spin: 0}, SET); ok('keep-clear faces that need support are counted', rk.zones && rk.zones.markedSupport > 0, JSON.stringify(rk.zones)) }
+
+{ const M = A.prep(sphere(20, 48, 24)), z = A.guessDetail(M); let up = 0, down = 0; for (let t = 0; t < M.n; t++) if (z[t]) { if (M.cen[t * 3 + 2] > 0) up++; else down++ }
+  ok('guess: a ball gets marks on its top half only', up > M.n * .15 && down === 0, up + ' ' + down);
+  const cube = A.prep(Float32Array.from([].concat(...[[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 10], [10, 10, 10], [10, 0, 10], [0, 0, 10], [0, 10, 10], [10, 10, 10]]))); ok('guess: a flat plate gets none', A.guessDetail(cube).every(v => v === 0)) }
+
 // a ball has steps at every angle but the better angles still beat the worst
 { const M = A.prep(sphere(20)), r0 = A.report(M, {tilt: 0, azim: 0, spin: 0}, SET); ok('ball: finite numbers', [r0.seen, r0.support, r0.bed].every(Number.isFinite)); ok('ball: surface is about 4 pi r2', near(M.total / (4 * Math.PI * 400), 1, .03), M.total);
   ok('ball: a layer height finer by half shows fewer steps', A.report(M, {tilt: 0, azim: 0, spin: 0}, {...SET, h: .1}).seen <= r0.seen);

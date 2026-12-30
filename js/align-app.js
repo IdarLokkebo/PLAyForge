@@ -4,11 +4,11 @@ const $ = id => document.getElementById(id), root = $('tool-align'), LS = 'align
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
 /* ---------- the design: angle and print settings (the model itself is not saved) ---------- */
-const DEF = () => ({up: 'z', tilt: 0, azim: 0, spin: 0, h: .2, nozzle: .4, ovh: 45, mode: 'shaded', lines: false, edges: false, wd: 70, ws: 50, wt: 20, wg: 30, bedX: Prefs.v.bedX, bedY: Prefs.v.bedY, bedZ: Prefs.v.bedZ});
+const DEF = () => ({up: 'z', tilt: 0, azim: 0, spin: 0, h: .2, nozzle: .4, ovh: 45, mode: 'shaded', lines: false, edges: false, brush: 'off', rad: 8, coach: 'light', wd: 70, ws: 50, wt: 20, wg: 30, bedX: Prefs.v.bedX, bedY: Prefs.v.bedY, bedZ: Prefs.v.bedZ});
 /* [label, min, max, step, unit] */
-const R = {tilt: ['Tilt', 0, 180, 1, '°'], azim: ['Tilt towards', -180, 180, 1, '°'], spin: ['Turn', -180, 180, 1, '°'], h: ['Layer height', .04, .6, .01, 'mm'], ovh: ['Overhang limit', 20, 70, 1, '°'],
+const R = {rad: ['Brush size', 1, 60, 1, 'mm'], tilt: ['Tilt', 0, 180, 1, '°'], azim: ['Tilt towards', -180, 180, 1, '°'], spin: ['Turn', -180, 180, 1, '°'], h: ['Layer height', .04, .6, .01, 'mm'], ovh: ['Overhang limit', 20, 70, 1, '°'],
   wd: ['Smooth surfaces', 0, 100, 1, ''], ws: ['Fewer supports', 0, 100, 1, ''], wt: ['Low and quick', 0, 100, 1, ''], wg: ['Grip on the plate', 0, 100, 1, ''], bedX: ['Bed width', 100, 500, 1, 'mm'], bedY: ['Bed depth', 100, 500, 1, 'mm'], bedZ: ['Print height', 100, 500, 1, 'mm']};
-const E = {up: ['z', 'y', 'x', '-z'], nozzle: [.2, .4, .6, .8], mode: ['shaded', 'steps', 'over']};
+const E = {up: ['z', 'y', 'x', '-z'], nozzle: [.2, .4, .6, .8], mode: ['shaded', 'steps', 'over'], brush: ['off', 'detail', 'clear', 'erase'], coach: ['off', 'light', 'full']};
 function clean(o) {
   const d = DEF(), p = {}; o = o && typeof o === 'object' ? o : {};
   for (const k in d) { const v = o[k], t = d[k];
@@ -33,8 +33,12 @@ const modelBody = () => `<button class="wide full" data-act="open">${MD ? 'Choos
   : help('Opens the model you want to print. It stays in this window and is not saved with the design, so open it again next time. You can also drop a file on the 3D view.', 1));
 const orientBody = () => sl('tilt') + sl('azim') + sl('spin') + `<div class="add"><button data-act="asis">As loaded</button><button data-act="flip">Upside down</button><button data-act="flat" ${MD ? '' : 'disabled'}>Largest flat face down</button><button data-act="fitspin" ${MD ? '' : 'disabled'}>Smallest footprint</button></div>`
   + help('Layer steps show on gentle slopes, such as the top of a head or an arm. Walls and flat faces stay smooth. Try a few angles and watch the Steps view change.', 1);
+const zonesBody = () => seg('brush', 'Brush', [['off', 'Off'], ['detail', 'Detail'], ['clear', 'Keep clear'], ['erase', 'Erase']]) + sl('rad')
+  + `<div class="add"><button data-act="guess" ${MD ? '' : 'disabled'}>Guess detail areas</button><button data-act="wipe" ${MD && MD.zone ? '' : 'disabled'}>Clear all marks</button></div>`
+  + help('Pick Detail and drag on the model to paint the surfaces that must look smooth, such as a face, an arm or a dome. Keep clear marks surfaces where support scars would hurt. Best angles then count detail five times and keep-clear four times. Turn the brush Off, or use the right mouse button, to turn the model. Marks stay with the model in this window and are not part of Undo.', 1);
+const WHY = {'Best balance': 'Gives the best mix of what you asked for.', 'Smoothest surface': 'Layer steps show on the least surface here.', 'Fewest supports': 'Leaves the least surface hanging out past the limit.', 'Lowest and quickest': 'Shortest model, so fewer layers.', 'Steadiest on the plate': 'The most surface rests flat on the plate.'};
 const suggestBody = () => sl('wd') + sl('ws') + sl('wt') + sl('wg') + `<button class="wide full" data-act="find" ${MD ? '' : 'disabled'}>Find the best angles</button>`
-  + (SUG ? `<ul class="sug">${SUG.map((c, i) => `<li><button data-sug="${i}" aria-pressed="${same(c.o, P)}"><b>${esc(c.name)}</b><small>${c.r.layers} layers, ${mm(c.r.size[2])} mm tall. Steps show on ${pct(c.r.seen)} of the surface, supports on ${pct(c.r.support)}.</small></button></li>`).join('')}</ul>` + help('These are estimates from the shape alone. Look at each one in the Steps and Overhangs views before you choose.', 1)
+  + (SUG ? `<ul class="sug">${SUG.map((c, i) => `<li><button data-sug="${i}" aria-pressed="${same(c.o, P)}"><b>${esc(c.name)}</b>${P.coach === 'full' && WHY[c.name] ? `<small>${WHY[c.name]}</small>` : ''}<small>${c.r.layers} layers, ${mm(c.r.size[2])} mm tall. Steps show on ${pct(c.r.seen)} of the surface, supports on ${pct(c.r.support)}.</small></button></li>`).join('')}</ul>` + help('These are estimates from the shape alone. Look at each one in the Steps and Overhangs views before you choose.', 1)
     : help(MD ? 'Choose what matters most, then find the best angles. Each one is tried with your layer height and nozzle.' : 'Open a model first.', 1));
 const printBody = () => seg('nozzle', 'Nozzle', E.nozzle.map(v => [v, v + ' mm'])) + sl('h') + `<div class="add">${[['Fine', .12], ['Standard', .2], ['Draft', .28]].map(([l, v]) => `<button data-h="${v}">${l} ${v}</button>`).join('')}</div>` + sl('ovh')
   + help(P.h > P.nozzle * .8 + 1e-9 ? `A layer taller than 80% of the nozzle (${(P.nozzle * .8).toFixed(2)} mm) bonds badly.` : 'Finer layers show less stepping and take longer. Keep layers at most 80% of the nozzle width.', 1)
@@ -42,11 +46,13 @@ const printBody = () => seg('nozzle', 'Nozzle', E.nozzle.map(v => [v, v + ' mm']
 const secs = [
   ['model', 'Model', modelBody, () => MD ? esc(MD.name).slice(0, 18) : ''],
   ['orient', 'Angle', orientBody, () => `${P.tilt.toFixed(0)}° tilt`],
+  ['zones', 'Detail zones', zonesBody, () => P.brush !== 'off' ? {detail: 'Painting detail', clear: 'Painting keep clear', erase: 'Erasing'}[P.brush] : MD && MD.zone ? 'marked' : ''],
   ['suggest', 'Best angles', suggestBody, () => SUG ? SUG.length + ' found' : ''],
   ['print', 'Print settings', printBody, () => `${P.h} mm layers, ${P.nozzle} mm nozzle`],
-  ['printer', 'Printer', () => sl('bedX') + sl('bedY') + sl('bedZ') + help('Changing the printer under Settings updates all the tools at once.', 1), () => `${P.bedX} × ${P.bedY} mm`]];
-const COLS = {1: [['model', 'orient', 'suggest', 'print', 'printer']], 2: [['model', 'orient', 'suggest'], ['print', 'printer']], 3: [['model', 'orient'], ['suggest'], ['print', 'printer']]};
-const opens = Panels.open('align-maker-open', ['model', 'orient', 'suggest']); opens.watch(root);
+  ['printer', 'Printer', () => sl('bedX') + sl('bedY') + sl('bedZ') + help('Changing the printer under Settings updates all the tools at once.', 1), () => `${P.bedX} × ${P.bedY} mm`],
+  ['coach', 'Coach', () => seg('coach', '', [['off', 'Off'], ['light', 'Light'], ['full', 'Full']]) + help('Light shows one short tip under the 3D view. Full adds the reason behind it and behind each suggested angle. Off hides them.', 1), () => ({off: 'off', light: 'light', full: 'full'})[P.coach]]];
+const COLS = {1: [['model', 'orient', 'zones', 'suggest', 'print', 'printer', 'coach']], 2: [['model', 'orient', 'zones', 'suggest'], ['print', 'printer', 'coach']], 3: [['model', 'orient', 'zones'], ['suggest'], ['print', 'printer', 'coach']]};
+const opens = Panels.open('align-maker-open', ['model', 'orient', 'zones', 'suggest']); opens.watch(root);
 const sums = () => secs.forEach(s => { const e = root.querySelector(`[data-sum="${s[0]}"]`); if (e) { const t = s[3](); if (e._t !== t) { e._t = t; e.innerHTML = t } } });
 let paneling = false;
 function panel() {
@@ -82,9 +88,12 @@ root.addEventListener('click', e => { const b = e.target.closest('button'); if (
     case 'flat': { const f = MD && AG.flatFaces(MD.M, 1)[0]; if (!f) return say('No large flat face was found.'); const o = AG.fromUp(f, AG.bestSpin(MD.M, f)); Object.assign(P, o); return hard() }
     case 'fitspin': if (MD) { const u = AG.upOf(P); Object.assign(P, AG.fromUp(u, AG.bestSpin(MD.M, u))); hard() } return;
     case 'find': return find();
+    case 'guess': if (MD) { const g = AG.guessDetail(MD.M); if (!MD.zone) MD.zone = new Uint8Array(MD.M.n); let c = 0; for (let t = 0; t < g.length; t++) if (g[t] && !MD.zone[t]) { MD.zone[t] = 1; c++ } zonesDone(c ? `Marked ${c.toLocaleString()} triangles as detail. Paint or erase to correct the guess.` : 'No curved, upward-facing areas were found. Paint the detail by hand.') } return;
+    case 'wipe': if (MD) { MD.zone = null; zonesDone('Cleared all marks.') } return;
     case 'fit': if (MD && MD.rep) { const z = MD.rep.size, f = Math.min(P.bedZ / z[2], Math.max(Math.min(P.bedX / z[0], P.bedY / z[1]), Math.min(P.bedX / z[1], P.bedY / z[0]))) * .95; resize(MD.scale * f, `Scaled to ${(MD.scale * f * 100).toFixed(1)}% so it fits the bed.`) } return;
     case 'mm': if (MD) resize(MD.scale * 1000, 'Made ×1000.'); return;
   } });
+function zonesDone(msg) { if (!MD) return; if (MD.zone && !MD.zone.some(v => v)) MD.zone = null; AG.setZones(MD.M, MD.zone); zn(); SUG = null; if (msg) say(msg); hard() }
 function resize(k, msg) { if (!MD || !(k > 1e-6) || !(k < 1e6)) return panel(); MD.scale = k; SUG = null; remount(); if (msg) say(msg); hard() }
 const goto = s => { last = s; P = clean(JSON.parse(s)); SUG = null; if (MD) remount(); try { localStorage.setItem(LS, last) } catch (e) {} panel(); update() },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
@@ -104,7 +113,7 @@ function adopt(raw, name) { const g = guessScale(raw), M = AG.prep(upFix(raw, P.
 async function openModel(f) { if (!f) return;
   try { say('Reading the model…'); adopt(await BaseModel.read(f), f.name) }
   catch (x) { console.error(x); say(x && x.message || 'That model could not be read.') } }
-function remount() { try { MD.M = AG.prep(upFix(MD.raw, P.up, MD.scale)); mount() } catch (x) { say(x.message) } }
+function remount() { try { MD.M = AG.prep(upFix(MD.raw, P.up, MD.scale)); if (MD.zone && MD.zone.length === MD.M.n) AG.setZones(MD.M, MD.zone); else MD.zone = null; mount() } catch (x) { say(x.message) } }
 const fits = r => r.size[2] <= P.bedZ && (r.size[0] <= P.bedX && r.size[1] <= P.bedY || r.size[0] <= P.bedY && r.size[1] <= P.bedX);
 $('al-model').onchange = e => { const f = e.target.files[0]; e.target.value = ''; openModel(f) };
 $('al-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -124,11 +133,12 @@ const all = new THREE.Group(); scene.add(all);
 let yaw = .5, pit = .6, zoom = 1, raf = 0, mesh = null, grid = null, geo = null;
 const U = {uH: {value: .2}, uMode: {value: 0}, uLines: {value: 0}, uEdges: {value: 0}, uClip: {value: 1e9}, uBase: {value: new THREE.Color('#c4c8cf')}};
 const mat = new THREE.ShaderMaterial({uniforms: U, side: THREE.DoubleSide,
-  vertexShader: 'attribute vec3 heat; varying vec3 vN; varying vec3 vC; varying float vZ; void main(){ vN = normalize(normalMatrix * normal); vC = heat; vec4 w = modelMatrix * vec4(position,1.0); vZ = w.z; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `uniform float uH, uClip, uLines, uEdges; uniform int uMode; uniform vec3 uBase; varying vec3 vN; varying vec3 vC; varying float vZ;
+  vertexShader: 'attribute vec3 heat; attribute float zn; varying float vZn; varying vec3 vN; varying vec3 vC; varying float vZ; void main(){ vN = normalize(normalMatrix * normal); vC = heat; vZn = zn; vec4 w = modelMatrix * vec4(position,1.0); vZ = w.z; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform float uH, uClip, uLines, uEdges; uniform int uMode; uniform vec3 uBase; varying vec3 vN; varying vec3 vC; varying float vZ; varying float vZn;
     void main(){ if (vZ > uClip) discard; if (!gl_FrontFacing && uClip < 1e8) { gl_FragColor = vec4(.96,.62,.28,1.0); return; }
       vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float l = .38 + .55 * max(dot(n, normalize(vec3(-.4,.55,.75))), 0.0) + .25 * max(dot(n, normalize(vec3(.7,-.2,.4))), 0.0);
       vec3 c = uMode == 0 ? uBase * l : mix(vC * (.5 + .5 * l), vC, .35);
+      if (vZn > .5) c = mix(c, vZn < 1.5 ? vec3(.15,.5,1.0) : vec3(.85,.3,.85), .5);
       if (uLines > .5) { float q = vZ / uH, t = fract(q), w = fwidth(q), fade = 1.0 - smoothstep(.25, .7, w); c *= 1.0 - .38 * fade * (1.0 - smoothstep(0.0, .22, t)); c *= 1.0 - .05 * fade * step(.5, fract(q * .5)); }
       if (uEdges > .5) { float q = vZ / uH, w = max(fwidth(q), 1e-6), d = abs(fract(q + .5) - .5) / w, line = (1.0 - smoothstep(.4, 1.3, d)) * (1.0 - smoothstep(.22, .42, w)); // a thin line at every layer, as sharp as the screen allows
         float Q = q / 10.0, W = w / 10.0, D = abs(fract(Q + .5) - .5) / W, major = (1.0 - smoothstep(.6, 1.8, D)) * (1.0 - smoothstep(.22, .42, W)); // and a stronger one every ten layers
@@ -141,8 +151,9 @@ function gridBuild() { if (grid) { all.remove(grid); grid.geometry.dispose(); gr
 function clear() { if (mesh) { all.remove(mesh); mesh = null } if (geo) { geo.dispose(); geo = null } buf = null; paint() }
 function mount() { clear(); const M = MD.M, nrm = new Float32Array(M.n * 9);
   for (let t = 0; t < M.n; t++) for (let k = 0; k < 3; k++) { nrm[t * 9 + k * 3] = M.nrm[t * 3]; nrm[t * 9 + k * 3 + 1] = M.nrm[t * 3 + 1]; nrm[t * 9 + k * 3 + 2] = M.nrm[t * 3 + 2] }
-  buf = new Float32Array(M.n * 9); geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(M.tris, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); geo.setAttribute('heat', new THREE.BufferAttribute(buf, 3));
+  buf = new Float32Array(M.n * 9); geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(M.tris, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); geo.setAttribute('heat', new THREE.BufferAttribute(buf, 3)); geo.setAttribute('zn', new THREE.BufferAttribute(new Float32Array(M.n * 3), 1)); zn(true);
   mesh = new THREE.Mesh(geo, mat); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; all.add(mesh) }
+function zn(all) { if (!geo || !MD) return; const a = geo.attributes.zn.array, z = MD.zone; if (all) for (let t = 0; t < MD.M.n; t++) { const v = z ? z[t] : 0; a[t * 3] = a[t * 3 + 1] = a[t * 3 + 2] = v } else a.fill(0), z && z.forEach((v, t) => { if (v) a[t * 3] = a[t * 3 + 1] = a[t * 3 + 2] = v }); geo.attributes.zn.needsUpdate = true; ask() }
 function render() { raf = 0; if (!ren) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
   ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   const sz = MD && MD.pl ? MD.pl.size : [60, 60, 60], r = Math.max(Math.hypot(sz[0], sz[1], sz[2]) / 2 * 1.15, 25), f = cam.fov * Math.PI / 360, d = r / Math.sin(Math.min(f, Math.atan(Math.tan(f) * cam.aspect))) * zoom, zc = sz[2] / 2;
@@ -150,10 +161,19 @@ function render() { raf = 0; if (!ren) return; const w = host.clientWidth, h = h
   ren.setClearColor(0x000000, 0); ren.render(scene, cam) }
 const ask = () => { if (!raf) raf = requestAnimationFrame(render) };
 { const pts = new Map(); let pd = 0;
-  host.addEventListener('pointerdown', e => { if (e.target.closest('.fold,button,.shine,label') || !host.classList.contains('on')) return; pts.set(e.pointerId, e); host.setPointerCapture(e.pointerId) });
-  host.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!o) return; if (pts.size === 1) { yaw -= (e.clientX - o.clientX) * .008; pit = Math.min(1.55, Math.max(-1.55, pit + (e.clientY - o.clientY) * .008)) } pts.set(e.pointerId, e);
+  let brushId = -1, strokeHit = false, pend2 = null;
+  const painting = e => MD && P.brush !== 'off' && e.button === 0 && !e.shiftKey && pts.size === 0;
+  function dab() { const e = pend2; pend2 = null; if (!e || !MD || !mesh) return; const b = host.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1), cam); mesh.updateMatrixWorld(true);
+    const h = rc.intersectObject(mesh)[0]; if (!h) return; const M = MD.M, p = mesh.worldToLocal(h.point.clone()), t0 = h.faceIndex, nx = M.nrm[t0 * 3], ny = M.nrm[t0 * 3 + 1], nz = M.nrm[t0 * 3 + 2], r2 = P.rad * P.rad, v = P.brush === 'detail' ? 1 : P.brush === 'clear' ? 2 : 0;
+    if (!MD.zone) { if (!v) return; MD.zone = new Uint8Array(M.n) } const z = MD.zone, a = geo.attributes.zn.array; let hit = false;
+    for (let t = 0; t < M.n; t++) { if (!M.area[t] || z[t] === v) continue; const dx = M.cen[t * 3] - p.x, dy = M.cen[t * 3 + 1] - p.y, dz = M.cen[t * 3 + 2] - p.z; if (dx * dx + dy * dy + dz * dz > r2) continue; if (M.nrm[t * 3] * nx + M.nrm[t * 3 + 1] * ny + M.nrm[t * 3 + 2] * nz < .3) continue; z[t] = v; a[t * 3] = a[t * 3 + 1] = a[t * 3 + 2] = v; hit = true }
+    if (hit) { strokeHit = true; geo.attributes.zn.needsUpdate = true; ask() } }
+  const dabSoon = e => { if (!pend2) requestAnimationFrame(dab); pend2 = e };
+  host.addEventListener('contextmenu', e => { if (MD && P.brush !== 'off') e.preventDefault() });
+  host.addEventListener('pointerdown', e => { if (e.target.closest('.fold,button,.shine,label') || !host.classList.contains('on')) return; if (painting(e)) { brushId = e.pointerId; strokeHit = false; host.setPointerCapture(e.pointerId); return dabSoon(e) } pts.set(e.pointerId, e); host.setPointerCapture(e.pointerId) });
+  host.addEventListener('pointermove', e => { if (e.pointerId === brushId) return dabSoon(e); const o = pts.get(e.pointerId); if (!o) return; if (pts.size === 1) { yaw -= (e.clientX - o.clientX) * .008; pit = Math.min(1.55, Math.max(-1.55, pit + (e.clientY - o.clientY) * .008)) } pts.set(e.pointerId, e);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pd) zoom = Math.min(4, Math.max(.2, zoom * pd / d)); pd = d } ask() });
-  const up = e => { pts.delete(e.pointerId); pd = 0 }; host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+  const up = e => { if (e.pointerId === brushId) { brushId = -1; if (strokeHit) zonesDone(); return } pts.delete(e.pointerId); pd = 0 }; host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
   host.addEventListener('wheel', e => { if (!host.classList.contains('on')) return; e.preventDefault(); zoom = Math.min(4, Math.max(.2, zoom * Math.exp(e.deltaY * .001))); ask() }, {passive: false});
   host.addEventListener('dragover', e => { e.preventDefault() }); host.addEventListener('drop', e => { e.preventDefault(); openModel(e.dataTransfer.files[0]) }) }
 new ResizeObserver(() => { slopes(); render() }).observe(host.parentNode); new ResizeObserver(() => render()).observe(host);
@@ -170,16 +190,27 @@ function paint() { const m = P.mode; U.uMode.value = m === 'shaded' ? 0 : 1; U.u
 const clip = () => { const bar = $('al-clipbar'), n = $('al-clip'); bar.hidden = !MD || !MD.rep; if (!MD || !MD.rep) return; const L = Math.min(3000, MD.rep.layers); n.max = L; if (clipAll) clipN = L; clipN = Math.min(clipN, L); n.value = clipN; $('al-clipn').textContent = clipAll ? `all ${L}` : `${clipN} of ${L}` };
 $('al-clip').oninput = e => { clipN = +e.target.value; clipAll = clipN >= +e.target.max; clip(); paint() };
 
+/* the coach: one tip for where you are now, and why */
+function coach(r) { const el = $('al-coach'); el.hidden = P.coach === 'off'; if (el.hidden) return; let t, w;
+  if (!MD) [t, w] = ['Open a model, or drop a file on the 3D view.', 'Align shows how each angle will print before you commit to one.'];
+  else if (P.mode === 'shaded' && !SUG) [t, w] = ['Switch to Steps to see where layer steps will show.', 'Red means a step as tall as a full layer. Gentle slopes, like the top of a head or an arm, show them most. Walls and flat faces stay smooth.'];
+  else if (!r.zones && !SUG) [t, w] = ['Paint the surfaces you care about with Detail, or press Guess detail areas.', 'Painted surfaces count five times as much when the best angles are chosen, so the angle favours them.'];
+  else if (!SUG) [t, w] = ['Press Find the best angles and compare them.', 'Each angle trades smooth surfaces against supports and print time. There is no single best one.'];
+  else if (r.zones && r.zones.detailSeen > .3) [t, w] = [`Steps still show on ${pct(r.zones.detailSeen)} of your detail areas. Try another angle.`, 'Tilting so the painted surface turns toward a wall, or toward the plate, hides the steps.'];
+  else if (r.support > .15) [t, w] = [`${pct(r.support)} of the surface needs support. Check the Overhangs view.`, 'Supports leave marks where they touch. A different angle or a higher overhang limit can avoid them if your cooling is good.'];
+  else [t, w] = ['This angle looks reasonable. Check Steps and Overhangs once more, then export.', 'Prints run from the plate up, so whatever is lowest on the plate and tallest in the air decides time and stability.'];
+  el.innerHTML = esc(t) + (P.coach === 'full' ? `<small>${esc(w)}</small>` : '') }
+
 /* everything that follows from the model, angle and settings */
 function update() {
-  const empty = $('al-empty'); empty.hidden = !!MD; if (!MD) { $('al-st').textContent = ren ? 'No model yet' : 'This browser cannot show 3D.'; $('al-notes').textContent = ''; $('al-clipbar').hidden = true; slopes(); paint(); Shell.tell('align'); return }
+  const empty = $('al-empty'); empty.hidden = !!MD; if (!MD) { $('al-st').textContent = ren ? 'No model yet' : 'This browser cannot show 3D.'; $('al-notes').textContent = ''; $('al-clipbar').hidden = true; slopes(); paint(); coach(null); Shell.tell('align'); return }
   const s = set(), pl = MD.pl = AG.place(MD.M, P), e = pl.R; mesh.matrix.set(e[0], e[1], e[2], pl.t[0], e[3], e[4], e[5], pl.t[1], e[6], e[7], e[8], pl.t[2], 0, 0, 0, 1); mesh.matrixWorldNeedsUpdate = true;
   const r = MD.rep = AG.report(MD.M, P, s); clip(); paint(); slopes();
   const ok = fits(r);
   const n = $('al-notes'); n.textContent = '';
   for (const t of [`${r.size.map(mm).join(' × ')} mm, ${r.layers.toLocaleString()} layers at ${P.h} mm. ${ok ? 'Fits the bed.' : 'Does not fit the bed at this angle. Fit to the bed under Model scales it down.'}`,
-    `Layer steps show on ${pct(r.seen)} of the surface. About ${pct(r.support)} (${(r.supportMm2 / 100).toFixed(1)} cm²) leans out past ${P.ovh}° and needs support.`, `${pct(r.bed)} of the surface lies on the plate.`]) { const l = document.createElement('li'); l.textContent = t; n.append(l) }
-  $('al-st').textContent = `${r.size.map(mm).join(' × ')} mm, about ${(MD.M.vol * .00124).toFixed(0)} g`; Shell.tell('align'); sums(); ask() }
+    `Layer steps show on ${pct(r.seen)} of the surface. About ${pct(r.support)} (${(r.supportMm2 / 100).toFixed(1)} cm²) leans out past ${P.ovh}° and needs support.`, `${pct(r.bed)} of the surface lies on the plate.`, ...(r.zones ? [`Painted detail areas: steps show on ${pct(r.zones.detailSeen)} of them.`, ...(r.zones.markedSupport > .005 ? [`${pct(r.zones.markedSupport)} of the painted surface leans out past ${P.ovh}° and would need support.`] : [])] : [])]) { const l = document.createElement('li'); l.textContent = t; n.append(l) }
+  coach(r); $('al-st').textContent = `${r.size.map(mm).join(' × ')} mm, about ${(MD.M.vol * .00124).toFixed(0)} g`; Shell.tell('align'); sums(); ask() }
 
 /* ---------- the slopes view: how much of the surface sits at each angle ---------- */
 const css = c => `rgb(${c.map(v => Math.round(v * 255)).join()})`;

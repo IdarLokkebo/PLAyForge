@@ -15,16 +15,16 @@ const LIMIT = 1.2e6; // triangles Align accepts
 /* ---------- reading a model once ---------- */
 function prep(tris) {
   const n = tris.length / 9; if (!n || tris.length % 9) throw new Error('That model is empty.'); if (n > LIMIT) throw new Error(`That model has ${n.toLocaleString()} triangles. Align takes up to ${LIMIT.toLocaleString()}. Simplify it first.`);
-  let vol = 0; const nrm = new Float32Array(n * 3), area = new Float32Array(n), cen = new Float32Array(n * 3), wt = new Float32Array(n).fill(1), mn = [1e30, 1e30, 1e30], mx = [-1e30, -1e30, -1e30]; let total = 0;
+  let vol = 0; const nrm = new Float32Array(n * 3), area = new Float32Array(n), cen = new Float32Array(n * 3), wt = new Float32Array(n).fill(1), ws = new Float32Array(n).fill(1), mn = [1e30, 1e30, 1e30], mx = [-1e30, -1e30, -1e30]; let total = 0;
   for (let t = 0; t < n; t++) { const o = t * 9, ax = tris[o], ay = tris[o + 1], az = tris[o + 2], bx = tris[o + 3] - ax, by = tris[o + 4] - ay, bz = tris[o + 5] - az, cx = tris[o + 6] - ax, cy = tris[o + 7] - ay, cz = tris[o + 8] - az;
     const nx = by * cz - bz * cy, ny = bz * cx - bx * cz, nz = bx * cy - by * cx, l = Math.hypot(nx, ny, nz);
     if (!Number.isFinite(l)) throw new Error('That model has broken numbers in it.');
     vol += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6 + 0; // sums to the volume of a closed model
-    if (l > 1e-12) { nrm[t * 3] = nx / l; nrm[t * 3 + 1] = ny / l; nrm[t * 3 + 2] = nz / l; area[t] = l / 2; total += l / 2 } else wt[t] = 0;
+    if (l > 1e-12) { nrm[t * 3] = nx / l; nrm[t * 3 + 1] = ny / l; nrm[t * 3 + 2] = nz / l; area[t] = l / 2; total += l / 2 } else { wt[t] = 0; ws[t] = 0 }
     for (let k = 0; k < 3; k++) { const v = tris[o + k * 3], w = tris[o + k * 3 + 1], u = tris[o + k * 3 + 2]; cen[t * 3] += v / 3; cen[t * 3 + 1] += w / 3; cen[t * 3 + 2] += u / 3;
       if (v < mn[0]) mn[0] = v; if (v > mx[0]) mx[0] = v; if (w < mn[1]) mn[1] = w; if (w > mx[1]) mx[1] = w; if (u < mn[2]) mn[2] = u; if (u > mx[2]) mx[2] = u } }
   if (!(total > 0)) throw new Error('That model has no surface.');
-  return {n, tris, nrm, area, cen, wt, total, vol: Math.abs(vol), bb: {min: mn, max: mx}, diag: Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2])} }
+  return {n, tris, nrm, area, cen, wt, ws, zone: null, total, vol: Math.abs(vol), bb: {min: mn, max: mx}, diag: Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2])} }
 
 /* ---------- orientation ---------- */
 // rotation matrix (row-major, 9 numbers) for an orientation
@@ -86,13 +86,13 @@ function heat(M, o, set, mode, out) {
 const BINS = 18; // five degrees each
 function report(M, o, set) {
   const u = upOf(o), P = place(M, o), N = M.nrm, A = M.area, C = M.cen, stairs = new Float32Array(BINS), over = new Float32Array(BINS);
-  let seen = 0, support = 0, bed = 0, flat = 0;
+  let seen = 0, support = 0, bed = 0, flat = 0, dA = 0, dSeen = 0, kA = 0, kSup = 0; const Z = M.zone;
   for (let t = 0; t < M.n; t++) { const a = A[t]; if (!a) continue; const nz = N[t * 3] * u[0] + N[t * 3 + 1] * u[1] + N[t * 3 + 2] * u[2], slope = Math.acos(Math.min(1, Math.abs(nz))) / D;
-    stairs[Math.min(BINS - 1, Math.floor(slope / 5))] += a; if (steps(nz, set) > .25 * set.h) seen += a; if (slope < 1) flat += a;
+    stairs[Math.min(BINS - 1, Math.floor(slope / 5))] += a; const vis = steps(nz, set) > .25 * set.h; if (vis) seen += a; if (slope < 1) flat += a; if (Z && Z[t] === 1) { dA += a; if (vis) dSeen += a } if (Z && Z[t]) kA += a;
     const g = lean(nz); if (g >= 0) { over[Math.min(BINS - 1, Math.floor(g / 5))] += a; const z = C[t * 3] * u[0] + C[t * 3 + 1] * u[1] + C[t * 3 + 2] * u[2] + P.t[2];
-      if (g > 80 && z < set.h * 1.5 + .05) bed += a; else if (g > set.ovh) support += a } }
+      if (g > 80 && z < set.h * 1.5 + .05) bed += a; else if (g > set.ovh) { support += a; if (Z && Z[t]) kSup += a } } }
   const k = 1 / M.total;
-  return {size: P.size, layers: Math.max(1, Math.ceil(P.size[2] / set.h - 1e-6)), seen: seen * k, support: support * k, supportMm2: support, bed: bed * k, bedMm2: bed, flat: flat * k, stairs, over, total: M.total} }
+  return {size: P.size, layers: Math.max(1, Math.ceil(P.size[2] / set.h - 1e-6)), seen: seen * k, support: support * k, supportMm2: support, bed: bed * k, bedMm2: bed, flat: flat * k, zones: dA || kA ? {detail: dA, detailSeen: dA ? dSeen / dA : 0, marked: kA, markedSupport: kA ? kSup / kA : 0} : null, stairs, over, total: M.total} }
 
 /* ---------- finding good angles ---------- */
 // directions spread evenly over a sphere
@@ -108,10 +108,11 @@ function flatFaces(M, max = 24) {
 function judge(M, idx, u, set) {
   const N = M.nrm, A = M.area, C = M.cen, T = M.tris; let zmin = 1e30, zmax = -1e30;
   for (let j = 0; j < idx.length; j++) { const t = idx[j]; for (let k = 0; k < 3; k++) { const z = T[t * 9 + k * 3] * u[0] + T[t * 9 + k * 3 + 1] * u[1] + T[t * 9 + k * 3 + 2] * u[2]; if (z < zmin) zmin = z; if (z > zmax) zmax = z } }
-  let tot = 0, st = 0, sup = 0, bed = 0;
-  for (let j = 0; j < idx.length; j++) { const t = idx[j], a = A[t] * M.wt[t]; if (!a) continue; tot += a; const nz = N[t * 3] * u[0] + N[t * 3 + 1] * u[1] + N[t * 3 + 2] * u[2];
-    st += a * steps(nz, set) / set.h; const g = lean(nz); if (g > set.ovh) { const z = C[t * 3] * u[0] + C[t * 3 + 1] * u[1] + C[t * 3 + 2] * u[2] - zmin; if (g > 80 && z < set.h * 1.5 + .05) bed += a; else sup += a } else if (g > 80) bed += a }
-  tot = tot || 1; return {steps: st / tot, support: sup / tot, bed: bed / tot, height: zmax - zmin} }
+  // stairs and support are each weighted by what the person marked; the plate contact is plain area
+  let tot = 0, totW = 0, totS = 0, st = 0, sup = 0, bed = 0;
+  for (let j = 0; j < idx.length; j++) { const t = idx[j], a0 = A[t]; if (!a0) continue; const aw = a0 * M.wt[t], as = a0 * M.ws[t]; tot += a0; totW += aw; totS += as; const nz = N[t * 3] * u[0] + N[t * 3 + 1] * u[1] + N[t * 3 + 2] * u[2];
+    st += aw * steps(nz, set) / set.h; const g = lean(nz); if (g > set.ovh) { const z = C[t * 3] * u[0] + C[t * 3 + 1] * u[1] + C[t * 3 + 2] * u[2] - zmin; if (g > 80 && z < set.h * 1.5 + .05) bed += a0; else sup += as } else if (g > 80) bed += a0 }
+  return {steps: st / (totW || 1), support: sup / (totS || 1), bed: bed / (tot || 1), height: zmax - zmin} }
 
 /* w: how much each thing matters, 0 to 100: detail, supports, speed, grip. Returns the best few directions, each with the facts behind it. */
 function suggest(M, set, w, keep = 5) {
@@ -138,5 +139,13 @@ function bestSpin(M, u, step = 5) {
     const q = (a1 - a0) * (b1 - b0); if (q < area - 1e-6) { area = q; best = s } }
   return best }
 
-globalThis.AlignGeom = {LIMIT, BINS, STEP_RED, prep, matrix, upOf, fromUp, apply, place, oriented, steps, lean, ramp, BED, heat, report, suggest, bestSpin, sphere, flatFaces};
+// what the person marked: 1 = detail (steps and support contact count five times), 2 = keep clear (support contact counts four times)
+function setZones(M, zone) { M.zone = zone && zone.some(v => v) ? zone : null; for (let t = 0; t < M.n; t++) { if (!M.area[t]) continue; const z = zone ? zone[t] : 0; M.wt[t] = z === 1 ? 5 : 1; M.ws[t] = z ? 4 : 1 } }
+// a first guess at the surfaces worth caring about: curved areas that face up (heads, shoulders, domes). Walls and flat faces are left alone.
+function guessDetail(M) { const n = M.n, d = Math.hypot(M.bb.max[0] - M.bb.min[0], M.bb.max[1] - M.bb.min[1], M.bb.max[2] - M.bb.min[2]) || 1, c = d / 12, cells = new Map(), key = new Int32Array(n), zone = new Uint8Array(n);
+  for (let t = 0; t < n; t++) { const a = M.area[t]; if (!a) { key[t] = -1; continue } const i = Math.floor((M.cen[t * 3] - M.bb.min[0]) / c), j = Math.floor((M.cen[t * 3 + 1] - M.bb.min[1]) / c), k = Math.floor((M.cen[t * 3 + 2] - M.bb.min[2]) / c), q = (i * 4099 + j) * 4099 + k; key[t] = q;
+    let e = cells.get(q); if (!e) cells.set(q, e = [0, 0, 0, 0]); e[0] += M.nrm[t * 3] * a; e[1] += M.nrm[t * 3 + 1] * a; e[2] += M.nrm[t * 3 + 2] * a; e[3] += a }
+  for (let t = 0; t < n; t++) { if (key[t] < 0) continue; const e = cells.get(key[t]); if (Math.hypot(e[0], e[1], e[2]) / e[3] < .999 && M.nrm[t * 3 + 2] > .15) zone[t] = 1 }
+  return zone }
+globalThis.AlignGeom = {setZones, guessDetail, LIMIT, BINS, STEP_RED, prep, matrix, upOf, fromUp, apply, place, oriented, steps, lean, ramp, BED, heat, report, suggest, bestSpin, sphere, flatFaces};
 })();
