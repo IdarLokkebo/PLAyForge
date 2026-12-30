@@ -96,10 +96,19 @@ const plain = n => {
     .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&')
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500);
 };
+// The update window is a small page of our own, so "What is in this update:" can be bold. It answers through its title.
+const askUpdate = info => new Promise(done => {
+  const w = new BrowserWindow({parent: win, modal: true, width: 480, height: 420, minWidth: 380, minHeight: 320, show: false, autoHideMenuBar: true, minimizable: false, maximizable: false, backgroundColor: '#14162a', title: 'PLAyForge update', icon: path.join(__dirname, 'icon.png'), webPreferences: {contextIsolation: true, sandbox: true}});
+  w.removeMenu(); let out = false;
+  const fin = v => { if (out) return; out = true; done(v); if (!w.isDestroyed()) w.destroy(); };
+  w.webContents.on('page-title-updated', (e, t) => { if (/^answer:/.test(t)) { e.preventDefault(); fin(t === 'answer:yes'); } });
+  w.on('closed', () => fin(false));
+  w.webContents.setWindowOpenHandler(() => ({action: 'deny'})); w.webContents.on('will-navigate', e => e.preventDefault());
+  w.once('ready-to-show', () => w.show());
+  w.loadFile(path.join(__dirname, 'update-prompt.html'), {query: {v: String(info.version).slice(0, 40), c: app.getVersion(), n: plain(info.releaseNotes)}}).catch(() => fin(false));
+});
 autoUpdater.on('update-available', async info => {
-  const notes = plain(info.releaseNotes);
-  const r = await dialog.showMessageBox(win, {type: 'info', buttons: ['Update now', 'Later'], defaultId: 0, message: `PLAyForge ${info.version} is available`, detail: `You have ${app.getVersion()}. Your presets are backed up and kept.\n\nWhat is in this update:\n${notes || 'No description was written for this update.'}`});
-  if (!r.response) { updating = true; autoUpdater.downloadUpdate().catch(e => { updating = false; dialog.showErrorBox('PLAyForge', 'The update could not be downloaded.\n' + e.message); }); }
+  if (await askUpdate(info)) { updating = true; autoUpdater.downloadUpdate().catch(e => { updating = false; dialog.showErrorBox('PLAyForge', 'The update could not be downloaded.\n' + e.message); }); }
 });
 autoUpdater.on('update-not-available', () => { if (manual) dialog.showMessageBox(win, {type: 'info', message: 'You have the latest version.', detail: 'PLAyForge ' + app.getVersion()}); manual = false; });
 autoUpdater.on('error', e => { updating = false; if (manual) dialog.showErrorBox('PLAyForge', 'Could not check for updates.\n' + (e.message || e).toString().slice(0, 300)); manual = false; });

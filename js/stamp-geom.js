@@ -15,7 +15,7 @@ globalThis.STAMP_DEFAULTS = () => ({
   item: 'kit',                                                          // kit (holder, base and pad), holder, base, pad or roller
   // holder
   dock: 'M', dk: 35, fit: .15, peg: 6, bump: .3,                        // peg size, play in the socket, peg height, snap bump
-  grip: 'knob', gh: 44, gw: 22, holes: 1, hd: 4,                        // grip shape, height, width at the top, string holes, hole diameter
+  grip: 'knob', gh: 44, gw: 22, endcap: 'none', ew: 42, holes: 1, hd: 4,  // grip shape, height, width at the top (the shaft with a ball), plain or rounded ball end, ball width, string holes, hole diameter
   twoColour: true, splitAt: .5,                                         // two colours: where the colour changes, as a fraction of the grip from the top
   // base
   bwall: 2.4, bfl: 1.2, curve: 'flat', cr: 90, lip: .4, lipH: .8, pc: .1, vent: 3,   // wall round the pad, floor, flat or rocker, rocker radius, lip over the pad, its height, play round the pad, vent hole
@@ -150,9 +150,25 @@ function base(P, S, notes) {
 
 /* ---------- holder ---------- */
 function holder(P, notes) {
-  const dk = P.dk, rcol = Math.SQRT1_2 * dk + 3, H = P.gh, r0 = P.grip === 'bar' ? P.gw / 2 : Math.max(5, P.gw / 2), flare = Math.min(H * .45, Math.max(rcol - r0 + 2, 10));
-  const rAt = t => P.grip === 'bar' ? (t <= 1 - flare / H ? r0 : r0 + (rcol - r0) * (1 - Math.pow((1 - t) / (flare / H), 2)) * (1) ) : r0 + (rcol - r0) * (1 - Math.pow(1 - t, 2));
-  const prof = [[0, 0]]; for (let i = 0; i <= 40; i++) { const t = i / 40; prof.push([rAt(t), t * H]) } prof.push([0, H]);
+  const dk = P.dk, rcol = Math.SQRT1_2 * dk + 3; let H = P.gh;
+  const r0 = P.grip === 'bar' ? P.gw / 2 : Math.max(5, P.gw / 2), flare = Math.min(H * .45, Math.max(rcol - r0 + 2, 10));
+  let prof;
+  const rn = Math.max(5, P.gw / 2), Rb = P.ew / 2;
+  if (P.endcap === 'ball' && Rb < rn + 3) notes.push('The ball must be at least 6 mm wider than the shaft. The grip is made without a ball.');
+  if (P.endcap === 'ball' && Rb >= rn + 3) {
+    // a ball on the end: the flat it stands on is cut where the ball is 45° steep, so it prints without support
+    const rf = Rb * Math.SQRT1_2, zc = rf, zb = zc + Math.sqrt(Rb * Rb - rn * rn), delta = rcol - rn, fl = (P.grip === 'bar' ? 1.6 : 2.2) * delta, shaft0 = P.grip === 'bar' ? 8 : 4, need = zb + shaft0 + fl;
+    if (H < need - .01) { notes.push(`The grip is made ${need.toFixed(0)} mm tall so the ball, the shaft and the flare to the peg fit.`); H = need }
+    prof = [[0, 0], [rf, 0]];
+    const t1 = Math.acos(rn / Rb); for (let i = 0; i <= 32; i++) { const t = -Math.PI / 4 + (t1 + Math.PI / 4) * i / 32; prof.push([Rb * Math.cos(t), zc + Rb * Math.sin(t)]) }
+    prof.push([rn, H - fl]);
+    for (let i = 1; i <= 32; i++) { const u = i / 32; prof.push([rn + delta * u * u * (3 - 2 * u), H - fl + u * fl]) }
+    prof.push([0, H]);
+    notes.push(`Rounded ball end, ${P.ew} mm wide on a ${(2 * rn).toFixed(0)} mm shaft. It stands on a small flat, so the ball prints without support.`) }
+  else {
+    const rAt = t => P.grip === 'bar' ? (t <= 1 - flare / H ? r0 : r0 + (rcol - r0) * (1 - Math.pow((1 - t) / (flare / H), 2)) * (1) ) : r0 + (rcol - r0) * (1 - Math.pow(1 - t, 2));
+    prof = [[0, 0]]; for (let i = 0; i <= 40; i++) { const t = i / 40; prof.push([rAt(t), t * H]) } prof.push([0, H]) }
+  const radiusAt = z => { for (let i = 1; i < prof.length - 1; i++) { const a = prof[i], b = prof[i + 1]; if (z >= a[1] && z <= b[1] && b[1] > a[1]) return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) } return prof[prof.length - 2][0] };
   const slope = Math.max(...prof.slice(1, -2).map((q, i) => (prof[i + 2][0] - q[0]) / Math.max(1e-6, prof[i + 2][1] - q[1])));
   if (slope > 1.15) notes.push('The grip widens steeply towards the peg end. Printed standing on its top it overhangs more than 45°. Make the grip taller or the top wider.');
   let body = K(Manifold.revolve(polyCS([prof]), 96));
@@ -164,7 +180,7 @@ function holder(P, notes) {
   const holes = [];
   for (let h = 0; h < P.holes; h++) {
     const r = P.hd / 2, z = r + 3.2 + h * (P.hd + 3.5);
-    if (rAt(z / H) < r + 2) notes.push('The grip is too narrow at the string hole. Make the top wider.');
+    if (radiusAt(z) < r + 2) notes.push('The grip is too narrow at the string hole. Make the top wider.');
     const tear = cu([circ(r, 0, 0, 32), polyCS([[[-r * Math.SQRT1_2, r * Math.SQRT1_2], [r * Math.SQRT1_2, r * Math.SQRT1_2], [0, r * Math.SQRT2]]])]);
     const long = K(K(tear.extrude(rcol * 3)).translate([0, 0, -rcol * 1.5])); // along z, then turned to run along y (h = 0) or x (h = 1)
     const t = K(K(long.rotate([90, 0, 0])).translate([0, 0, z]));

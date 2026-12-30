@@ -28,7 +28,19 @@ await page.click('#tool-stamps [data-seg="dock"][data-val="L"]'); await page.wai
 ok('the large peg makes a bigger base', await ev(() => __stamp.P.dk === 50 && __stamp.X.parts.find(p => p.name === 'Stamp base').W >= 54));
 await ev(() => __stamp.set({dock: 'M', item: 'roller', rpat: 'ribs'})); await page.waitForTimeout(500);
 ok('the roller shows its own section and no holder section', await ev(() => !!document.querySelector('#tool-stamps details[data-t="roller"]') && !document.querySelector('#tool-stamps details[data-t="holder"]')));
+// pattern thumbnails
+await ev(() => __stamp.pre('Spare pads, honeycomb'));
+ok('every pad pattern has a thumbnail', await ev(() => document.querySelectorAll('#tool-stamps .shp.pat button').length === 9 && [...document.querySelectorAll('#tool-stamps .shp.pat button')].every(b => b.querySelector('svg path'))));
+await page.click('#tool-stamps .shp.pat button[data-pat="waves"]'); await page.waitForTimeout(600);
+ok('a thumbnail picks the pattern and shows its name', await ev(() => __stamp.P.ptype === 'waves' && document.querySelector('#sp-patname').textContent === 'Waves' && document.querySelector('.shp.pat button[data-pat="waves"]').getAttribute('aria-pressed') === 'true'));
+await ev(() => __stamp.set({item: 'roller'})); await page.waitForTimeout(400);
+ok('the roller patterns have thumbnails too', await ev(() => document.querySelectorAll('#tool-stamps .shp.pat button').length === 7));
+await ev(() => __stamp.pre('Ball grip, easy to hold')); await page.waitForTimeout(700);
+ok('the ball grip example makes a wide holder', await ev(() => __stamp.P.endcap === 'ball' && __stamp.X.parts.some(p => p.W >= 54)));
+await page.click('#tool-stamps [data-seg="endcap"][data-val="none"]'); await page.waitForTimeout(600);
+ok('a plain end brings the old grip back', await ev(() => __stamp.P.endcap === 'none' && !document.querySelector('#spp-ew')));
 // the picture
+await ev(() => __stamp.set({item: 'roller', rpat: 'ribs'})); await page.waitForTimeout(400);
 await page.setInputFiles('#sp-svg', {name: 'heart.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(SVG)}); await page.waitForTimeout(800);
 ok('a picture can be loaded for the roller', await ev(() => __stamp.P.rpat === 'svg' && !!__stamp.P.svg && __stamp.P.svg.all.length > 0));
 await ev(() => __stamp.set({item: 'pad', ptype: 'svg', pshape: 'follow', pmar: 3, psz: 30})); await page.waitForTimeout(700);

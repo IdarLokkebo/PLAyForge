@@ -29,9 +29,34 @@ Plan and research: `alignment-tool/plan.md` in the App Workshop project files (4
 - **Coach** (Off, Light, Full; Light by default): one tip under the 3D view for the current state. Full adds the reason and a reason under each best angle.
 - Code: `AlignGeom.setZones`, `guessDetail`, per-triangle `M.wt` (steps) and `M.ws` (support), `M.zone`.
 
-## Not done yet (later stages in the plan)
-- Base plate, fins, raft, mouse ears; several parts on one plate.
-- Sending a model from another PLAyForge tool (needs a small shared "send to" bridge).
-- Strength mode: load arrow and strong-axis choice.
-- Settings advice and time estimate, slicer preset export, A/B compare, resin.
+## Layout (30 Dec 2026)
+- The Layer slider sits at the upper right of the 3D view, under the Surface, Steps and Overhangs buttons, so it leaves the lower part of the model free.
+- The notes and coach tip sit to the right of the Slopes strip (full width on phones). 
+- A **Paint detail** button in the 3D view turns the brush on and opens the Detail zones section.
+
+## Stage 3a: base plate, fins, mouse ears (30 Dec 2026, software-checked only)
+- Section **Base and fins**: Off, Plate and fins, or Plate only. Everything below is **untested** in plastic.
+- **Plate:** a rectangle under the footprint, thickness 1 mm and margin 3 mm by default. The model rests on it at its lowest point.
+- **Fins:** thin blades (1 mm, 4 of them by default) standing on the plate. The underside of the turned model is measured on a 1 mm grid; each fin top follows it, minus a gap of 0.15 mm so it breaks away. A fin piece needs at least 3 cells in a row and at least 0.8 mm height. Fins are left out where the underside is painted (detail or keep clear). Fins run along the long side, X or Y.
+- **Mouse ears:** a disc of one layer at each plate corner, radius 8 mm.
+- **Export:** the model, `base` (plate and ears) and `fins` are separate bodies in the 3MF, lifted so the plate sits on z = 0. The STL holds them all. Fins sink 0.2 mm into the plate so a slicer that merges them gets one solid.
+- The preview builds the base about a quarter of a second after the angle stops changing. The notes give the plate size and the height with the plate. Not made by Align: the fin tip notch, fins that curve sideways.
+- Code: `AlignGeom.makeBase`, `underside`, `fin`, `volumeOf`.
+
+## Stage 3b: To Align from other tools (30 Dec 2026)
+- Every tool with an STL button (Stars, Coins, Plaques, Frames, Art, Handles, Knives, Vessels, Bases, Cases, Wands, Beads, Crafting, Stamps) has a **To Align** button next to it. It presses that tool's own STL button, catches the file instead of saving it, and opens it in Align. Nothing needs saving first.
+- The model arrives as one body, laid out as on the tool's plate. A tool with several plates (or "all plates, one file each") sends plate 1 and says so. Separate orienting of each part, and a shared plate layout for several parts, are **not done**.
+
+## Stage 4 (30 Dec 2026, software-checked only)
+- **Strength:** section Strength. *Strong axis* picks one of the model's own axes (X, Y or Z of the file, after the up setting) as the direction the load runs. *Load arrow* sets tilt and heading in the model's axes and draws a yellow arrow in the 3D view. Best angles then add a cost for how much of the load pulls across the layers (`AlignGeom.across`, 0 to 1), weighted by *Strength counts* (default 60), and name one angle "Strongest". Both are estimates, not a strength test. Not done: a strength heat map.
+- **Settings advice:** section Settings advice. The *Quick ↔ fine* slider (0 to 100, 50 by default) gives layer height (never over 80% of the nozzle, 0.12 mm at most when painted detail still shows steps), walls, outer and inner speeds, cooling, seam, supports, ironing and adaptive layer height, each with a reason. *Use X mm layers* applies the layer height. All of this is a starting point and **untested**.
+- **Time estimate:** plastic volume (walls plus 15% infill) over a flow that falls with quality (14 to 6 mm³/s at 0.4 mm), plus 5 s a layer. Leaves out supports, brim and warm-up. A rough guide, not a slicer time.
+- **Settings sheet:** *Save settings sheet* writes a text file with the angle, layer height, numbers, base, estimate and the advice.
+- **Compare angles:** keep an angle as A, try others and see layers, height, steps, support, plate contact, time and load side by side. *Go back to A* returns to it.
+- **Resin (advice only):** Printer type Resin sets 0.05 mm layers and a 30° overhang limit and shows resin advice (tilt 30 to 45°, supports, drain holes, exposure from the resin maker). Heat maps still use the FDM maths.
+- Code: `AlignGeom.across`, `loadVec`, `timeEstimate`, `advise`, `hms`.
+
+## Not done yet
+- Orca and Elegoo process presets (to be checked against the real slicers first), a strength heat map, resin-specific heat maps, several parts oriented and laid out together.
+- Several parts on one plate; notch on the fin tip; fins that follow the part's curve sideways.
 - 3MF for very large models.

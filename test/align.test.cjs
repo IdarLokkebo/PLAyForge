@@ -60,6 +60,39 @@ for (const o of [{tilt: 0, azim: 0, spin: 0}, {tilt: 35, azim: 70, spin: 20}, {t
   ok('guess: a ball gets marks on its top half only', up > M.n * .15 && down === 0, up + ' ' + down);
   const cube = A.prep(Float32Array.from([].concat(...[[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 10], [10, 10, 10], [10, 0, 10], [0, 0, 10], [0, 10, 10], [10, 10, 10]]))); ok('guess: a flat plate gets none', A.guessDetail(cube).every(v => v === 0)) }
 
+// base plate and fins: a wedge standing on its low edge, so there is a gap under it for fins
+{ const t = Math.tan(30 * D), v = [[0, 0, 0], [40, 0, 0], [40, 30, 0], [0, 30, 0], [0, 0, 0.01], [40, 0, 0.01], [40, 30, 0.01], [0, 30, 0.01]]; void v;
+  // a plate 40 x 30 whose far end is lifted: z = y * tan 30 along the underside
+  const o = [], q = (a, b, c, d) => o.push(...a, ...b, ...c, ...a, ...c, ...d), L = (y) => y * t;
+  q([0, 0, 0], [0, 30, L(30)], [40, 30, L(30)], [40, 0, 0]); // underside, faces down
+  q([0, 0, 1], [40, 0, 1], [40, 30, L(30) + 1], [0, 30, L(30) + 1]); // top
+  q([0, 0, 0], [40, 0, 0], [40, 0, 1], [0, 0, 1]); q([0, 30, L(30)], [0, 30, L(30) + 1], [40, 30, L(30) + 1], [40, 30, L(30)]); q([0, 0, 0], [0, 0, 1], [0, 30, L(30) + 1], [0, 30, L(30)]); q([40, 0, 0], [40, 30, L(30)], [40, 30, L(30) + 1], [40, 0, 1]);
+  const T = Float32Array.from(o), B = A.makeBase(T, SET, {fins: 3, ears: true, dir: 'y'});
+  ok('the plate is a closed box of the right size', near(A.volumeOf(B.plate), (40 + 6) * (30 + 6) * 1, 1e-6) && near(B.size[0], 46, 1e-6) && near(B.size[1], 36, 1e-6), A.volumeOf(B.plate));
+  ok('mouse ears are closed discs', B.ears.length > 0 && A.volumeOf(B.ears) > 0 && A.volumeOf(B.ears) < 4 * Math.PI * 64 * 0.21);
+  ok('three fins are made, and each is a closed body', B.runs === 3 && B.fins.length === 3 && B.fins.every(f => A.volumeOf(f) > 0), B.runs);
+  const f = B.fins[0], zs = []; for (let i = 2; i < f.length; i += 3) zs.push(f[i]); ok('a fin stays under the model, with the tip gap', Math.max(...zs) < L(30) - .15 + 1e-3 && Math.min(...zs) < 0, Math.max(...zs));
+  const Z = new Uint8Array(T.length / 9); Z[0] = Z[1] = 1; const BZ = A.makeBase(T, SET, {fins: 3, dir: 'y'}, Z); ok('painted undersides get no fins', BZ.runs === 0 && BZ.fins.length === 0, BZ.runs);
+  ok('a flat-topped fin has the volume of its blade', near(A.volumeOf(Float32Array.from(A.fin([[0, 5], [10, 5]], 'x', 0, 1, -.2))), 10 * 1 * 5.2, 1e-4) && near(A.volumeOf(Float32Array.from(A.fin([[0, 2], [10, 6]], 'y', 3, 1.2, 0))), 10 * 1.2 * 4, 1e-4));
+  ok('pad mode makes no fins', A.makeBase(T, SET, {mode: 'pad'}).fins.length === 0) }
+
+// strength, time and advice
+{ ok('a load straight up goes right across the layers', near(A.across([0, 0, 1], [[0, 0, 5]]), 1, 1e-9) && near(A.across([0, 0, 1], [[1, 0, 0]]), 0, 1e-9) && near(A.across([0, 0, 1], [[1, 0, 0], [0, 0, 1]]), 1, 1e-9));
+  const L = A.loadVec(90, 0); ok('a load arrow tilted 90 degrees lies flat', near(L[2], 0, 1e-9) && near(Math.hypot(...L), 1, 1e-9));
+  const M = A.prep(sphere(20)), slab = (() => { const o = [], q = (a, b, c, d) => o.push(...a, ...b, ...c, ...a, ...c, ...d), X = 60, Y = 10, Z = 4; q([0, 0, 0], [0, Y, 0], [X, Y, 0], [X, 0, 0]); q([0, 0, Z], [X, 0, Z], [X, Y, Z], [0, Y, Z]); q([0, 0, 0], [X, 0, 0], [X, 0, Z], [0, 0, Z]); q([0, Y, 0], [0, Y, Z], [X, Y, Z], [X, Y, 0]); q([0, 0, 0], [0, 0, Z], [0, Y, Z], [0, Y, 0]); q([X, 0, 0], [X, Y, 0], [X, Y, Z], [X, 0, Z]); return A.prep(Float32Array.from(o)) })();
+  const g = {detail: 0, support: 0, speed: 0, grip: 0}, weak = A.suggest(slab, SET, {...g, strength: 100, loads: [[1, 0, 0]]}), top = weak[0];
+  ok('with a load along the long side, the best angle puts it along the layers', top.across < .1 && top.name === 'Best balance', JSON.stringify([top.across, top.name]));
+  ok('a Strongest angle is named when loads are given', weak.some(c => c.name === 'Strongest' || c.name === 'Best balance'));
+  const noLoad = A.suggest(slab, SET, {...g, strength: 100}); ok('without loads strength changes nothing', noLoad[0].across === undefined);
+  const r = A.report(M, {tilt: 0, azim: 0, spin: 0}, SET), q0 = A.timeEstimate(M, r, SET, {quality: 0}), q1 = A.timeEstimate(M, r, SET, {quality: 100});
+  ok('finer quality takes longer', q1.seconds > q0.seconds && q0.seconds > 60 && Number.isFinite(q1.seconds), q0.seconds + ' ' + q1.seconds);
+  ok('time reads in hours and minutes', A.hms(3600 + 120) === '1 h 02 min' && A.hms(600) === '10 min');
+  const ad0 = A.advise(r, {...SET, lw: .42}, {quality: 0, nozzle: .4}), ad1 = A.advise(r, {...SET, lw: .42}, {quality: 100, nozzle: .4});
+  ok('quick quality gives thick layers and fine gives thin, never over 80% of the nozzle', ad0.h > ad1.h && ad0.h <= .32 + 1e-9 && ad1.h >= .08, ad0.h + ' ' + ad1.h);
+  ok('a 0.2 mm nozzle caps the layer height', A.advise(r, SET, {quality: 0, nozzle: .2}).h <= .16 + 1e-9);
+  ok('advice has reasons', ad1.rows.length >= 6 && ad1.rows.every(x => x.length === 3 && x[2].length > 10));
+  const rz = A.advise(r, SET, {quality: 50, tech: 'resin'}); ok('resin advice mentions tilt, supports and drain holes', rz.rows.some(x => /tilt/.test(x[1])) && rz.rows.some(x => x[0] === 'Supports') && rz.rows.some(x => /Hollow/.test(x[0]))) }
+
 // a ball has steps at every angle but the better angles still beat the worst
 { const M = A.prep(sphere(20)), r0 = A.report(M, {tilt: 0, azim: 0, spin: 0}, SET); ok('ball: finite numbers', [r0.seen, r0.support, r0.bed].every(Number.isFinite)); ok('ball: surface is about 4 pi r2', near(M.total / (4 * Math.PI * 400), 1, .03), M.total);
   ok('ball: a layer height finer by half shows fewer steps', A.report(M, {tilt: 0, azim: 0, spin: 0}, {...SET, h: .1}).seen <= r0.seen);

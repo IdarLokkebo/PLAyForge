@@ -9,6 +9,7 @@ const PRE = {
   'Square stamp with dots': () => ({item: 'kit', ptype: 'dots', pshape: 'rect'}),
   'Your picture, pad follows its shape': () => ({item: 'kit', ptype: 'svg', pshape: 'follow'}),
   'Rocker stamp (curved base)': () => ({item: 'kit', curve: 'rock', cr: 90, ptype: 'waves', pw: 50, pd: 40}),
+  'Ball grip, easy to hold': () => ({item: 'kit', grip: 'bar', endcap: 'ball', gw: 26, ew: 42, gh: 80}),
   'Slim bar holder, small dock': () => ({item: 'holder', dock: 'S', dk: 25, grip: 'bar', gh: 60, gw: 20}),
   'Spare pads, honeycomb': () => ({item: 'pad', ptype: 'hex', pw: 40, pd: 40}),
   'Pattern roller, diamond knurl': () => ({item: 'roller', rpat: 'knurl', rn: 24, rtwist: 180}),
@@ -17,14 +18,14 @@ const PRE = {
 
 /* [label, min, max, step, unit] */
 const R = {holes: ['String holes', 0, 2, 1, ''], dk: ['Peg size', 15, 80, .5, 'mm'], fit: ['Play in the socket', 0, .6, .01, 'mm'], peg: ['Peg length', 3, 14, .5, 'mm'], bump: ['Snap bump', 0, .8, .05, 'mm'],
-  gh: ['Grip height', 20, 100, 1, 'mm'], gw: ['Grip width at the top', 10, 50, 1, 'mm'], hd: ['String hole', 2, 8, .5, 'mm'], splitAt: ['Colour changes at', .1, .9, .05, ''],
+  gh: ['Grip height', 20, 120, 1, 'mm'], gw: ['Grip width at the top', 10, 50, 1, 'mm'], ew: ['Ball width', 24, 80, 1, 'mm'], hd: ['String hole', 2, 8, .5, 'mm'], splitAt: ['Colour changes at', .1, .9, .05, ''],
   bwall: ['Wall round the pad', 1.2, 6, .1, 'mm'], bfl: ['Floor behind the pad', .8, 4, .1, 'mm'], cr: ['Rocker radius', 25, 400, 1, 'mm'], lip: ['Lip over the pad', 0, 1, .05, 'mm'], lipH: ['Lip height', .4, 2, .1, 'mm'], pc: ['Play round the pad', 0, .5, .01, 'mm'], vent: ['Vent hole', 0, 8, .5, 'mm'],
   pw: ['Pad width', 10, 200, 1, 'mm'], pd: ['Pad depth', 10, 200, 1, 'mm'], pcr: ['Round the corners', 0, 30, .5, 'mm'], pmar: ['Border round the picture', .5, 15, .5, 'mm'], psz: ['Picture size', 5, 200, 1, 'mm'], pin: ['Border inside the pad', 0, 10, .5, 'mm'],
   pt: ['Pad thickness', .8, 4, .1, 'mm'], rh: ['Raised height', .3, 4, .1, 'mm'], taper: ['Soften the top edge', 0, .5, .05, 'mm'], pitch: ['Spacing', 1.5, 20, .1, 'mm'], feat: ['Line or dot width', .4, 8, .1, 'mm'], rot: ['Turn the picture', -180, 180, 1, '°'],
   rd: ['Roller diameter', 10, 100, .5, 'mm'], rl: ['Roller length', 10, 150, 1, 'mm'], rb: ['Bore for the axle', 2, 40, .1, 'mm'], rn: ['Repeats round the roller', 3, 80, 1, ''], rtwist: ['Twist along the roller', -720, 720, 15, '°'],
   msz: ['Motif size', 1.5, 30, .1, 'mm'], rgap: ['Gap between motifs', .4, 8, .1, 'mm'], rend: ['Plain end', 0, 20, .5, 'mm'], sw: ['Sleeve wall', 1, 6, .1, 'mm'], rfit: ['Play sleeve on core', 0, .6, .01, 'mm'],
   nozzle: ['Nozzle', .2, 1, .05, 'mm'], layer: ['Layer height', .05, .4, .01, 'mm'], bedX: ['Bed width', 100, 500, 1, 'mm'], bedY: ['Bed depth', 100, 500, 1, 'mm']};
-const E = {item: ['kit', 'holder', 'base', 'pad', 'roller'], dock: ['S', 'M', 'L', 'own'], grip: ['knob', 'bar'], curve: ['flat', 'rock'], pshape: ['rect', 'round', 'follow'], ptype: STAMP_PATTERNS, rpat: ROLLER_PATTERNS, rsplit: ['one', 'sleeve']};
+const E = {item: ['kit', 'holder', 'base', 'pad', 'roller'], dock: ['S', 'M', 'L', 'own'], grip: ['knob', 'bar'], curve: ['flat', 'rock'], pshape: ['rect', 'round', 'follow'], ptype: STAMP_PATTERNS, rpat: ROLLER_PATTERNS, rsplit: ['one', 'sleeve'], endcap: ['none', 'ball']};
 const val = (k, v, d) => {
   if (typeof v !== typeof d) return d;
   if (typeof d === 'number') { const r = R[k]; return !Number.isFinite(v) ? d : r ? Math.min(r[2], Math.max(r[1], v)) : v }
@@ -56,26 +57,48 @@ const pick = (k, label, o) => `<label class="pick"><span>${label}</span><select 
 const chk = (k, l) => `<label class="chk"><input type="checkbox" data-p="${k}" ${get(k) ? 'checked' : ''}>${l}</label>`;
 const NAMES = {dots: 'Dots', lines: 'Lines', grid: 'Grid', diamonds: 'Diamonds', hex: 'Honeycomb', waves: 'Waves', rings: 'Rings', stars: 'Stars', svg: 'My own picture', ribs: 'Straight ribs', spiral: 'Spiral ribs', knurl: 'Diamond knurl'};
 const nm = k => NAMES[k] || k;
+/* small pictures of the patterns, drawn by hand (not the 3D model), so they are easy to tell apart */
+const TH = (() => {
+  const dot = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`, st = d => `<path class="st" d="${d}"/>`, fl = d => `<path d="${d}"/>`;
+  const dots = [], diam = [], stars = [];
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = 6 + i * 9.3 + (j % 2 ? 4.6 : 0), y = 6 + j * 9.3; if (x < 36) dots.push(dot(x, y, 2.4)) }
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) { const x = 8 + i * 8.5 + (j % 2 ? 4.2 : 0), y = 5 + j * 7.5; if (x < 36) diam.push(`M${x} ${y - 3.2}l3.2 3.2l-3.2 3.2l-3.2 -3.2z`) }
+  const star = (cx, cy, R) => { const q = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * .42 : R; q.push((cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1)) } return 'M' + q.join('L') + 'z' };
+  for (const [x, y] of [[12, 12], [28, 12], [20, 28]]) stars.push(star(x, y, 8));
+  const lines = [6, 14, 22, 30].map(x => `M${x} 4v32`).join(''), grid = lines + [6, 14, 22, 30].map(y => `M4 ${y}h32`).join('');
+  const hex = (cx, cy, r) => { const q = []; for (let i = 0; i < 6; i++) q.push((cx + r * Math.cos(i * Math.PI / 3 + Math.PI / 6)).toFixed(1) + ' ' + (cy + r * Math.sin(i * Math.PI / 3 + Math.PI / 6)).toFixed(1)); return 'M' + q.join('L') + 'z' };
+  const hexes = [[12, 12], [28, 12], [20, 26], [4, 26], [36, 26]].map(([x, y]) => hex(x, y, 9.2)).join('');
+  const waves = [11, 20, 29].map(y => `M3 ${y}q4.5 -6 9 0t9 0t9 0t9 0`).join(''), rings = [4, 10, 16].map(r => dot(20, 20, r)).join('');
+  const diag = (d = 1) => [-20, -8, 4, 16, 28].map(o => d > 0 ? `M${4 + o} 36L${36 + o} 4` : `M${4 + o} 4L${36 + o} 36`).join('');
+  const I = {dots: fl(dots.join('')), lines: st(lines), grid: st(grid), diamonds: fl(diam.join('')), hex: st(hexes), waves: st(waves), rings: st(rings), stars: fl(stars.join('')),
+    ribs: st([5, 10, 15, 20, 25, 30, 35].map(x => `M${x} 4v32`).join('')), spiral: st(diag(1)), knurl: st(diag(1) + diag(-1))};
+  return (k, svg) => { let b = I[k];
+    if (k === 'svg') { if (svg) { const pl = svg.all.slice(0, 400).map(p => 'M' + p.map(([x, y]) => (20 + x * 30).toFixed(1) + ' ' + (20 - y * 30).toFixed(1)).join('L') + 'z').join(''); b = `<path fill-rule="evenodd" d="${pl}"/>` }
+      else b = '<path class="st" d="M5 8h30v24H5zM5 28l9-9 7 7 5-5 9 9"/>' }
+    return `<svg viewBox="0 0 40 40" aria-hidden="true">${b || ''}</svg>` } })();
+const thumbs = (key, list) => `<div class="shp pat" role="group" aria-label="Pattern">${list.map(k => `<button data-pat="${k}" data-pk="${key}" aria-pressed="${P[key] === k}" aria-label="${esc(nm(k))}" title="${esc(nm(k))}">${TH(k, P.svg)}</button>`).join('')}</div><p class="h live" id="sp-patname">${esc(nm(P[key]))}</p>`;
 const picture = () => `<button class="wide full" data-act="svg">${P.svg ? 'Replace the picture (SVG)' : 'Choose a picture (SVG)'}</button>`
   + (P.svg && P.svg.layers.length > 1 ? `<label class="pick"><span>Colours of the picture</span><select id="sp-only"><option value="-1">All of it</option>${P.svg.layers.map((l, i) => `<option value="${i}" ${P.only === i ? 'selected' : ''}>Only colour ${i + 1} (${l.color})</option>`).join('')}</select></label>` : '')
   + (P.svg ? sl('rot') : '');
 const isPat = () => P.ptype !== 'svg';
 const holderBody = () => seg('dock', 'Standard peg', [['S', 'Small 25'], ['M', 'Medium 35'], ['L', 'Large 50'], ['own', 'Own']]) + (P.dock === 'own' ? sl('dk') : '')
   + help('Every holder, base and pad of the same peg size fits together, so you can swap pads and bases between holders.')
-  + seg('grip', 'Grip', [['knob', 'Knob'], ['bar', 'Bar']]) + sl('gh') + sl('gw') + seg('holes', 'String holes', [['0', 'None'], ['1', 'One'], ['2', 'Two']]) + (P.holes ? sl('hd') + help('A teardrop shaped hole goes straight through the grip, so it prints without support. Thread a cord and knot it.') : '')
+  + seg('grip', 'Grip', [['knob', 'Knob'], ['bar', 'Bar']]) + sl('gh') + sl('gw', P.endcap === 'ball' ? 'Shaft width' : 'Grip width at the top')
+  + seg('endcap', 'End of the grip', [['none', 'Plain'], ['ball', 'Rounded, larger ball']]) + (P.endcap === 'ball' ? sl('ew') + help('A ball on the end fills the palm and does not slip out of the hand. It stands on a small flat so it prints without support. The grip grows taller if the ball needs the room.') : '')
+  + seg('holes', 'String holes', [['0', 'None'], ['1', 'One'], ['2', 'Two']]) + (P.holes ? sl('hd') + help('A teardrop shaped hole goes straight through the grip, so it prints without support. Thread a cord and knot it.') : '')
   + chk('twoColour', 'Two colours (the grip and from the middle down toward the peg)') + (P.twoColour ? sl('splitAt', 'Colour changes at (from the top)') : '')
   + sl('peg') + sl('fit') + sl('bump') + help('The peg has four tiny bumps that press on the walls of the socket. Raise them or lower the play if the base is loose; lower them if it is hard to pull off.');
 const baseBody = () => seg('curve', 'Face of the base', [['flat', 'Flat'], ['rock', 'Rocker (convex)']]) + (P.curve === 'rock' ? sl('cr') + help('A rocker is curved one way only, so you rock it over the surface. A flat TPU pad bends to fit. Pads bend best when thin and not too wide.') : '')
   + sl('bwall') + sl('bfl') + sl('lip') + sl('lipH') + sl('pc') + sl('vent')
   + help('The pad drops into a pocket and snaps in under the lip. The base grows to fit the pad and always at least the peg. The vent hole lets you push the pad out from behind.');
-const padBody = () => pick('ptype', 'Pattern', STAMP_PATTERNS.map(k => [k, nm(k)])) + (P.ptype === 'svg' ? picture() : '')
+const padBody = () => `<p class="sub">Pattern</p>` + thumbs('ptype', STAMP_PATTERNS) + (P.ptype === 'svg' ? picture() : '')
   + seg('pshape', 'Pad outline', [['rect', 'Square'], ['round', 'Round'], ['follow', 'Follows the picture']])
   + (P.pshape === 'follow' && P.ptype === 'svg' ? sl('pmar') + sl('psz') : P.pshape === 'follow' ? help('Following the shape needs your own picture.') : sl('pw') + sl('pd') + (P.pshape === 'rect' ? sl('pcr') : '') + (P.ptype === 'svg' ? sl('psz') : sl('pin')))
   + (isPat() ? sl('pitch') + (['stars', 'diamonds'].includes(P.ptype) ? '' : sl('feat')) : '')
   + sl('pt') + sl('rh') + sl('taper')
   + chk('mirror', 'Flip it so the print reads the right way round') + chk('invert', 'Raise the background instead of the picture')
   + help('Pads print flat, pattern up, in soft TPU (95A is a good start), slowly. Details thinner than two nozzle lines may not print.');
-const rollerBody = () => pick('rpat', 'Pattern', ROLLER_PATTERNS.map(k => [k, nm(k)])) + (P.rpat === 'svg' ? picture() : '')
+const rollerBody = () => `<p class="sub">Pattern</p>` + thumbs('rpat', ROLLER_PATTERNS) + (P.rpat === 'svg' ? picture() : '')
   + sl('rd') + sl('rl') + sl('rb') + sl('rh', 'Raised height') + sl('rn', ['ribs', 'spiral', 'knurl'].includes(P.rpat) ? 'Ribs round the roller' : 'Repeats round the roller')
   + (['spiral', 'knurl'].includes(P.rpat) ? sl('rtwist') : '')
   + (['dots', 'stars', 'diamonds', 'svg'].includes(P.rpat) ? sl('msz') + sl('rgap') + sl('rend') + chk('rstag', 'Stagger every second row') + (P.rpat === 'svg' ? chk('mirror', 'Flip the picture so the print reads right') : '') : '')
@@ -132,6 +155,7 @@ root.addEventListener('change', e => { const t = e.target, k = t.dataset.p;
 root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.v) return;
   if (d.cs) { colSel = colSel === d.cs ? '' : d.cs; return panel() }
+  if (d.pat) { set(d.pk, d.pat); return hard() }
   if (d.act === 'svg') return $('sp-svg').click();
   if (d.seg === 'dock') { P.dock = d.val; if (d.val !== 'own') P.dk = STAMP_DOCKS[d.val]; return hard() }
   if (d.seg === 'holes') { P.holes = +d.val; return hard() }

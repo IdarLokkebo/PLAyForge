@@ -114,18 +114,25 @@ function judge(M, idx, u, set) {
     st += aw * steps(nz, set) / set.h; const g = lean(nz); if (g > set.ovh) { const z = C[t * 3] * u[0] + C[t * 3 + 1] * u[1] + C[t * 3 + 2] * u[2] - zmin; if (g > 80 && z < set.h * 1.5 + .05) bed += a0; else sup += as } else if (g > 80) bed += a0 }
   return {steps: st / (totW || 1), support: sup / (totS || 1), bed: bed / (tot || 1), height: zmax - zmin} }
 
+// how much of a load pulls across the layers (0: along the layers, strong; 1: straight up, weak). The worst of several loads counts.
+function across(u, loads) { let m = 0; for (const L of loads) { const l = Math.hypot(L[0], L[1], L[2]) || 1, v = Math.abs(u[0] * L[0] + u[1] * L[1] + u[2] * L[2]) / l; if (v > m) m = v } return m }
+// a load arrow given as tilt and heading in the model's own axes, as a unit vector (tilt 0 points up the model's z)
+const loadVec = (tilt, azim) => { const t = tilt * D, a = azim * D; return [Math.sin(t) * -Math.sin(a), Math.sin(t) * Math.cos(a), Math.cos(t)] };
+
 /* w: how much each thing matters, 0 to 100: detail, supports, speed, grip. Returns the best few directions, each with the facts behind it. */
 function suggest(M, set, w, keep = 5) {
   const idx = sample(M), cand = [[0, 0, 1], ...sphere(480), ...flatFaces(M)], flat = new Set(), list = [], d = [w.detail, w.support, w.speed, w.grip].map(v => clamp(+v || 0, 0, 100) / 100);
   flatFaces(M).forEach(v => flat.add(v.join()));
+  const loads = w.loads && w.loads.length ? w.loads : null, kw = loads ? clamp(+w.strength || 0, 0, 100) / 100 : 0;
   for (const u of cand) { const j = judge(M, idx, u, set); let cost = d[0] * j.steps / .35 + d[1] * j.support / .35 + d[2] * j.height / M.diag - d[3] * Math.min(j.bed, .2) / .1;
+    if (loads) { j.across = across(u, loads); cost += kw * j.across * 1.2 }
     if (j.height > set.bedZ) cost += 50; list.push({u, ...j, cost, face: flat.has(u.join())}) }
   list.sort((a, b) => a.cost - b.cost); const out = [];
   // different directions that print the same (a flat slab upside down) count once
   const twin = (a, b) => Math.abs(a.steps - b.steps) < .005 && Math.abs(a.support - b.support) < .005 && Math.abs(a.bed - b.bed) < .01 && Math.abs(a.height - b.height) < .01 * M.diag;
   for (const c of list) { if (out.every(q => q.u[0] * c.u[0] + q.u[1] * c.u[1] + q.u[2] * c.u[2] < Math.cos(12 * D) && !twin(q, c))) out.push(c); if (out.length >= keep) break }
   // names: what each one is best at, then plain numbering
-  const tags = [['steps', 'Smoothest surface'], ['support', 'Fewest supports'], ['height', 'Lowest and quickest'], ['bed', 'Steadiest on the plate']], used = new Set();
+  const tags = [...(loads ? [['across', 'Strongest']] : []), ['steps', 'Smoothest surface'], ['support', 'Fewest supports'], ['height', 'Lowest and quickest'], ['bed', 'Steadiest on the plate']], used = new Set();
   out.forEach((c, i) => { c.name = i === 0 ? 'Best balance' : ''; });
   for (const [k, label] of tags) { let b = null; out.forEach(c => { if (!c.name && (!b || c[k] * (k === 'bed' ? -1 : 1) < b[k] * (k === 'bed' ? -1 : 1))) b = c }); if (b && !used.has(b)) { b.name = label; used.add(b) } }
   out.forEach((c, i) => { if (!c.name) c.name = 'Option ' + (i + 1); c.layers = Math.max(1, Math.ceil(c.height / set.h)) });
@@ -147,5 +154,72 @@ function guessDetail(M) { const n = M.n, d = Math.hypot(M.bb.max[0] - M.bb.min[0
     let e = cells.get(q); if (!e) cells.set(q, e = [0, 0, 0, 0]); e[0] += M.nrm[t * 3] * a; e[1] += M.nrm[t * 3 + 1] * a; e[2] += M.nrm[t * 3 + 2] * a; e[3] += a }
   for (let t = 0; t < n; t++) { if (key[t] < 0) continue; const e = cells.get(key[t]); if (Math.hypot(e[0], e[1], e[2]) / e[3] < .999 && M.nrm[t * 3 + 2] > .15) zone[t] = 1 }
   return zone }
-globalThis.AlignGeom = {setZones, guessDetail, LIMIT, BINS, STEP_RED, prep, matrix, upOf, fromUp, apply, place, oriented, steps, lean, ramp, BED, heat, report, suggest, bestSpin, sphere, flatFaces};
+/* ---------- base plate, fins and mouse ears ---------- */
+// the model is placed (centred, lowest point on z = 0). The plate lies under it, from z = -thickness to 0.
+const quad = (o, a, b, c, d) => o.push(...a, ...b, ...c, ...a, ...c, ...d);
+function box(x0, y0, z0, x1, y1, z1) { const o = [], p = (x, y, z) => [x, y, z];
+  quad(o, p(x0, y0, z0), p(x0, y1, z0), p(x1, y1, z0), p(x1, y0, z0)); quad(o, p(x0, y0, z1), p(x1, y0, z1), p(x1, y1, z1), p(x0, y1, z1));
+  quad(o, p(x0, y0, z0), p(x1, y0, z0), p(x1, y0, z1), p(x0, y0, z1)); quad(o, p(x1, y1, z0), p(x0, y1, z0), p(x0, y1, z1), p(x1, y1, z1));
+  quad(o, p(x0, y1, z0), p(x0, y0, z0), p(x0, y0, z1), p(x0, y1, z1)); quad(o, p(x1, y0, z0), p(x1, y1, z0), p(x1, y1, z1), p(x1, y0, z1)); return o }
+function disc(cx, cy, r, z0, z1, n = 28) { const o = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI, x0 = cx + r * Math.cos(a), y0 = cy + r * Math.sin(a), x1 = cx + r * Math.cos(b), y1 = cy + r * Math.sin(b);
+    o.push(cx, cy, z1, x0, y0, z1, x1, y1, z1, cx, cy, z0, x1, y1, z0, x0, y0, z0); quad(o, [x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1]) } return o }
+// the lowest surface of the placed model over a grid of cells; flag is 1 where that surface is painted (detail or keep clear)
+function underside(T, zone, cell) { let x0 = 1e30, y0 = 1e30, x1 = -1e30, y1 = -1e30;
+  for (let i = 0; i < T.length; i += 3) { const x = T[i], y = T[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  const nx = Math.max(1, Math.ceil((x1 - x0) / cell)), ny = Math.max(1, Math.ceil((y1 - y0) / cell)), z = new Float32Array(nx * ny).fill(Infinity), fl = new Uint8Array(nx * ny);
+  for (let t = 0, n = T.length / 9; t < n; t++) { const o = t * 9, ax = T[o], ay = T[o + 1], az = T[o + 2], bx = T[o + 3], by = T[o + 4], bz = T[o + 5], cx = T[o + 6], cy = T[o + 7], cz = T[o + 8];
+    const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (!(d < 0)) continue; // keep only surfaces that face down (clockwise seen from above)
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / cell)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx, cx) - x0) / cell)), j0 = Math.max(0, Math.floor((Math.min(ay, by, cy) - y0) / cell)), j1 = Math.min(ny - 1, Math.floor((Math.max(ay, by, cy) - y0) / cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = x0 + (i + .5) * cell, py = y0 + (j + .5) * cell,
+      l1 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / d, l2 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / d, l3 = 1 - l1 - l2; if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+      const zz = l1 * az + l2 * bz + l3 * cz, k = j * nx + i; if (zz < z[k]) { z[k] = zz; fl[k] = zone && zone[t] ? 1 : 0 } } }
+  return {x0, y0, x1, y1, nx, ny, cell, z, fl} }
+// one fin: a thin blade standing on the plate, its top following the underside. pts are [position along the run, top height].
+function fin(pts, along, q, ft, zb) { const o = [], X = along === 'x', V = (s, d, z) => X ? [s, q + d, z] : [q + d, s, z], h = ft / 2, m = pts.length;
+  for (let i = 0; i < m - 1; i++) { const [s0, t0] = pts[i], [s1, t1] = pts[i + 1];
+    quad(o, V(s0, -h, zb), V(s1, -h, zb), V(s1, -h, t1), V(s0, -h, t0)); quad(o, V(s1, h, zb), V(s0, h, zb), V(s0, h, t0), V(s1, h, t1)); quad(o, V(s0, -h, t0), V(s1, -h, t1), V(s1, h, t1), V(s0, h, t0)) }
+  quad(o, V(pts[0][0], -h, zb), V(pts[0][0], -h, pts[0][1]), V(pts[0][0], h, pts[0][1]), V(pts[0][0], h, zb)); const e = pts[m - 1]; quad(o, V(e[0], -h, zb), V(e[0], h, zb), V(e[0], h, e[1]), V(e[0], -h, e[1]));
+  quad(o, V(pts[0][0], -h, zb), V(pts[0][0], h, zb), V(e[0], h, zb), V(e[0], -h, zb));
+  if (!X) for (let i = 0; i < o.length; i += 9) for (let k = 0; k < 3; k++) { const t = o[i + 3 + k]; o[i + 3 + k] = o[i + 6 + k]; o[i + 6 + k] = t } // along y the axes are swapped, which mirrors the blade, so turn its triangles to keep the faces pointing out
+  return o }
+const BASE = {mode: 'fins', margin: 3, bt: 1, fins: 4, ft: 1, fgap: .15, ears: false, earR: 8, dir: 'auto', minH: .8};
+function makeBase(T, set, opt, zone) { const q = Object.assign({}, BASE, opt), U = underside(T, zone, 1), m = q.margin, X0 = U.x0 - m, Y0 = U.y0 - m, X1 = U.x1 + m, Y1 = U.y1 + m;
+  const plate = box(X0, Y0, -q.bt, X1, Y1, 0), ears = [], fins = []; let runs = 0, skipped = 0;
+  if (q.ears) for (const [cx, cy] of [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]]) ears.push(...disc(cx, cy, q.earR, -q.bt, -q.bt + Math.max(set.h, .2)));
+  if (q.mode === 'fins' && q.fins > 0) { const along = q.dir === 'auto' ? (U.x1 - U.x0 >= U.y1 - U.y0 ? 'x' : 'y') : q.dir, X = along === 'x', cnt = X ? U.nx : U.ny, rows = X ? U.ny : U.nx;
+    for (let f = 0; f < q.fins; f++) { const r = Math.min(rows - 1, Math.floor((f + .5) / q.fins * rows)), at = i => X ? r * U.nx + i : i * U.nx + r, tops = new Float32Array(cnt), good = new Uint8Array(cnt);
+      for (let i = 0; i < cnt; i++) { const k = at(i); let z = U.z[k]; if (!isFinite(z) || U.fl[k]) continue; for (const nb of [i - 1, i + 1]) if (nb >= 0 && nb < cnt) { const zn = U.z[at(nb)]; if (isFinite(zn) && zn < z) z = zn }
+        tops[i] = z - q.fgap; good[i] = tops[i] >= q.minH ? 1 : 0 }
+      const pos = (X ? U.y0 : U.x0) + (r + .5) * U.cell, s0 = X ? U.x0 : U.y0; let i = 0;
+      while (i < cnt) { if (!good[i]) { i++; continue } let j = i; while (j < cnt && good[j]) j++;
+        if (j - i >= 3) { const pts = []; for (let k = i; k < j; k++) pts.push([s0 + (k + .5) * U.cell, tops[k]]); fins.push(fin(pts, along, pos, q.ft, -.2)); runs++ } else skipped++; i = j } } }
+  return {plate, ears, fins, runs, skipped, size: [X1 - X0, Y1 - Y0, q.bt], bounds: [X0, Y0, X1, Y1], q} }
+// the volume of a closed triangle list, to check a body is whole
+const volumeOf = T => { let v = 0; for (let i = 0; i < T.length; i += 9) v += (T[i] * (T[i + 4] * T[i + 8] - T[i + 5] * T[i + 7]) + T[i + 1] * (T[i + 5] * T[i + 6] - T[i + 3] * T[i + 8]) + T[i + 2] * (T[i + 3] * T[i + 7] - T[i + 4] * T[i + 6])) / 6; return v };
+
+
+/* ---------- settings advice and a rough time ---------- */
+const lerp = (a, b, t) => a + (b - a) * t;
+// seconds to print, roughly: plastic laid down at a flow that falls as quality rises, plus a pause per layer. It leaves out supports, brims and warm-up.
+function timeEstimate(M, r, set, o) { const q = clamp(o.quality, 0, 100) / 100, lw = set.lw, shell = M.total * (o.walls || 3) * lw, vol = Math.min(M.vol, shell + (o.infill == null ? .15 : o.infill) * Math.max(0, M.vol - shell)),
+    flow = lerp(14, 6, q) * (lw / .42), layers = Math.max(1, Math.ceil(r.size[2] / set.h - 1e-6)); return {seconds: vol / flow + layers * 5, layers, volume: vol} }
+const hms = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' };
+const snap = (v, k) => Math.round(v / k) * k;
+// quality 0 is quick, 100 is as fine as the nozzle allows. Returns the layer height and a list of [setting, value, why].
+function advise(r, set, o) { const q = clamp(o.quality, 0, 100) / 100, resin = o.tech === 'resin', nz = o.nozzle || .4, rows = [];
+  if (resin) { const h = snap(lerp(.1, .03, q), .005), tilt = r.support > .02 ? 'tilt 30 to 45°' : 'tilt 30 to 45°';
+    rows.push(['Layer height', h.toFixed(3) + ' mm', 'Resin layers are thin, so steps hardly show. Finer costs time for little gain below 0.04 mm.'], ['Angle', tilt + ' from flat', 'A tilted model peels from the film a little at a time, which lowers the load on thin parts and avoids suction cups.'],
+      ['Supports', 'Needed on every overhang and on the lowest edge', 'Raise the model on a raft with a few fine contacts, and keep contacts off the surfaces that matter.'], ['Hollow parts', 'Add a drain hole at the lowest point', 'A closed hollow traps uncured resin and can split.'], ['Exposure', 'Use the resin maker\'s values', 'They depend on the resin and the printer. Run an exposure test first.']);
+    return {h, rows} }
+  let h = snap(lerp(.28, .08, q), .04); h = clamp(h, .08, Math.max(.08, snap(nz * .8, .04))); if (r.zones && r.zones.detailSeen > .3 && h > .12) h = .12;
+  rows.push(['Layer height', h.toFixed(2) + ' mm', `At most 80% of the ${nz} mm nozzle (${(nz * .8).toFixed(2)} mm). Finer layers hide steps and take longer.`],
+    ['Walls', (q > .66 || o.strong ? 4 : q > .33 ? 3 : 2) + ' walls', o.strong ? 'More walls carry load along the layers better than more infill.' : 'Walls give strength and a clean skin.'],
+    ['Outer wall speed', Math.round(lerp(150, 40, q)) + ' mm/s', 'Slower outer walls print crisper curves and edges.'], ['Inner wall and infill speed', Math.round(lerp(250, 120, q)) + ' mm/s', 'These are hidden, so speed costs little quality.'],
+    ['Cooling', r.support > .1 ? 'Fan 100% and slow down on overhangs' : 'Fan 100% after the first layers (PLA)', r.support > .1 ? 'Overhangs need the plastic to set at once.' : 'Cooling keeps small features sharp.'], ['Seam', 'Aligned, on the side facing away from the detail', 'The seam is a small mark on every layer. Put it where nobody looks.']);
+  if (r.support > .02) rows.push(['Supports', r.support > .15 ? 'Tree supports, contact gap 0.15 to 0.2 mm' : 'Tree supports on build plate only', `About ${Math.round(r.support * 100)}% of the surface hangs out past the limit. Supports leave marks, so keep them off painted detail.`]);
+  if (r.flat > .05 && q > .5) rows.push(['Ironing', 'On top surfaces', 'Flat top faces come out glass-smooth. It adds time.']);
+  if (r.seen > .1 && r.seen < .7 && q > .4) rows.push(['Adaptive layer height', 'On, min ' + Math.max(.08, h / 2).toFixed(2) + ' mm, max ' + h.toFixed(2) + ' mm', 'Fine layers only where slopes are gentle, coarse on walls.']);
+  return {h, rows} }
+globalThis.AlignGeom = {across, loadVec, timeEstimate, hms, advise, underside, makeBase, fin, volumeOf, BASE, setZones, guessDetail, LIMIT, BINS, STEP_RED, prep, matrix, upOf, fromUp, apply, place, oriented, steps, lean, ramp, BED, heat, report, suggest, bestSpin, sphere, flatFaces};
 })();
