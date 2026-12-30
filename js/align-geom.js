@@ -114,18 +114,25 @@ function judge(M, idx, u, set) {
     st += aw * steps(nz, set) / set.h; const g = lean(nz); if (g > set.ovh) { const z = C[t * 3] * u[0] + C[t * 3 + 1] * u[1] + C[t * 3 + 2] * u[2] - zmin; if (g > 80 && z < set.h * 1.5 + .05) bed += a0; else sup += as } else if (g > 80) bed += a0 }
   return {steps: st / (totW || 1), support: sup / (totS || 1), bed: bed / (tot || 1), height: zmax - zmin} }
 
+// how much of a load pulls across the layers (0: along the layers, strong; 1: straight up, weak). The worst of several loads counts.
+function across(u, loads) { let m = 0; for (const L of loads) { const l = Math.hypot(L[0], L[1], L[2]) || 1, v = Math.abs(u[0] * L[0] + u[1] * L[1] + u[2] * L[2]) / l; if (v > m) m = v } return m }
+// a load arrow given as tilt and heading in the model's own axes, as a unit vector (tilt 0 points up the model's z)
+const loadVec = (tilt, azim) => { const t = tilt * D, a = azim * D; return [Math.sin(t) * -Math.sin(a), Math.sin(t) * Math.cos(a), Math.cos(t)] };
+
 /* w: how much each thing matters, 0 to 100: detail, supports, speed, grip. Returns the best few directions, each with the facts behind it. */
 function suggest(M, set, w, keep = 5) {
   const idx = sample(M), cand = [[0, 0, 1], ...sphere(480), ...flatFaces(M)], flat = new Set(), list = [], d = [w.detail, w.support, w.speed, w.grip].map(v => clamp(+v || 0, 0, 100) / 100);
   flatFaces(M).forEach(v => flat.add(v.join()));
+  const loads = w.loads && w.loads.length ? w.loads : null, kw = loads ? clamp(+w.strength || 0, 0, 100) / 100 : 0;
   for (const u of cand) { const j = judge(M, idx, u, set); let cost = d[0] * j.steps / .35 + d[1] * j.support / .35 + d[2] * j.height / M.diag - d[3] * Math.min(j.bed, .2) / .1;
+    if (loads) { j.across = across(u, loads); cost += kw * j.across * 1.2 }
     if (j.height > set.bedZ) cost += 50; list.push({u, ...j, cost, face: flat.has(u.join())}) }
   list.sort((a, b) => a.cost - b.cost); const out = [];
   // different directions that print the same (a flat slab upside down) count once
   const twin = (a, b) => Math.abs(a.steps - b.steps) < .005 && Math.abs(a.support - b.support) < .005 && Math.abs(a.bed - b.bed) < .01 && Math.abs(a.height - b.height) < .01 * M.diag;
   for (const c of list) { if (out.every(q => q.u[0] * c.u[0] + q.u[1] * c.u[1] + q.u[2] * c.u[2] < Math.cos(12 * D) && !twin(q, c))) out.push(c); if (out.length >= keep) break }
   // names: what each one is best at, then plain numbering
-  const tags = [['steps', 'Smoothest surface'], ['support', 'Fewest supports'], ['height', 'Lowest and quickest'], ['bed', 'Steadiest on the plate']], used = new Set();
+  const tags = [...(loads ? [['across', 'Strongest']] : []), ['steps', 'Smoothest surface'], ['support', 'Fewest supports'], ['height', 'Lowest and quickest'], ['bed', 'Steadiest on the plate']], used = new Set();
   out.forEach((c, i) => { c.name = i === 0 ? 'Best balance' : ''; });
   for (const [k, label] of tags) { let b = null; out.forEach(c => { if (!c.name && (!b || c[k] * (k === 'bed' ? -1 : 1) < b[k] * (k === 'bed' ? -1 : 1))) b = c }); if (b && !used.has(b)) { b.name = label; used.add(b) } }
   out.forEach((c, i) => { if (!c.name) c.name = 'Option ' + (i + 1); c.layers = Math.max(1, Math.ceil(c.height / set.h)) });
@@ -191,5 +198,28 @@ function makeBase(T, set, opt, zone) { const q = Object.assign({}, BASE, opt), U
 // the volume of a closed triangle list, to check a body is whole
 const volumeOf = T => { let v = 0; for (let i = 0; i < T.length; i += 9) v += (T[i] * (T[i + 4] * T[i + 8] - T[i + 5] * T[i + 7]) + T[i + 1] * (T[i + 5] * T[i + 6] - T[i + 3] * T[i + 8]) + T[i + 2] * (T[i + 3] * T[i + 7] - T[i + 4] * T[i + 6])) / 6; return v };
 
-globalThis.AlignGeom = {underside, makeBase, fin, volumeOf, BASE, setZones, guessDetail, LIMIT, BINS, STEP_RED, prep, matrix, upOf, fromUp, apply, place, oriented, steps, lean, ramp, BED, heat, report, suggest, bestSpin, sphere, flatFaces};
+
+/* ---------- settings advice and a rough time ---------- */
+const lerp = (a, b, t) => a + (b - a) * t;
+// seconds to print, roughly: plastic laid down at a flow that falls as quality rises, plus a pause per layer. It leaves out supports, brims and warm-up.
+function timeEstimate(M, r, set, o) { const q = clamp(o.quality, 0, 100) / 100, lw = set.lw, shell = M.total * (o.walls || 3) * lw, vol = Math.min(M.vol, shell + (o.infill == null ? .15 : o.infill) * Math.max(0, M.vol - shell)),
+    flow = lerp(14, 6, q) * (lw / .42), layers = Math.max(1, Math.ceil(r.size[2] / set.h - 1e-6)); return {seconds: vol / flow + layers * 5, layers, volume: vol} }
+const hms = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' };
+const snap = (v, k) => Math.round(v / k) * k;
+// quality 0 is quick, 100 is as fine as the nozzle allows. Returns the layer height and a list of [setting, value, why].
+function advise(r, set, o) { const q = clamp(o.quality, 0, 100) / 100, resin = o.tech === 'resin', nz = o.nozzle || .4, rows = [];
+  if (resin) { const h = snap(lerp(.1, .03, q), .005), tilt = r.support > .02 ? 'tilt 30 to 45°' : 'tilt 30 to 45°';
+    rows.push(['Layer height', h.toFixed(3) + ' mm', 'Resin layers are thin, so steps hardly show. Finer costs time for little gain below 0.04 mm.'], ['Angle', tilt + ' from flat', 'A tilted model peels from the film a little at a time, which lowers the load on thin parts and avoids suction cups.'],
+      ['Supports', 'Needed on every overhang and on the lowest edge', 'Raise the model on a raft with a few fine contacts, and keep contacts off the surfaces that matter.'], ['Hollow parts', 'Add a drain hole at the lowest point', 'A closed hollow traps uncured resin and can split.'], ['Exposure', 'Use the resin maker\'s values', 'They depend on the resin and the printer. Run an exposure test first.']);
+    return {h, rows} }
+  let h = snap(lerp(.28, .08, q), .04); h = clamp(h, .08, Math.max(.08, snap(nz * .8, .04))); if (r.zones && r.zones.detailSeen > .3 && h > .12) h = .12;
+  rows.push(['Layer height', h.toFixed(2) + ' mm', `At most 80% of the ${nz} mm nozzle (${(nz * .8).toFixed(2)} mm). Finer layers hide steps and take longer.`],
+    ['Walls', (q > .66 || o.strong ? 4 : q > .33 ? 3 : 2) + ' walls', o.strong ? 'More walls carry load along the layers better than more infill.' : 'Walls give strength and a clean skin.'],
+    ['Outer wall speed', Math.round(lerp(150, 40, q)) + ' mm/s', 'Slower outer walls print crisper curves and edges.'], ['Inner wall and infill speed', Math.round(lerp(250, 120, q)) + ' mm/s', 'These are hidden, so speed costs little quality.'],
+    ['Cooling', r.support > .1 ? 'Fan 100% and slow down on overhangs' : 'Fan 100% after the first layers (PLA)', r.support > .1 ? 'Overhangs need the plastic to set at once.' : 'Cooling keeps small features sharp.'], ['Seam', 'Aligned, on the side facing away from the detail', 'The seam is a small mark on every layer. Put it where nobody looks.']);
+  if (r.support > .02) rows.push(['Supports', r.support > .15 ? 'Tree supports, contact gap 0.15 to 0.2 mm' : 'Tree supports on build plate only', `About ${Math.round(r.support * 100)}% of the surface hangs out past the limit. Supports leave marks, so keep them off painted detail.`]);
+  if (r.flat > .05 && q > .5) rows.push(['Ironing', 'On top surfaces', 'Flat top faces come out glass-smooth. It adds time.']);
+  if (r.seen > .1 && r.seen < .7 && q > .4) rows.push(['Adaptive layer height', 'On, min ' + Math.max(.08, h / 2).toFixed(2) + ' mm, max ' + h.toFixed(2) + ' mm', 'Fine layers only where slopes are gentle, coarse on walls.']);
+  return {h, rows} }
+globalThis.AlignGeom = {across, loadVec, timeEstimate, hms, advise, underside, makeBase, fin, volumeOf, BASE, setZones, guessDetail, LIMIT, BINS, STEP_RED, prep, matrix, upOf, fromUp, apply, place, oriented, steps, lean, ramp, BED, heat, report, suggest, bestSpin, sphere, flatFaces};
 })();

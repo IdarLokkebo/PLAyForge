@@ -47,8 +47,16 @@ Plan and research: `alignment-tool/plan.md` in the App Workshop project files (4
 - Every tool with an STL button (Stars, Coins, Plaques, Frames, Art, Handles, Knives, Vessels, Bases, Cases, Wands, Beads, Crafting, Stamps) has a **To Align** button next to it. It presses that tool's own STL button, catches the file instead of saving it, and opens it in Align. Nothing needs saving first.
 - The model arrives as one body, laid out as on the tool's plate. A tool with several plates (or "all plates, one file each") sends plate 1 and says so. Separate orienting of each part, and a shared plate layout for several parts, are **not done**.
 
-## Not done yet (later stages in the plan)
+## Stage 4 (30 Dec 2026, software-checked only)
+- **Strength:** section Strength. *Strong axis* picks one of the model's own axes (X, Y or Z of the file, after the up setting) as the direction the load runs. *Load arrow* sets tilt and heading in the model's axes and draws a yellow arrow in the 3D view. Best angles then add a cost for how much of the load pulls across the layers (`AlignGeom.across`, 0 to 1), weighted by *Strength counts* (default 60), and name one angle "Strongest". Both are estimates, not a strength test. Not done: a strength heat map.
+- **Settings advice:** section Settings advice. The *Quick ↔ fine* slider (0 to 100, 50 by default) gives layer height (never over 80% of the nozzle, 0.12 mm at most when painted detail still shows steps), walls, outer and inner speeds, cooling, seam, supports, ironing and adaptive layer height, each with a reason. *Use X mm layers* applies the layer height. All of this is a starting point and **untested**.
+- **Time estimate:** plastic volume (walls plus 15% infill) over a flow that falls with quality (14 to 6 mm³/s at 0.4 mm), plus 5 s a layer. Leaves out supports, brim and warm-up. A rough guide, not a slicer time.
+- **Settings sheet:** *Save settings sheet* writes a text file with the angle, layer height, numbers, base, estimate and the advice.
+- **Compare angles:** keep an angle as A, try others and see layers, height, steps, support, plate contact, time and load side by side. *Go back to A* returns to it.
+- **Resin (advice only):** Printer type Resin sets 0.05 mm layers and a 30° overhang limit and shows resin advice (tilt 30 to 45°, supports, drain holes, exposure from the resin maker). Heat maps still use the FDM maths.
+- Code: `AlignGeom.across`, `loadVec`, `timeEstimate`, `advise`, `hms`.
+
+## Not done yet
+- Orca and Elegoo process presets (to be checked against the real slicers first), a strength heat map, resin-specific heat maps, several parts oriented and laid out together.
 - Several parts on one plate; notch on the fin tip; fins that follow the part's curve sideways.
-- Strength mode: load arrow and strong-axis choice.
-- Settings advice and time estimate, slicer preset export, A/B compare, resin.
 - 3MF for very large models.

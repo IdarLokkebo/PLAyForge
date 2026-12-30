@@ -19,7 +19,7 @@ Tabs in the app today:
 | Bases | New (25 Dec 2026), software-checked only | `docs/base-maker.md` |
 | Cases | New (26 Dec 2026), software-checked only | `docs/case-maker.md` |
 | Wands | New (27 Dec 2026, version 0.3.0), software-checked only; wand boxes and stands | `docs/wand-maker.md` |
-| Align | New (28 Dec 2026, version 0.5.0), stage 2 added 30 Dec (0.11.0: detail zones, coach), software-checked only; print angle, layer lines, heat maps | `docs/align-maker.md` |
+| Align | New (28 Dec 2026, version 0.5.0), stages 2 to 4 added 30 Dec (0.11.0 and after: detail zones, coach, base and fins, To Align, strength, settings advice, compare), software-checked only; print angle, layer lines, heat maps | `docs/align-maker.md` |
 | Beads | New (29 Dec 2026, version 0.6.0), software-checked only; ironing bead boards, stencils, rose patterns | `docs/bead-maker.md` |
 | Crafting | New (29 Dec 2026, version 0.7.0), software-checked only; bead picking trays, organizer with lid, spoon and needle handle | `docs/craft-maker.md` |
 | Trace | New (29 Dec 2026, version 0.9.0), software-checked only; picture to SVG with presets | `docs/svg-tools.md` |
