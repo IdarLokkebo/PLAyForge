@@ -16,7 +16,7 @@ await page.goto(url + '#align', {timeout: 60000});
 await page.waitForFunction(() => window.__align && !/Loading/.test(document.getElementById('al-st').textContent), null, {timeout: 60000});
 ok('starts with no model and says so', await ev(() => !document.getElementById('al-empty').hidden && document.getElementById('al-st').textContent === 'No model yet'));
 ok('the rail has Align', await ev(() => document.querySelector('.tools a[href="#align"]')?.textContent.includes('Align')));
-ok('the panel has its sections', await ev(() => [...document.querySelectorAll('#al-ctl summary span')].map(s => s.textContent).join() === 'Model,Angle,Detail zones,Best angles,Base and fins,Print settings,Printer,Coach'));
+ok('the panel has its sections', await ev(() => [...document.querySelectorAll('#al-ctl summary span')].map(s => s.textContent).join() === 'Model,Angle,Detail zones,Strength,Best angles,Compare angles,Base and fins,Print settings,Settings advice,Printer,Coach'));
 
 // a binary STL of a leaning ellipsoid, opened through the file picker
 const dir = await mkdtemp(join(tmpdir(), 'align-')), tris = [];
@@ -135,6 +135,19 @@ await page.click('[data-seg=base][data-val=off]'); ok('turning the base off remo
 await ev(() => { location.hash = '#handles' }); await page.waitForFunction(() => document.getElementById('send-align-handles') && !document.querySelector('#tool-handles').hidden); await page.waitForTimeout(1500);
 ok('every tool with an STL button has To Align', await ev(() => ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'beads', 'crafting', 'stamps'].every(t => document.getElementById('send-align-' + t))));
 await page.click('#send-align-handles'); await page.waitForFunction(() => location.hash === '#align' && window.__align.MD && /^Handles/.test(window.__align.MD.name), null, {timeout: 30000}); ok('a handle is sent to Align and opens there', await ev(() => __align.MD.M.n > 100 && __align.MD.rep.size[2] > 1));
+await ev(() => { location.hash = '#align' }); await page.waitForTimeout(300);
+await ev(() => document.querySelectorAll('#al-ctl details').forEach(d => d.open = true));
+await page.click('[data-seg=smode][data-val=arrow]'); ok('the load arrow shows in the 3D view', await ev(() => !!__align.arrow && __align.P.smode === 'arrow'));
+await page.click('[data-act=find]'); await page.waitForFunction(() => window.__align.SUG && window.__align.SUG.length, null, {timeout: 60000}); ok('with a load, the angles say how much of it crosses the layers', await ev(() => __align.SUG.every(c => typeof c.across === 'number') && /of the load across the layers/.test(document.querySelector('.sug').textContent)));
+await page.click('[data-seg=smode][data-val=off]'); ok('turning strength off removes the arrow', await ev(() => !__align.arrow));
+await page.click('[data-act=keepa]'); await page.click('[data-act=flip]'); ok('compare keeps A and shows both', await ev(() => !!__align.MD.cmp && document.querySelectorAll('.cmp tr').length >= 6));
+await page.click('[data-act=backa]'); ok('Go back to A returns to it', await ev(() => Math.abs(__align.P.tilt - __align.MD.cmp.o.tilt) < 1e-6));
+ok('settings advice lists settings with reasons and a time', await ev(() => document.querySelectorAll('.adv li').length >= 6 && /About .* at/.test(document.querySelector('#al-ctl').textContent)));
+await page.fill('#al-quality', '100'); await page.dispatchEvent('#al-quality', 'change'); ok('fine quality advises thinner layers', await ev(() => /0\.08 mm layers/.test(document.querySelector('[data-act=usegh]').textContent) || document.querySelector('[data-act=usegh]').disabled));
+await ev(() => document.querySelector('#al-ctl details[data-t=advice]').scrollIntoView()); await page.screenshot({path: '/tmp/align-advice.png'});
+{ const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=sheet]')]); ok('the settings sheet downloads', /-settings\.txt$/.test(dl.suggestedFilename())); const t = await readFile(await dl.path(), 'utf8'); ok('the sheet holds the angle, layer height and advice', /Angle: tilt/.test(t) && /Layer height:/.test(t) && /Advice for quality/.test(t)) }
+await page.click('[data-seg=tech][data-val=resin]'); ok('resin changes the layer height and the advice', await ev(() => __align.P.h === .05 && /Resin|tilt 30/.test(document.querySelector('.adv').textContent)));
+await page.click('[data-seg=tech][data-val=fdm]'); ok('and back to FDM', await ev(() => __align.P.h === .2));
 await page.screenshot({path: '/tmp/align-wide.png'});
 await page.click('[data-mode=steps]'); await page.screenshot({path: '/tmp/align-steps.png'});
 await page.setViewportSize({width: 375, height: 812}); await page.waitForTimeout(300); ok('narrow screen: nothing spills sideways', await ev(() => document.documentElement.scrollWidth <= innerWidth + 1)); await page.screenshot({path: '/tmp/align-phone.png'});
