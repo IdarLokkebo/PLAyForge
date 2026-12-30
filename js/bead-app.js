@@ -234,6 +234,24 @@ function paperDoc() {
   const bead = a => a.c ? `<circle cx="${(a.x - x0).toFixed(2)}" cy="${(y1 - a.y).toFixed(2)}" r="${(P.bd / 2 * .94).toFixed(2)}" fill="${P.colors[a.c - 1].hex}" stroke="${dark(P.colors[a.c - 1].hex)}" stroke-width=".15"/>` : `<circle cx="${(a.x - x0).toFixed(2)}" cy="${(y1 - a.y).toFixed(2)}" r="${(p * .09).toFixed(2)}" fill="#999"/>`;
   const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}mm" height="${PH}mm" viewBox="0 0 ${PW} ${PH}" font-family="sans-serif"><rect width="${PW}" height="${PH}" fill="#fff"/>${body}</svg>`;
   const used = X.counts.map((k, c) => k && c ? c : 0).filter(Boolean), pages = [];
+  // one page: the artwork sits in the lower right corner, the test square, instructions and colours fill the rest
+  const wrap = (t, n) => { const l = []; let c = ''; for (const w of t.split(' ')) { if ((c + ' ' + w).trim().length > n) { l.push(c); c = w } else c = (c + ' ' + w).trim() } l.push(c); return l };
+  const T = (x, y, s, t, ex = '') => `<text x="${x}" y="${y.toFixed(1)}" font-size="${s}" ${ex}>${t}</text>`, nBeads = X.mapN || P.n;
+  const how = 'Print at 100%, not fit to page. The square must measure 50 × 50 mm, or the beads will not line up with the pegs. Tape the page to the back of the see-through board, printed side to the board, and place the beads looking down through it.';
+  const legend = (x, y, col) => used.map((c, i) => { const xx = x + (col ? 70 * Math.floor(i / 4) : 0), yy = y + 7 * (col ? i % 4 : i); return `<circle cx="${xx + 2.5}" cy="${yy - 1.2}" r="2.5" fill="${P.colors[c - 1].hex}" stroke="${dark(P.colors[c - 1].hex)}" stroke-width=".2"/>` + T(xx + 8, yy, 3.8, `${esc(P.colors[c - 1].name)}: ${X.counts[c]}`) }).join('');
+  const tot = `Total: ${X.beads} beads${P.mirror ? ' (mirrored)' : ''}`, sq = (x, y) => `<rect x="${x}" y="${y}" width="50" height="50" fill="none" stroke="#000" stroke-width=".4"/>` + T(x + 25, y + 26, 3.4, '50 × 50 mm', 'text-anchor="middle"');
+  const sub = `${nBeads} beads across, ${X.beads} beads, ${p} mm between pegs.`;
+  const infoTop = () => T(M, M + 6, 6, name, 'font-weight="700"') + T(M, M + 13, 3.6, sub) + sq(M, M + 18) + wrap(how, Math.floor((PW - 2 * M - 58) / 1.5)).map((l, i) => T(M + 58, M + 22 + 4.2 * i, 3, esc(l))).join('') + legend(M + 58, M + 50, 1) + T(M + 58, M + 80, 4, tot, 'font-weight="700"');
+  const infoLeft = () => { let y = M + 5, o = ''; for (const l of wrap(BEAD_PATTERNS[P.pattern].name, 22)) { o += T(M, y, 4.6, esc(l), 'font-weight="700"'); y += 5.5 } for (const l of wrap(sub, 36)) { o += T(M, y, 3, esc(l)); y += 4.2 }
+    y += 3; o += sq(M, y); y += 56; for (const l of wrap(how, 38)) { o += T(M, y, 2.8, esc(l)); y += 4 } y += 5; o += legend(M, y, 0); y += 7 * used.length + 3; return o + T(M, y, 3.8, tot, 'font-weight="700"') };
+  const art = (tx, ty) => `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)})">${q.map(bead).join('')}</g>`;
+  const paperHtml = pages => `<!doctype html><html><head><meta charset="utf-8"><title>${name}, to print</title><style>@page{size:${P.paper === 'letter' ? 'letter' : 'A4'};margin:0}body{margin:0;background:#888}.pg{width:${PW}mm;height:${PH}mm;overflow:hidden;page-break-after:always;margin:0 auto 8px;background:#fff}svg{display:block}@media print{body{background:#fff}.pg{margin:0}}</style></head><body>${pages.map(s => `<div class="pg">${s}</div>`).join('')}</body></html>`;
+  if (rw <= PW - 2 * M + 1e-6 && rh <= PH - 2 * M + 1e-6) {
+    const ax = PW - M - rw, ay = PH - M - rh;
+    if (ay >= M + 84) pages.push(svg(infoTop() + art(ax, ay)));
+    else if (ax >= M + 62 && PH - 2 * M >= 7 * used.length + 130) pages.push(svg(infoLeft() + art(ax, ay)));
+    else { pages.push(svg(infoTop())); pages.push(svg(T(M, M + 3, 3.4, `${name}, page 2 of 2. Print at 100%.`) + art(ax, ay))) }
+    return paperHtml(pages) }
   // page 1: how to use it, a test square and the colours
   let o = `<text x="${M}" y="${M + 6}" font-size="6" font-weight="700">${name}</text><text x="${M}" y="${M + 13}" font-size="3.6">${X.mapN || P.n} beads across, ${X.beads} beads, ${p} mm between pegs. ${cols} × ${rows} page${cols * rows > 1 ? 's' : ''} at true size.</text>`
     + `<rect x="${M}" y="${M + 20}" width="50" height="50" fill="none" stroke="#000" stroke-width=".4"/><text x="${M + 25}" y="${M + 47}" font-size="3.4" text-anchor="middle">This square must measure</text><text x="${M + 25}" y="${M + 52}" font-size="3.4" text-anchor="middle">50 × 50 mm.</text>`
@@ -249,7 +267,7 @@ function paperDoc() {
     const tick = (x, y, dx, dy) => `<path d="M${x} ${y}h${dx * 4}M${x} ${y}v${dy * 4}" stroke="#000" stroke-width=".25"/>`, ux = M, uy = M + HD;
     pages.push(svg(`<text x="${M}" y="${M + 3}" font-size="3.4">${name}, page ${r * cols + c + 2} of ${rows * cols + 1} (row ${r + 1}, column ${c + 1}). Print at 100%.</text><clipPath id="cp"><rect x="${ux}" y="${uy}" width="${uw}" height="${uh}"/></clipPath><g clip-path="url(#cp)"><g transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)})">${body}</g></g>`
       + tick(ux - 1, uy - 1, -1, -1) + tick(ux + uw + 1, uy - 1, 1, -1) + tick(ux - 1, uy + uh + 1, -1, 1) + tick(ux + uw + 1, uy + uh + 1, 1, 1))) }
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${name}, to print</title><style>@page{size:${P.paper === 'letter' ? 'letter' : 'A4'};margin:0}body{margin:0;background:#888}.pg{width:${PW}mm;height:${PH}mm;overflow:hidden;page-break-after:always;margin:0 auto 8px;background:#fff}svg{display:block}@media print{body{background:#fff}.pg{margin:0}}</style></head><body>${pages.map(s => `<div class="pg">${s}</div>`).join('')}</body></html>`;
+  return paperHtml(pages);
 }
 function savePaper() { const h = paperDoc(); if (!h) return say('There is no pattern yet.'); save(base() + '-print-at-true-size.html', h, 'text/html') }
 
