@@ -257,3 +257,6 @@ body[data-tool=stamps]{--acc:var(--stamps)}
 .sendto{display:grid;gap:8px;margin-bottom:12px}.sendto button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--ink)}.sendto button:hover{border-color:var(--acc)}.sendto small{color:var(--mut);font-size:13px}
 body[data-tool=align] .phase{display:none}
 body[data-tool=align][data-n="1"][data-phase=print] details[data-g=design]{display:block}
+
+.coach{margin:8px 0;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);font-size:13px;font-weight:600}
+.coach small{display:block;margin-top:3px;font-weight:400;color:var(--mut)}
