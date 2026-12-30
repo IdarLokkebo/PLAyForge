@@ -42,6 +42,13 @@ ok('midi size sets the distance between pegs to 5 mm', await ev(() => __bead.P.p
 ok('design round trip', await ev(() => { const a = JSON.stringify(__bead.P); __bead.set({n: 40}); __bead.set(JSON.parse(a)); return JSON.stringify(__bead.P) === a }));
 await page.click('#tool-beads [data-pre="Rose from the side, mini beads"]'); await page.waitForTimeout(500);
 ok('a preset button works', await ev(() => __bead.P.pattern === 'side'));
+await page.click('#tool-beads [data-pre="Rose from above, mini beads"]'); await page.waitForTimeout(300);
+await page.selectOption('#bd-p-pattern', 'image'); await page.waitForTimeout(400);
+ok('Own picture shows an open button', await ev(() => !!document.querySelector('#tool-beads [data-act="pic"]') && !!document.getElementById('bd-pic')));
+await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 10; c.height = 8; const x = c.getContext('2d'); x.fillStyle = '#c4152e'; x.fillRect(1, 1, 8, 6); x.fillStyle = '#1f5c2b'; x.fillRect(4, 3, 2, 2);
+  const b = await new Promise(r => c.toBlob(r)), dt = new DataTransfer(); dt.items.add(new File([b], 'p.png', {type: 'image/png'})); const i = document.getElementById('bd-pic'); i.files = dt.files; i.dispatchEvent(new Event('change', {bubbles: true})) });
+await page.waitForFunction(() => __bead.P.image.length === 8, null, {timeout: 10000}); await page.waitForTimeout(1500);
+ok('a small picture becomes one bead per pixel, see-through pixels stay empty', await ev(() => { const im = __bead.P.image; return im[0].length === 10 && im[0] === '..........' && im[1] === '.22222222.' && im[3][4] === '5' && __bead.X.beads === 8 * 6 }));
 bad.forEach(b => { fails++; console.log('FAIL ' + b) });
 await browser.close(); server.close();
 console.log(fails ? `${fails} of ${n} failed` : `All ${n} bead page checks passed`);

@@ -11,6 +11,7 @@ globalThis.BEAD_DEFAULTS = () => ({
   bead: 'mini', ...BEAD_SIZES.mini,                          // bead size preset, then pitch, bead diameter and height, peg diameter and height
   points: 6, taper: .15, plate: 1.6, edge: 1.2, cr: 3,                  // peg taper, board thickness, border outside the outer beads, corner rounding
   grid: 'square', outline: 'box', size: 'fit', margin: 2,    // peg layout, board outline, fit to the pattern or set by hand, beads of border
+  image: [],                                                 // own picture: rows of palette digits, '.' is empty
   bx: 29, by: 29, rings: 14,                                 // size set by hand: pegs across and down, or rings of pegs
   st: .6, play: .25, pclr: .2,                               // stencil thickness, play round a bead, play round a peg
   paper: 'a4', dots: true,                                   // printing on paper: page size, show the empty pegs as dots
@@ -74,10 +75,18 @@ const budShape = px => { const w = Math.max(.009, px * .65), L = [], mw = px * .
   L.push(leaf(.04, .42, .36, .62, .09, mw), leaf(-.03, .3, -.27, .42, .06, mw), stem(0, 0, .72, px));
   return {layers: L, w} };
 
+/* Hand drawn pixel art for small bead counts (digits are palette colours, '.' is empty). Only the 16 across maps are kept: bigger scaled copies looked worse than the formula.
+   Up to BEAD_MAP_MAX beads across the map is used, above that the pattern is drawn from its formula. */
+globalThis.BEAD_MAPS = {
+  front: [['....11111111....','..113344444411..','.13344433334431.','1334431111134431','1343312222213431','1431233333321341','1431231111132341','1331231221132331','1331237127732331','1331231111332331','1431223333322341','1431122222211341','1343311111113431','.13344333334431.','..113344444411..','....11111111....']],
+  side: [['....11111111....','..113444444311..','.13443311223431.','.13431222112231.','1343122322231331','1341233333221431','.13412333321331.','.13341222221341.','..1334122221331.','..1133412222131.','...113341222131.','....1133412211..','.....113341211..','......1133111...','.......5565.....','..55...556...55.','.55665.556.55665','.556665556556665','..5566665666665.','...55566656655..','.....5555655....']]};
+globalThis.BEAD_MAP_MAX = 20;
+globalThis.beadMapFor = (pattern, n) => { const L = BEAD_MAPS[pattern]; if (!L || n > BEAD_MAP_MAX) return null; let b = L[0]; for (const m of L) if (Math.abs(m[0].length - n) < Math.abs(b[0].length - n)) b = m; return b };
 globalThis.BEAD_PATTERNS = {
   front: {...pat('Rose from above, layered petals', 1, 2, top, flower([[1, 0, .1, 0], [3, .13, .16, 0], [5, .33, .2, 36], [5, .58, .26, 0]], 5, .98, true))},
   front2: {...pat('Rose from above, full bloom', 1, 2, top, flower([[1, 0, .08, 0], [3, .1, .12, 0], [5, .24, .16, 36], [6, .42, .2, 10], [8, .64, .24, 0]], 6, .98))},
   side: {...pat('Rose from the side, open', 1.5, 1, sideSp, sideFlower)},
+  image: {name: 'Own picture', asp: 1, f: () => 0},
   bud: {...pat('Rose bud from the side', 1.5, 1, sideSp, budShape)}};
 
 /* A chubby star for board outlines: n points (5 or 6), one tip up, radius R to the tips. */
@@ -88,16 +97,16 @@ const starFit = (n, r) => { const u = beadStar(1, n); let d = 1e9; for (let i = 
 
 /* Where the pegs are, and which colour each bead has. Pure, so the tests and the page share it. */
 globalThis.beadLayout = P => {
-  const p = P.pitch, PT = BEAD_PATTERNS[P.pattern] || BEAD_PATTERNS.front, asp = PT.asp, W = P.n * p, H = W * asp, rf = P.grid === 'offset' ? Math.sqrt(3) / 2 : 1;
+  const p = P.pitch, PT = BEAD_PATTERNS[P.pattern] || BEAD_PATTERNS.front, map = P.pattern === 'image' ? (P.image && P.image.length && P.image[0].length ? P.image : null) : P.maps === false ? null : beadMapFor(P.pattern, P.n), n = map ? map[0].length : P.n, asp = map ? map.length / n : PT.asp, W = n * p, H = W * asp, rf = P.grid === 'offset' ? Math.sqrt(3) / 2 : 1;
   const rows = Math.ceil(H / (p * rf) - 1e-6), m = P.margin, fit = P.size === 'fit', notes = [], pegs = [];
   const box = (bx, by) => { for (let j = 0; j < by; j++) for (let i = 0; i < bx; i++) pegs.push({x: (i - (bx - 1) / 2) * p + (P.grid === 'offset' ? (j % 2 ? .25 : -.25) * p : 0), y: (j - (by - 1) / 2) * p * rf}) };
   const disc = n => { pegs.push({x: 0, y: 0}); for (let k = 1; k <= n; k++) { const c = Math.floor(TAU * k); for (let i = 0; i < c; i++) { const a = (i + (k % 2 ? .5 : 0)) * TAU / c; pegs.push({x: k * p * Math.cos(a), y: k * p * Math.sin(a)}) } } };
   const R0 = fit ? Math.max(W, H) / 2 + m * p : P.rings * p;
   const reg = {kind: P.outline, R: R0, HX: 0, HY: 0};
   let keep = () => true;
-  if (P.outline === 'shape') { if (P.grid === 'circular') disc(Math.ceil(Math.hypot(W, H) / 2 / p) + 1); else box(P.n + 2, rows + 2); keep = q => q.c > 0 }
+  if (P.outline === 'shape') { if (P.grid === 'circular') disc(Math.ceil(Math.hypot(W, H) / 2 / p) + 1); else box(n + 2, rows + 2); keep = q => q.c > 0 }
   else if (P.outline === 'box') {
-    const bx = fit ? P.n + 2 * m : P.bx, by = fit ? rows + 2 * m : P.by; reg.HX = (bx - 1) * p / 2 + (P.grid === 'offset' ? p / 4 : 0); reg.HY = (by - 1) * p * rf / 2;
+    const bx = fit ? n + 2 * m : P.bx, by = fit ? rows + 2 * m : P.by; reg.HX = (bx - 1) * p / 2 + (P.grid === 'offset' ? p / 4 : 0); reg.HY = (by - 1) * p * rf / 2;
     if (P.grid === 'circular') { disc(Math.ceil(Math.hypot(reg.HX, reg.HY) / p)); keep = q => Math.abs(q.x) <= reg.HX + 1e-6 && Math.abs(q.y) <= reg.HY + 1e-6 } else box(bx, by) }
   else {
     let RR = R0, poly = null;
@@ -107,13 +116,14 @@ globalThis.beadLayout = P => {
   const S = 4, cw = p, ch = p * rf;
   for (const q of pegs) { const w = new Array(BEAD_PALETTE.length + 1).fill(0);
     for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) { const x = q.x + ((sx + .5) / S - .5) * cw, y = q.y + ((sy + .5) / S - .5) * ch, u = (P.mirror ? -x : x) / W + .5, v = y / H + .5;
-      w[u >= 0 && u <= 1 && v >= 0 && v <= 1 ? PT.f(u, v, 1 / P.n) | 0 : 0]++ }
+      w[u < 0 || u > 1 || v < 0 || v > 1 ? 0 : map ? +(map[Math.min(map.length - 1, Math.floor((1 - v) * map.length))][Math.min(n - 1, Math.floor(u * n))].replace('.', '0')) : PT.f(u, v, 1 / n) | 0]++ }
     w[1] *= 1.3; let best = 0, bw = 0; for (let c = 1; c < w.length; c++) if (w[c] > bw) { bw = w[c]; best = c }
     q.c = w[0] > S * S * .55 || !best ? 0 : best }
   const all = pegs.filter(keep), counts = new Array(BEAD_PALETTE.length + 1).fill(0); all.forEach(q => counts[q.c]++);
   const x0 = Math.min(...all.map(q => q.x)), x1 = Math.max(...all.map(q => q.x)), y0 = Math.min(...all.map(q => q.y)), y1 = Math.max(...all.map(q => q.y));
   if (all.length && (x1 - x0 + p < W - p * .5 || y1 - y0 + p < H - p * .5)) notes.push('The board is smaller than the pattern, so the edges of the pattern are cut off. Make the board bigger, or use fewer beads across.');
-  return {pegs: all, counts, W, H, reg, notes, bbox: [x0, y0, x1, y1], beads: all.length - counts[0]} };
+  if (map && P.pattern !== 'image' && n !== P.n) notes.push('Small sizes use hand drawn pixel art: this one is ' + n + ' beads across (you asked for ' + P.n + '). From ' + (BEAD_MAP_MAX + 1) + ' across the rose is drawn from its shape, and it looks best from about 30 across.');
+  return {pegs: all, counts, W, H, reg, notes, mapN: map ? n : 0, bbox: [x0, y0, x1, y1], beads: all.length - counts[0]} };
 
 globalThis.BeadGeom = (THREE, wasm, tris) => {
 const {Manifold, CrossSection: CS} = wasm;

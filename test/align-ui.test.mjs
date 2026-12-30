@@ -30,6 +30,21 @@ ok('the model opens', await ev(() => __align.MD.M.n > 1000 && __align.MD.name ==
 ok('notes give size, layers, steps, supports and the plate', await ev(() => { const t = [...document.querySelectorAll('#al-notes li')].map(l => l.textContent); return t.length === 3 && /layers at 0\.2 mm/.test(t[0]) && /Layer steps show on/.test(t[1]) && /lies on the plate/.test(t[2]) }));
 ok('it says Fits the bed', await ev(() => /Fits the bed/.test(document.querySelector('#al-notes li').textContent)));
 
+// one column with every section in it, so the model gets the room
+ok('the settings are one column, with no Design or Print split', await ev(() => document.querySelectorAll('#al-ctl .colm').length === 1 && getComputedStyle(document.querySelector('#tool-align .phase')).display === 'none' && [...document.querySelectorAll('#al-ctl details')].every(d => getComputedStyle(d).display !== 'none')));
+ok('the 3D view is wider than the settings', await ev(() => document.getElementById('al-v3d').clientWidth > 2 * document.querySelector('#tool-align aside').clientWidth));
+
+// a model in metres is made life size, and a huge one can be fitted to the bed
+const sized = async (k, name) => { const b = Buffer.from(buf); for (let i = 0; i < tris.length; i++) for (let j = 0; j < 9; j++) b.writeFloatLE(tris[i].flat()[j] * k, 84 + 50 * i + 12 + j * 4); const f = join(dir, name); await writeFile(f, b); return f };
+await page.setInputFiles('#al-model', await sized(.001, 'metres.stl')); await page.waitForFunction(() => window.__align.MD?.name === 'metres.stl');
+ok('a tiny model is scaled up on its own and says so', await ev(() => __align.MD.scale === 1000 && __align.MD.rep.size[2] > 40 && __align.MD.rep.size[2] < 80 && /looks like metres/.test(document.getElementById('al-msg').textContent) && document.getElementById('al-size').value === '100000'));
+await page.fill('#al-size', '100'); await page.dispatchEvent('#al-size', 'change'); ok('the size can be set by hand', await ev(() => __align.MD.scale === 1 && __align.MD.rep.size[2] < 1));
+await page.click('[data-act=mm]'); ok('a button makes it ×1000', await ev(() => __align.MD.scale === 1000));
+await page.setInputFiles('#al-model', await sized(10, 'huge.stl')); await page.waitForFunction(() => window.__align.MD?.name === 'huge.stl');
+ok('a huge model is not scaled by guesswork, and says it does not fit', await ev(() => __align.MD.scale === 1 && /Does not fit the bed/.test(document.querySelector('#al-notes li').textContent)));
+await page.click('[data-act=fit]'); ok('Fit to the bed scales it to fit', await ev(() => __align.MD.scale < 1 && __align.MD.rep.size[2] <= 256 && /Fits the bed/.test(document.querySelector('#al-notes li').textContent)));
+await page.setInputFiles('#al-model', file); await page.waitForFunction(() => window.__align.MD?.name === 'egg.stl'); ok('a normal model keeps its size', await ev(() => __align.MD.scale === 1));
+
 // views
 await page.click('[data-mode=steps]'); ok('the steps view shows a legend and colours', await ev(() => !document.getElementById('al-lgd').hidden && __align.U.uMode.value === 1 && /Layer steps/.test(document.getElementById('al-lgd').textContent) && document.querySelector('[data-mode=steps]').getAttribute('aria-pressed') === 'true'));
 await page.click('[data-mode=over]'); ok('the overhang view has its own legend', await ev(() => /Overhangs/.test(document.getElementById('al-lgd').textContent)));
@@ -56,11 +71,11 @@ await page.click('[data-act=asis]'); ok('As loaded resets the angle', await ev((
 // finer layers show less stepping
 await ev(() => __align.set({h: .2})); const s2 = await ev(() => __align.MD.rep.seen); await ev(() => __align.set({h: .08})); const s08 = await ev(() => __align.MD.rep.seen);
 ok('finer layers: layers go up', await ev(() => __align.MD.rep.layers > 300)); ok('finer layers: fewer visible steps', s08 <= s2);
-await page.click('#tool-align [data-phase=print]'); await ev(() => { document.querySelector('#al-ctl details[data-t=print]').open = true }); await page.click('[data-h="0.2"]'); ok('layer presets', await ev(() => __align.P.h === .2));
+await ev(() => { document.querySelector('#al-ctl details[data-t=print]').open = true }); await page.click('[data-h="0.2"]'); ok('layer presets', await ev(() => __align.P.h === .2));
 ok('a too tall layer warns', await ev(() => { __align.set({h: .5}); const t = document.getElementById('al-ctl').textContent.includes('bonds badly'); __align.set({h: .2}); return t }));
 
 // finding angles
-await page.click('#tool-align [data-phase=design]'); await page.click('[data-act=find]'); await page.waitForSelector('.sug li');
+await page.click('[data-act=find]'); await page.waitForSelector('.sug li');
 ok('five suggestions with names and facts', await ev(() => { const L = [...document.querySelectorAll('.sug button')]; return L.length >= 3 && L.every(b => /layers/.test(b.textContent) && /Steps show on/.test(b.textContent)) && L[0].querySelector('b').textContent === 'Best balance' }));
 await page.click('.sug li:nth-child(2) button'); ok('picking one sets the angle', await ev(() => { const c = __align.SUG[1].o; return Math.abs(__align.P.tilt - c.tilt) < 1e-6 && document.querySelectorAll('.sug button[aria-pressed=true]').length >= 1 }));
 ok('the best angle beats the file as loaded', await ev(() => { const L = __align.SUG; return L[0].r.seen + L[0].r.support <= 1 && L.every(c => Number.isFinite(c.r.seen) && Number.isFinite(c.r.support)) }));
@@ -74,11 +89,11 @@ await page.reload(); await page.waitForFunction(() => window.__align && !/Loadin
 // coming from 0.4.0: Align, Beads and Crafting are new. Favourites, hiding and the Tools page treat it like any other tool
 await ev(() => { location.hash = '#home' }); await page.waitForTimeout(200);
 await ev(() => { localStorage.clear(); localStorage.setItem('playforge-since', '0.4.0'); localStorage.setItem('playforge-seen', '{}') }); await page.reload(); await page.waitForFunction(() => window.__align && !/Loading/.test(document.getElementById('al-st').textContent));
-ok('from 0.4.0 Align (with Beads and Crafting) shows New, on the rail and on Home', await ev(() => [...document.querySelectorAll('.tools .new')].map(n => n.closest('a').hash).sort().join() === '#align,#beads,#crafting' && document.querySelector('.tools a[href="#align"] .new')?.textContent === 'New' && !!document.querySelector('#home .card[href="#align"] .new')));
+ok('from 0.4.0 Align (with Beads and Crafting) shows New, on the rail and on Home', await ev(() => [...document.querySelectorAll('.tools .new')].map(n => n.closest('a').hash).sort().join() === '#align,#beads,#crafting,#stamps,#svg3d,#trace' && document.querySelector('.tools a[href="#align"] .new')?.textContent === 'New' && !!document.querySelector('#home .card[href="#align"] .new')));
 await page.click('#home .cw:has(a[href="#align"]) [data-do=fav]');
 ok('Align can be a favourite', await ev(() => !!document.querySelector('[data-g=favs] a[href="#align"]') && !document.querySelector('[data-g=prepare] a[href="#align"]') && document.querySelectorAll('#home a.card[href="#align"]').length === 1));
 await page.click('#home .cw:has(a[href="#align"]) [data-do=fav]'); await page.click('#home .cw:has(a[href="#align"]) [data-do=hide]');
-ok('Align can be hidden, and its empty group goes', await ev(() => document.querySelector('.tools a[href="#align"]').classList.contains('hid') && document.querySelector('.tools [data-g=prepare]').classList.contains('empty') && !!document.querySelector('#home .hidg a.card[href="#align"]')));
+ok('Align can be hidden, and the group stays for Trace and SVG 3D', await ev(() => document.querySelector('.tools a[href="#align"]').classList.contains('hid') && !document.querySelector('.tools [data-g=prepare]').classList.contains('empty') && !!document.querySelector('#home .hidg a.card[href="#align"]')));
 await page.goto(url + '#align'); await page.waitForFunction(() => window.__align && !/Loading/.test(document.getElementById('al-st').textContent));
 ok('a hidden Align still opens and shows on the rail while open', await ev(() => !document.getElementById('tool-align').hidden && getComputedStyle(document.querySelector('.tools a[href="#align"]')).display !== 'none'));
 await ev(() => Shell.settings('tools')); ok('the Tools page lists Align', await ev(() => [...document.querySelectorAll('#pr-tools .tr b')].some(b => b.textContent === 'Align') && document.querySelectorAll('#pr-tools .tr').length === Object.keys(WhatsNew.tools).length));

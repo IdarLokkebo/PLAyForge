@@ -146,6 +146,7 @@ $('k-svg').onchange = async e => { const f = e.target.files[0]; e.target.value =
   let s = null; try { s = f.size < 6e6 ? G.parseSvg(await f.text()) : null } catch (x) { console.error(x) }
   if (!s || !s.all.length) return say('No filled shapes were found in that SVG. Turn text and strokes into outlines and try again.');
   P[svgFor].svg = s; if (svgFor === 'deco') P.deco.preset = 'svg'; say(`Imported ${f.name.replace(/\.svg$/i, '').slice(0, 40)}`); hard() };
+ArtLib.target('knives', 'Knives', 'Uses it as the decoration on the handle', (s, n) => { svgFor = 'deco'; ArtLib.feed($('k-svg'), s, n) });
 const goto = s => { last = s; P = clean(JSON.parse(s)); try { localStorage.setItem(LS, last) } catch (e) {} panel(); kick(1) },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
 function focusView(id) { root.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); root.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id)); draw2d(); ask() }

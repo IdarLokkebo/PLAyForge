@@ -216,6 +216,7 @@ $('a-svg').onchange = async e => { const f = e.target.files[0]; e.target.value =
   if (svgFor === 'replace' && cur()) Object.assign(cur(), {svg: s, only: -1, name: nm});
   else { const n = it({kind: 'svg', svg: s, name: nm, size: 100, slot: 0}); P.art.push(n); sel = n.id }
   say(`Added ${nm}${s.layers.length > 1 ? `, with ${s.layers.length} colours` : ''}`); hard() };
+ArtLib.target('art', 'Art', 'Adds it as art for the wall, corner, hanging or standing piece', (s, n) => { svgFor = 'add'; ArtLib.feed($('a-svg'), s, n) });
 const goto = s => { last = s; P = clean(JSON.parse(s)); if (!cur()) sel = P.art[0]?.id || null; try { localStorage.setItem(LS, last) } catch (e) {} panel(); kick(1) },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
 function focusView(id) { root.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); root.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id)); draw2d(); ask() }

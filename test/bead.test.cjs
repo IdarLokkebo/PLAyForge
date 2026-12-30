@@ -33,6 +33,10 @@ const only = process.argv[2];
   run('pattern bigger than the board', {size: 'set', bx: 14, by: 14, n: 30, material: 'pla'}, {warn: /cut off/});
   run('PLA warns', {material: 'pla'}, {warn: /softens at about 55/});
   run('big pattern', {n: 70, bedX: 100, bedY: 100}, {warn: /bed/});
+  { const D = BEAD_DEFAULTS(), want = [['front', 16, 16], ['front', 20, 16], ['front', 22, 0], ['front', 30, 0], ['side', 12, 16], ['side', 24, 0]];
+    for (const [pattern, k, mapN] of want) { n++; const L = beadLayout({...D, pattern, n: k, grid: 'square', outline: 'shape', size: 'fit', margin: 0});
+      if ((L.mapN || 0) !== mapN || (mapN && L.counts[0] < 0)) { fails++; console.log(`FAIL ${pattern} ${k} across should use the ${mapN || 'formula'} map, got ${L.mapN}`) } else console.log(`ok   ${pattern} ${k} across uses ${mapN ? 'the ' + mapN + ' map' : 'the formula'}`) }
+    for (const [name, L] of Object.entries(BEAD_MAPS)) for (const m of L) { n++; const bad = m.some(r => r.length !== m[0].length || /[^.1-8]/.test(r)); if (bad) { fails++; console.log('FAIL map ' + name + ' ' + m[0].length + ' has a bad row') } else console.log(`ok   map ${name} ${m[0].length}×${m.length} is well formed`) } }
   const big = G.build({...BEAD_DEFAULTS(), n: 90, margin: 6}); n++; if (!big.empty) { fails++; console.log('FAIL too many pegs should be refused') } else console.log('ok   too many pegs are refused');
   console.log(fails ? `${fails} of ${n} failed` : `All ${n} bead checks passed`); process.exit(fails ? 1 : 0)
 })();
