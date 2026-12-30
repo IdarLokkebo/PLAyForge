@@ -29,6 +29,11 @@ Plan and research: `alignment-tool/plan.md` in the App Workshop project files (4
 - **Coach** (Off, Light, Full; Light by default): one tip under the 3D view for the current state. Full adds the reason and a reason under each best angle.
 - Code: `AlignGeom.setZones`, `guessDetail`, per-triangle `M.wt` (steps) and `M.ws` (support), `M.zone`.
 
+## Layout (30 Dec 2026)
+- The Layer slider sits at the upper right of the 3D view, under the Surface, Steps and Overhangs buttons, so it leaves the lower part of the model free.
+- The notes and coach tip sit to the right of the Slopes strip (full width on phones). 
+- A **Paint detail** button in the 3D view turns the brush on and opens the Detail zones section.
+
 ## Not done yet (later stages in the plan)
 - Base plate, fins, raft, mouse ears; several parts on one plate.
 - Sending a model from another PLAyForge tool (needs a small shared "send to" bridge).
