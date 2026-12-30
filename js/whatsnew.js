@@ -9,8 +9,9 @@
                Bug fixes and small tweaks do not count. Only the latest one is kept; set it again for the next one.
    When someone skips versions they still see everything since the version they had. */
 globalThis.WhatsNew = {
-  version: '0.11.0',
+  version: '0.12.0',
   fallback: '0.1.0',
+  // 0.12.0 had no new tools and no substantial updates, so no labels: update window with bold heading, Beads paper print on one page, Align layout, Stamps grip option.
   // 0.10.0 added Stamps (holders, bases, flat pads and pattern rollers).
   // 0.9.0 added Trace (picture to SVG) and SVG 3D (SVG to 3D model), the art library and Send to.
   // 0.8.0 updated Beads (own pictures as patterns, hand drawn small roses).

@@ -266,3 +266,5 @@ body[data-tool=align][data-n="1"][data-phase=print] details[data-g=design]{displ
 .alnotes{grid-row:2;grid-column:2/-1;min-height:0;overflow-y:auto;align-self:stretch}.alnotes .notes{max-height:none;overflow:visible}.alnotes .coach{margin:0 0 6px}
 body.nostrip .alnotes{grid-row:auto;grid-column:1/-1;max-height:110px}
 @media (max-width:760px){.alnotes{grid-row:auto;grid-column:1/-1;max-height:110px}}
+/* Stamps: pattern thumbnails and line drawings */
+.shp.pat{grid-template-columns:repeat(5,1fr)}.shp.pat+.h{margin-top:-6px}.shp path.st{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.shp [aria-pressed=true] path.st{stroke:var(--on)}
