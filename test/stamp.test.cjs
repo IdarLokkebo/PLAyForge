@@ -30,6 +30,11 @@ const SPLIT = {w: 1, h: .4, layers: [], all: [blob(-.4, 0, .1), blob(.4, 0, .1),
   run('holder in one colour', {item: 'holder', twoColour: false}, {parts: 1});
   run('holder, bar grip, two string holes', {item: 'holder', grip: 'bar', gh: 60, holes: 2}, {parts: 2});
   run('holder with no string hole', {item: 'holder', holes: 0}, {parts: 2});
+  for (const grip of ['bar', 'knob']) run(`holder, rounded ball end, ${grip}`, {item: 'holder', grip, endcap: 'ball', ew: 42, gw: 26, gh: 80, twoColour: false}, {parts: 1, warn: /Rounded ball end/, check: X => { const h = X.parts[0]; return h.W >= 54 && h.W <= 56 ? '' : `holder ${h.W.toFixed(1)} wide` }});
+  run('ball end makes the grip taller when it needs room', {item: 'holder', endcap: 'ball', ew: 60, gh: 40, twoColour: false}, {warn: /made \d+ mm tall/, check: X => X.parts[0].H > 60 ? '' : 'not taller'});
+  run('ball end: two colours and two string holes', {item: 'holder', endcap: 'ball', gh: 90, holes: 2}, {parts: 2});
+  run('a ball barely wider than the shaft is left out', {item: 'holder', endcap: 'ball', ew: 26, gw: 26, twoColour: false}, {warn: /ball must be at least/});
+  run('ball end prints without steep overhangs', {item: 'holder', endcap: 'ball', grip: 'bar', gw: 26, ew: 42, gh: 80, twoColour: false}, {quiet: /overhangs more than 45/});
   for (const t of STAMP_PATTERNS.filter(t => t !== 'svg')) run(`pad, ${t}`, {item: 'pad', ptype: t}, {parts: 1});
   run('pad, own picture, square', {item: 'pad', ptype: 'svg', svg: SVG, pshape: 'rect'}, {parts: 1});
   run('pad, own picture, follows the shape', {item: 'pad', ptype: 'svg', svg: SVG, pshape: 'follow', pmar: 3}, {parts: 1, check: (X, P) => { const p = X.parts[0]; return p.W > 30 && p.W < 40 ? '' : `pad is ${p.W.toFixed(1)} wide, wanted about the picture plus border` }});

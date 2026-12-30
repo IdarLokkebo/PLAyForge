@@ -260,3 +260,6 @@ body[data-tool=align][data-n="1"][data-phase=print] details[data-g=design]{displ
 
 .coach{margin:8px 0;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);font-size:13px;font-weight:600}
 .coach small{display:block;margin-top:3px;font-weight:400;color:var(--mut)}
+
+/* Stamps: pattern thumbnails and line drawings */
+.shp.pat{grid-template-columns:repeat(5,1fr)}.shp.pat+.h{margin-top:-6px}.shp path.st{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.shp [aria-pressed=true] path.st{stroke:var(--on)}
