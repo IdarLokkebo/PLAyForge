@@ -66,11 +66,10 @@
 <main>
  <div class="tabs"><button data-v="al-v3d" aria-pressed="true">3D</button><button data-v="al-vslope" aria-pressed="false">Slopes</button><span id="al-st" class="st">Loading the modeller…</span></div>
  <div class="views">
-  <div class="v v3d on" id="al-v3d"><b>3D</b><div class="vbar"><button data-mode="shaded" aria-pressed="true">Surface</button><button data-mode="steps" aria-pressed="false" title="Where layer steps show">Steps</button><button data-mode="over" aria-pressed="false" title="Where supports are needed">Overhangs</button><label class="shine lit"><input type="checkbox" id="al-lines">Layer lines</label><label class="shine lit"><input type="checkbox" id="al-edges">Sharp lines</label></div><p class="empty" id="al-empty">Open a model (STL, OBJ or 3MF), or drop one here.</p><div class="lgd" id="al-lgd" hidden></div><div class="fold" id="al-clipbar" hidden><span>Layer</span><input type="range" id="al-clip" min="1" max="100" step="1" value="100" aria-label="Show the model up to this layer"><span id="al-clipn">100</span></div></div>
+  <div class="v v3d on" id="al-v3d"><b>3D</b><div class="vbar"><button data-mode="shaded" aria-pressed="true">Surface</button><button data-mode="steps" aria-pressed="false" title="Where layer steps show">Steps</button><button data-mode="over" aria-pressed="false" title="Where supports are needed">Overhangs</button><button data-act="paint" aria-pressed="false" title="Paint the surfaces that need the most detail">Paint detail</button><label class="shine lit"><input type="checkbox" id="al-lines">Layer lines</label><label class="shine lit"><input type="checkbox" id="al-edges">Sharp lines</label><span class="br"></span><div class="fold" id="al-clipbar" hidden><span>Layer</span><input type="range" id="al-clip" min="1" max="100" step="1" value="100" aria-label="Show the model up to this layer"><span id="al-clipn">100</span></div></div><p class="empty" id="al-empty">Open a model (STL, OBJ or 3MF), or drop one here.</p><div class="lgd" id="al-lgd" hidden></div></div>
   <div class="v" id="al-vslope"><b>Slopes</b><svg id="al-gslope"></svg></div>
+  <div class="alnotes"><p id="al-coach" class="coach" hidden></p><ul id="al-notes" class="notes"></ul></div>
  </div>
- <p id="al-coach" class="coach" hidden></p>
- <ul id="al-notes" class="notes"></ul>
 </main></div>
 <div class="app" id="tool-beads" hidden>
 <aside>

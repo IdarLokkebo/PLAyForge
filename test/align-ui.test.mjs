@@ -108,9 +108,12 @@ const [dm] = await Promise.all([page.waitForEvent('download'), page.click('#al-m
 
 // the look, in both themes and on a narrow screen
 await page.click('[data-mode=shaded]');
+await page.click('[data-mode=shaded]'); await page.click('[data-act=paint]'); ok('the Paint detail button turns the brush on and opens its section', await ev(() => __align.P.brush === 'detail' && document.querySelector('details[data-t=zones]').open && document.querySelector('[data-act=paint]').getAttribute('aria-pressed') === 'true')); await page.click('[data-act=paint]'); ok('and off again', await ev(() => __align.P.brush === 'off'));
 await page.click('[data-seg=brush][data-val=detail]'); ok('the brush turns on and is saved', await ev(() => __align.P.brush === 'detail' && JSON.parse(localStorage.getItem('align-maker-1')).brush === 'detail'));
 { const b = await page.locator('#al-v3d').boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2; await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 20, cy + 10, {steps: 4}); await page.mouse.up(); await page.waitForTimeout(400) }
 ok('dragging paints detail on the model', await ev(() => __align.MD.zone && __align.MD.zone.some(v => v === 1) && __align.mesh.geometry.attributes.zn.array.some(v => v === 1) && __align.MD.M.zone && __align.MD.rep.zones));
+ok('the layer slider sits under the view buttons, upper right', await ev(() => { const a = document.getElementById('al-clipbar').getBoundingClientRect(), b = document.querySelector('#al-v3d .vbar button').getBoundingClientRect(), v = document.getElementById('al-v3d').getBoundingClientRect(); return a.top >= b.bottom - 1 && a.right > v.right - 30 && a.top < v.top + 120 }));
+ok('the notes sit beside the Slopes strip', await ev(() => { const n = document.querySelector('.alnotes').getBoundingClientRect(), s = document.getElementById('al-vslope').getBoundingClientRect(); return n.left >= s.right - 1 && Math.abs(n.top - s.top) < 4 }));
 ok('the notes report the painted area', await ev(() => [...document.querySelectorAll('#al-notes li')].some(l => /Painted detail areas/.test(l.textContent))));
 await page.screenshot({path: '/tmp/align-zones.png'});
 await page.click('[data-seg=brush][data-val=erase]');

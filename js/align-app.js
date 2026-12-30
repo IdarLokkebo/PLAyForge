@@ -88,6 +88,7 @@ root.addEventListener('click', e => { const b = e.target.closest('button'); if (
     case 'flat': { const f = MD && AG.flatFaces(MD.M, 1)[0]; if (!f) return say('No large flat face was found.'); const o = AG.fromUp(f, AG.bestSpin(MD.M, f)); Object.assign(P, o); return hard() }
     case 'fitspin': if (MD) { const u = AG.upOf(P); Object.assign(P, AG.fromUp(u, AG.bestSpin(MD.M, u))); hard() } return;
     case 'find': return find();
+    case 'paint': { if (!MD) return say('Open a model first.'); setP('brush', P.brush === 'off' ? 'detail' : 'off'); hard(); const z = root.querySelector('details[data-t=zones]'); if (z && P.brush !== 'off') { z.open = true; z.scrollIntoView({block: 'nearest'}) } paint(); return }
     case 'guess': if (MD) { const g = AG.guessDetail(MD.M); if (!MD.zone) MD.zone = new Uint8Array(MD.M.n); let c = 0; for (let t = 0; t < g.length; t++) if (g[t] && !MD.zone[t]) { MD.zone[t] = 1; c++ } zonesDone(c ? `Marked ${c.toLocaleString()} triangles as detail. Paint or erase to correct the guess.` : 'No curved, upward-facing areas were found. Paint the detail by hand.') } return;
     case 'wipe': if (MD) { MD.zone = null; zonesDone('Cleared all marks.') } return;
     case 'fit': if (MD && MD.rep) { const z = MD.rep.size, f = Math.min(P.bedZ / z[2], Math.max(Math.min(P.bedX / z[0], P.bedY / z[1]), Math.min(P.bedX / z[1], P.bedY / z[0]))) * .95; resize(MD.scale * f, `Scaled to ${(MD.scale * f * 100).toFixed(1)}% so it fits the bed.`) } return;
@@ -181,7 +182,7 @@ addEventListener('hashchange', () => { if (!root.hidden) { slopes(); ask() } });
 
 /* the look of the model: mode, layer lines, section */
 function paint() { const m = P.mode; U.uMode.value = m === 'shaded' ? 0 : 1; U.uLines.value = P.lines ? 1 : 0; U.uEdges.value = P.edges ? 1 : 0; U.uH.value = P.h; U.uClip.value = MD && !clipAll ? clipN * P.h - 1e-4 : 1e9;
-  root.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('al-lines').checked = P.lines; $('al-edges').checked = P.edges;
+  root.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('al-lines').checked = P.lines; const pb = root.querySelector('[data-act=paint]'); if (pb) pb.setAttribute('aria-pressed', P.brush !== 'off'); $('al-edges').checked = P.edges;
   if (MD && m !== 'shaded' && buf) { AG.heat(MD.M, P, set(), m, buf); geo.attributes.heat.needsUpdate = true }
   const g = $('al-lgd'); g.hidden = !MD || m === 'shaded';
   if (m === 'steps') g.innerHTML = `Layer steps<i></i><span><span>none</span><span>tall</span></span><span style="display:block;margin-top:3px">Red: steps as tall as a ${AG.STEP_RED} mm layer</span>`;
