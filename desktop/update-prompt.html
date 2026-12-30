@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>PLAyForge update</title>
+<style>
+ html,body{margin:0;height:100%;background:#14162a;color:#e8eaf6;font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+ body{display:flex;flex-direction:column;box-sizing:border-box;padding:22px 24px 18px}
+ h1{margin:0 0 4px;font-size:19px}
+ .sub{margin:0 0 14px;color:#aab0c8}
+ .h{font-weight:700;margin:0 0 6px;color:#fff}
+ #notes{flex:1;overflow:auto;white-space:pre-wrap;background:#1c1f38;border:1px solid #2a2e45;border-radius:8px;padding:10px 12px;margin:0 0 16px;min-height:60px}
+ .none{color:#aab0c8;font-style:italic}
+ .row{display:flex;gap:10px;justify-content:flex-end}
+ button{font:inherit;padding:8px 18px;border-radius:8px;border:1px solid #3a3f63;background:#232748;color:#e8eaf6;cursor:pointer}
+ button.go{background:#ffc457;border-color:#ffc457;color:#14162a;font-weight:700}
+ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+</style></head><body>
+<h1 id="t"></h1>
+<p class="sub" id="s"></p>
+<p class="h">What is in this update:</p>
+<div id="notes"></div>
+<div class="row"><button id="later">Later</button><button id="go" class="go">Update now</button></div>
+<script src="update-prompt.js"></script>
+</body></html>
