@@ -60,6 +60,22 @@ for (const o of [{tilt: 0, azim: 0, spin: 0}, {tilt: 35, azim: 70, spin: 20}, {t
   ok('guess: a ball gets marks on its top half only', up > M.n * .15 && down === 0, up + ' ' + down);
   const cube = A.prep(Float32Array.from([].concat(...[[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 10], [10, 10, 10], [10, 0, 10], [0, 0, 10], [0, 10, 10], [10, 10, 10]]))); ok('guess: a flat plate gets none', A.guessDetail(cube).every(v => v === 0)) }
 
+// base plate and fins: a wedge standing on its low edge, so there is a gap under it for fins
+{ const t = Math.tan(30 * D), v = [[0, 0, 0], [40, 0, 0], [40, 30, 0], [0, 30, 0], [0, 0, 0.01], [40, 0, 0.01], [40, 30, 0.01], [0, 30, 0.01]]; void v;
+  // a plate 40 x 30 whose far end is lifted: z = y * tan 30 along the underside
+  const o = [], q = (a, b, c, d) => o.push(...a, ...b, ...c, ...a, ...c, ...d), L = (y) => y * t;
+  q([0, 0, 0], [0, 30, L(30)], [40, 30, L(30)], [40, 0, 0]); // underside, faces down
+  q([0, 0, 1], [40, 0, 1], [40, 30, L(30) + 1], [0, 30, L(30) + 1]); // top
+  q([0, 0, 0], [40, 0, 0], [40, 0, 1], [0, 0, 1]); q([0, 30, L(30)], [0, 30, L(30) + 1], [40, 30, L(30) + 1], [40, 30, L(30)]); q([0, 0, 0], [0, 0, 1], [0, 30, L(30) + 1], [0, 30, L(30)]); q([40, 0, 0], [40, 30, L(30)], [40, 30, L(30) + 1], [40, 0, 1]);
+  const T = Float32Array.from(o), B = A.makeBase(T, SET, {fins: 3, ears: true, dir: 'y'});
+  ok('the plate is a closed box of the right size', near(A.volumeOf(B.plate), (40 + 6) * (30 + 6) * 1, 1e-6) && near(B.size[0], 46, 1e-6) && near(B.size[1], 36, 1e-6), A.volumeOf(B.plate));
+  ok('mouse ears are closed discs', B.ears.length > 0 && A.volumeOf(B.ears) > 0 && A.volumeOf(B.ears) < 4 * Math.PI * 64 * 0.21);
+  ok('three fins are made, and each is a closed body', B.runs === 3 && B.fins.length === 3 && B.fins.every(f => A.volumeOf(f) > 0), B.runs);
+  const f = B.fins[0], zs = []; for (let i = 2; i < f.length; i += 3) zs.push(f[i]); ok('a fin stays under the model, with the tip gap', Math.max(...zs) < L(30) - .15 + 1e-3 && Math.min(...zs) < 0, Math.max(...zs));
+  const Z = new Uint8Array(T.length / 9); Z[0] = Z[1] = 1; const BZ = A.makeBase(T, SET, {fins: 3, dir: 'y'}, Z); ok('painted undersides get no fins', BZ.runs === 0 && BZ.fins.length === 0, BZ.runs);
+  ok('a flat-topped fin has the volume of its blade', near(A.volumeOf(Float32Array.from(A.fin([[0, 5], [10, 5]], 'x', 0, 1, -.2))), 10 * 1 * 5.2, 1e-4) && near(A.volumeOf(Float32Array.from(A.fin([[0, 2], [10, 6]], 'y', 3, 1.2, 0))), 10 * 1.2 * 4, 1e-4));
+  ok('pad mode makes no fins', A.makeBase(T, SET, {mode: 'pad'}).fins.length === 0) }
+
 // a ball has steps at every angle but the better angles still beat the worst
 { const M = A.prep(sphere(20)), r0 = A.report(M, {tilt: 0, azim: 0, spin: 0}, SET); ok('ball: finite numbers', [r0.seen, r0.support, r0.bed].every(Number.isFinite)); ok('ball: surface is about 4 pi r2', near(M.total / (4 * Math.PI * 400), 1, .03), M.total);
   ok('ball: a layer height finer by half shows fewer steps', A.report(M, {tilt: 0, azim: 0, spin: 0}, {...SET, h: .1}).seen <= r0.seen);

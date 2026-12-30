@@ -4,11 +4,11 @@ const $ = id => document.getElementById(id), root = $('tool-align'), LS = 'align
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
 /* ---------- the design: angle and print settings (the model itself is not saved) ---------- */
-const DEF = () => ({up: 'z', tilt: 0, azim: 0, spin: 0, h: .2, nozzle: .4, ovh: 45, mode: 'shaded', lines: false, edges: false, brush: 'off', rad: 8, coach: 'light', wd: 70, ws: 50, wt: 20, wg: 30, bedX: Prefs.v.bedX, bedY: Prefs.v.bedY, bedZ: Prefs.v.bedZ});
+const DEF = () => ({up: 'z', tilt: 0, azim: 0, spin: 0, h: .2, nozzle: .4, ovh: 45, mode: 'shaded', lines: false, edges: false, brush: 'off', rad: 8, base: 'off', nfin: 4, fth: 1, fgap: .15, bt: 1, bmargin: 3, ears: 0, earR: 8, fdir: 'auto', coach: 'light', wd: 70, ws: 50, wt: 20, wg: 30, bedX: Prefs.v.bedX, bedY: Prefs.v.bedY, bedZ: Prefs.v.bedZ});
 /* [label, min, max, step, unit] */
-const R = {rad: ['Brush size', 1, 60, 1, 'mm'], tilt: ['Tilt', 0, 180, 1, '°'], azim: ['Tilt towards', -180, 180, 1, '°'], spin: ['Turn', -180, 180, 1, '°'], h: ['Layer height', .04, .6, .01, 'mm'], ovh: ['Overhang limit', 20, 70, 1, '°'],
+const R = {nfin: ['Fins', 1, 12, 1, ''], fth: ['Fin thickness', .4, 3, .1, 'mm'], fgap: ['Gap to the model', 0, .6, .05, 'mm'], bt: ['Plate thickness', .6, 4, .1, 'mm'], bmargin: ['Plate margin', 0, 20, 1, 'mm'], earR: ['Ear radius', 4, 20, 1, 'mm'], rad: ['Brush size', 1, 60, 1, 'mm'], tilt: ['Tilt', 0, 180, 1, '°'], azim: ['Tilt towards', -180, 180, 1, '°'], spin: ['Turn', -180, 180, 1, '°'], h: ['Layer height', .04, .6, .01, 'mm'], ovh: ['Overhang limit', 20, 70, 1, '°'],
   wd: ['Smooth surfaces', 0, 100, 1, ''], ws: ['Fewer supports', 0, 100, 1, ''], wt: ['Low and quick', 0, 100, 1, ''], wg: ['Grip on the plate', 0, 100, 1, ''], bedX: ['Bed width', 100, 500, 1, 'mm'], bedY: ['Bed depth', 100, 500, 1, 'mm'], bedZ: ['Print height', 100, 500, 1, 'mm']};
-const E = {up: ['z', 'y', 'x', '-z'], nozzle: [.2, .4, .6, .8], mode: ['shaded', 'steps', 'over'], brush: ['off', 'detail', 'clear', 'erase'], coach: ['off', 'light', 'full']};
+const E = {up: ['z', 'y', 'x', '-z'], nozzle: [.2, .4, .6, .8], mode: ['shaded', 'steps', 'over'], brush: ['off', 'detail', 'clear', 'erase'], coach: ['off', 'light', 'full'], base: ['off', 'fins', 'pad'], ears: [0, 1], fdir: ['auto', 'x', 'y']};
 function clean(o) {
   const d = DEF(), p = {}; o = o && typeof o === 'object' ? o : {};
   for (const k in d) { const v = o[k], t = d[k];
@@ -36,6 +36,10 @@ const orientBody = () => sl('tilt') + sl('azim') + sl('spin') + `<div class="add
 const zonesBody = () => seg('brush', 'Brush', [['off', 'Off'], ['detail', 'Detail'], ['clear', 'Keep clear'], ['erase', 'Erase']]) + sl('rad')
   + `<div class="add"><button data-act="guess" ${MD ? '' : 'disabled'}>Guess detail areas</button><button data-act="wipe" ${MD && MD.zone ? '' : 'disabled'}>Clear all marks</button></div>`
   + help('Pick Detail and drag on the model to paint the surfaces that must look smooth, such as a face, an arm or a dome. Keep clear marks surfaces where support scars would hurt. Best angles then count detail five times and keep-clear four times. Turn the brush Off, or use the right mouse button, to turn the model. Marks stay with the model in this window and are not part of Undo.', 1);
+const baseBody = () => seg('base', '', [['off', 'Off'], ['fins', 'Plate and fins'], ['pad', 'Plate only']]) + (P.base === 'off' ? help('Adds a thin plate under the model, and optionally breakaway fins that hold it at its angle. The plate and fins are exported as separate bodies. Other overhang supports are left to the slicer.', 1)
+  : (P.base === 'fins' ? sl('nfin') + sl('fth') + sl('fgap') + seg('fdir', 'Fins run', [['auto', 'Along the long side'], ['x', 'Along X'], ['y', 'Along Y']]) : '') + sl('bt') + sl('bmargin') + seg('ears', 'Mouse ears', [[0, 'Off'], [1, 'On']]) + (P.ears ? sl('earR') : '')
+  + help(P.base === 'fins' ? 'Each fin is a thin blade from the plate up to the underside of the model, with a small gap at the top so it breaks away. Fins are left out where the underside is painted, and where the gap is under 0.8 mm. A fin is only as good as the slicer\'s first layers over it: check the preview, then test print. These values are untested.' : 'A plain plate under the model for grip and warping. The model rests on it where it touches.', 1)
+  + (MD && MD.base && P.base === 'fins' ? help(MD.base.runs ? `${MD.base.runs} fin pieces made.` : 'No fins fit: the underside touches the plate, is painted, or is too close. Try a steeper angle or fewer painted areas.', 1) : ''));
 const WHY = {'Best balance': 'Gives the best mix of what you asked for.', 'Smoothest surface': 'Layer steps show on the least surface here.', 'Fewest supports': 'Leaves the least surface hanging out past the limit.', 'Lowest and quickest': 'Shortest model, so fewer layers.', 'Steadiest on the plate': 'The most surface rests flat on the plate.'};
 const suggestBody = () => sl('wd') + sl('ws') + sl('wt') + sl('wg') + `<button class="wide full" data-act="find" ${MD ? '' : 'disabled'}>Find the best angles</button>`
   + (SUG ? `<ul class="sug">${SUG.map((c, i) => `<li><button data-sug="${i}" aria-pressed="${same(c.o, P)}"><b>${esc(c.name)}</b>${P.coach === 'full' && WHY[c.name] ? `<small>${WHY[c.name]}</small>` : ''}<small>${c.r.layers} layers, ${mm(c.r.size[2])} mm tall. Steps show on ${pct(c.r.seen)} of the surface, supports on ${pct(c.r.support)}.</small></button></li>`).join('')}</ul>` + help('These are estimates from the shape alone. Look at each one in the Steps and Overhangs views before you choose.', 1)
@@ -47,11 +51,12 @@ const secs = [
   ['model', 'Model', modelBody, () => MD ? esc(MD.name).slice(0, 18) : ''],
   ['orient', 'Angle', orientBody, () => `${P.tilt.toFixed(0)}° tilt`],
   ['zones', 'Detail zones', zonesBody, () => P.brush !== 'off' ? {detail: 'Painting detail', clear: 'Painting keep clear', erase: 'Erasing'}[P.brush] : MD && MD.zone ? 'marked' : ''],
+  ['base', 'Base and fins', baseBody, () => ({off: '', fins: 'plate and fins', pad: 'plate'})[P.base]],
   ['suggest', 'Best angles', suggestBody, () => SUG ? SUG.length + ' found' : ''],
   ['print', 'Print settings', printBody, () => `${P.h} mm layers, ${P.nozzle} mm nozzle`],
   ['printer', 'Printer', () => sl('bedX') + sl('bedY') + sl('bedZ') + help('Changing the printer under Settings updates all the tools at once.', 1), () => `${P.bedX} × ${P.bedY} mm`],
   ['coach', 'Coach', () => seg('coach', '', [['off', 'Off'], ['light', 'Light'], ['full', 'Full']]) + help('Light shows one short tip under the 3D view. Full adds the reason behind it and behind each suggested angle. Off hides them.', 1), () => ({off: 'off', light: 'light', full: 'full'})[P.coach]]];
-const COLS = {1: [['model', 'orient', 'zones', 'suggest', 'print', 'printer', 'coach']], 2: [['model', 'orient', 'zones', 'suggest'], ['print', 'printer', 'coach']], 3: [['model', 'orient', 'zones'], ['suggest'], ['print', 'printer', 'coach']]};
+const COLS = {1: [['model', 'orient', 'zones', 'suggest', 'base', 'print', 'printer', 'coach']], 2: [['model', 'orient', 'zones', 'suggest', 'base'], ['print', 'printer', 'coach']], 3: [['model', 'orient', 'zones'], ['suggest', 'base'], ['print', 'printer', 'coach']]};
 const opens = Panels.open('align-maker-open', ['model', 'orient', 'zones', 'suggest']); opens.watch(root);
 const sums = () => secs.forEach(s => { const e = root.querySelector(`[data-sum="${s[0]}"]`); if (e) { const t = s[3](); if (e._t !== t) { e._t = t; e.innerHTML = t } } });
 let paneling = false;
@@ -77,7 +82,7 @@ root.addEventListener('change', e => { if (e.target.id === 'al-lines' || e.targe
 root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.v) return focusView(d.v);
   if (d.mode) { P.mode = d.mode; paint(); return commit() }
-  if (d.seg) { const v = d.seg === 'nozzle' ? +d.val : d.val; if (d.seg === 'up') { setP('up', v); if (MD) { remount(); SUG = null } return hard() } setP(d.seg, v); return hard() }
+  if (d.seg) { const v = d.seg === 'nozzle' || d.seg === 'ears' ? +d.val : d.val; if (d.seg === 'up') { setP('up', v); if (MD) { remount(); SUG = null } return hard() } setP(d.seg, v); return hard() }
   if (d.h) { setP('h', +d.h); return hard() }
   if (d.sug) { const c = SUG[+d.sug]; if (c) { Object.assign(P, {tilt: c.o.tilt, azim: c.o.azim, spin: c.o.spin}); return hard() } return }
   switch (d.act) {
@@ -94,7 +99,7 @@ root.addEventListener('click', e => { const b = e.target.closest('button'); if (
     case 'fit': if (MD && MD.rep) { const z = MD.rep.size, f = Math.min(P.bedZ / z[2], Math.max(Math.min(P.bedX / z[0], P.bedY / z[1]), Math.min(P.bedX / z[1], P.bedY / z[0]))) * .95; resize(MD.scale * f, `Scaled to ${(MD.scale * f * 100).toFixed(1)}% so it fits the bed.`) } return;
     case 'mm': if (MD) resize(MD.scale * 1000, 'Made ×1000.'); return;
   } });
-function zonesDone(msg) { if (!MD) return; if (MD.zone && !MD.zone.some(v => v)) MD.zone = null; AG.setZones(MD.M, MD.zone); zn(); SUG = null; if (msg) say(msg); hard() }
+function zonesDone(msg) { if (!MD) return; MD.zver = (MD.zver || 0) + 1; if (MD.zone && !MD.zone.some(v => v)) MD.zone = null; AG.setZones(MD.M, MD.zone); zn(); SUG = null; if (msg) say(msg); hard() }
 function resize(k, msg) { if (!MD || !(k > 1e-6) || !(k < 1e6)) return panel(); MD.scale = k; SUG = null; remount(); if (msg) say(msg); hard() }
 const goto = s => { last = s; P = clean(JSON.parse(s)); SUG = null; if (MD) remount(); try { localStorage.setItem(LS, last) } catch (e) {} panel(); update() },
   undo = () => { clearTimeout(ht); commit(); if (hist.length) { fut.push(last); goto(hist.pop()) } }, redo = () => { clearTimeout(ht); commit(); if (fut.length) { hist.push(last); goto(fut.pop()) } };
@@ -149,7 +154,7 @@ function gridBuild() { if (grid) { all.remove(grid); grid.geometry.dispose(); gr
   const w = P.bedX, d = P.bedY, pts = []; for (let x = -Math.floor(w / 20) * 10; x <= w / 2 + 1e-6; x += 10) pts.push(x, -d / 2, 0, x, d / 2, 0); for (let y = -Math.floor(d / 20) * 10; y <= d / 2 + 1e-6; y += 10) pts.push(-w / 2, y, 0, w / 2, y, 0);
   pts.push(-w / 2, -d / 2, 0, w / 2, -d / 2, 0, w / 2, -d / 2, 0, w / 2, d / 2, 0, w / 2, d / 2, 0, -w / 2, d / 2, 0, -w / 2, d / 2, 0, -w / 2, -d / 2, 0);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); grid = new THREE.LineSegments(g, new THREE.LineBasicMaterial({color: new THREE.Color(Shell.color('--mut', root)), transparent: true, opacity: .28})); all.add(grid) }
-function clear() { if (mesh) { all.remove(mesh); mesh = null } if (geo) { geo.dispose(); geo = null } buf = null; paint() }
+function clear() { baseClear(); if (mesh) { all.remove(mesh); mesh = null } if (geo) { geo.dispose(); geo = null } buf = null; paint() }
 function mount() { clear(); const M = MD.M, nrm = new Float32Array(M.n * 9);
   for (let t = 0; t < M.n; t++) for (let k = 0; k < 3; k++) { nrm[t * 9 + k * 3] = M.nrm[t * 3]; nrm[t * 9 + k * 3 + 1] = M.nrm[t * 3 + 1]; nrm[t * 9 + k * 3 + 2] = M.nrm[t * 3 + 2] }
   buf = new Float32Array(M.n * 9); geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(M.tris, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); geo.setAttribute('heat', new THREE.BufferAttribute(buf, 3)); geo.setAttribute('zn', new THREE.BufferAttribute(new Float32Array(M.n * 3), 1)); zn(true);
@@ -191,6 +196,24 @@ function paint() { const m = P.mode; U.uMode.value = m === 'shaded' ? 0 : 1; U.u
 const clip = () => { const bar = $('al-clipbar'), n = $('al-clip'); bar.hidden = !MD || !MD.rep; if (!MD || !MD.rep) return; const L = Math.min(3000, MD.rep.layers); n.max = L; if (clipAll) clipN = L; clipN = Math.min(clipN, L); n.value = clipN; $('al-clipn').textContent = clipAll ? `all ${L}` : `${clipN} of ${L}` };
 $('al-clip').oninput = e => { clipN = +e.target.value; clipAll = clipN >= +e.target.max; clip(); paint() };
 
+/* ---------- base and fins: built a moment after the angle stops changing, and shown under the model ---------- */
+let bgrp = null, bmat = null, bt0 = 0;
+const bkey = () => JSON.stringify([P.tilt, P.azim, P.spin, P.up, MD.scale, P.h, P.base, P.nfin, P.fth, P.fgap, P.bt, P.bmargin, P.ears, P.earR, P.fdir, MD.zver || 0]);
+function baseClear() { if (bgrp) { all.remove(bgrp); bgrp.traverse(o => o.geometry && o.geometry.dispose()); bgrp = null } if (MD) { MD.base = null; MD.bkey = '' } }
+function baseMesh(tris, color) { const n = tris.length / 9, g = new THREE.BufferGeometry(), nm = new Float32Array(tris.length);
+  for (let t = 0; t < n; t++) { const o = t * 9, ux = tris[o + 3] - tris[o], uy = tris[o + 4] - tris[o + 1], uz = tris[o + 5] - tris[o + 2], vx = tris[o + 6] - tris[o], vy = tris[o + 7] - tris[o + 1], vz = tris[o + 8] - tris[o + 2];
+    let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; for (let k = 0; k < 3; k++) { nm[o + k * 3] = x; nm[o + k * 3 + 1] = y; nm[o + k * 3 + 2] = z } }
+  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(tris), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nm, 3)); g.setAttribute('heat', new THREE.BufferAttribute(new Float32Array(tris.length), 3)); g.setAttribute('zn', new THREE.BufferAttribute(new Float32Array(n * 3), 1));
+  const m = new THREE.ShaderMaterial({uniforms: {uH: U.uH, uMode: {value: 0}, uLines: U.uLines, uEdges: {value: 0}, uClip: U.uClip, uBase: {value: new THREE.Color(color)}}, side: THREE.DoubleSide, vertexShader: mat.vertexShader, fragmentShader: mat.fragmentShader});
+  const me = new THREE.Mesh(g, m); me.frustumCulled = false; return me }
+function baseBuild() { if (!MD || P.base === 'off' || !MD.M) return; const k = bkey(); if (MD.bkey === k) return;
+  try { const o = AG.oriented(MD.M, P), b = AG.makeBase(o.tris, set(), {mode: P.base, margin: P.bmargin, bt: P.bt, fins: P.nfin, ft: P.fth, fgap: P.fgap, ears: !!P.ears, earR: P.earR, dir: P.fdir}, MD.M.zone);
+    baseClear(); bgrp = new THREE.Group(); bgrp.add(baseMesh([...b.plate, ...b.ears], '#d9b86c')); const fa = [].concat(...b.fins); if (fa.length) bgrp.add(baseMesh(fa, '#e07a5f')); all.add(bgrp); MD.base = b; MD.bkey = k; update(); ask() }
+  catch (x) { console.error(x); say('The base could not be made for this model.') } }
+function baseSoon() { clearTimeout(bt0); if (!MD || P.base === 'off') return baseClear(); if (MD.bkey !== bkey()) { if (bgrp) bgrp.visible = false; bt0 = setTimeout(baseBuild, 250) } else if (bgrp) bgrp.visible = true }
+const baseNote = () => { const b = MD && MD.base; if (!b || P.base === 'off') return []; const z = MD.rep.size[2] + b.q.bt, w = b.size[0], d = b.size[1], fit = z <= P.bedZ && (w <= P.bedX && d <= P.bedY || w <= P.bedY && d <= P.bedX);
+  return [`Base: plate ${mm(w)} × ${mm(d)} mm${b.ears.length ? ' with mouse ears' : ''}${P.base === 'fins' ? `, ${b.runs} fin pieces` : ''}. With the plate the print is ${mm(z)} mm tall. ${fit ? 'It fits the bed.' : 'The plate does not fit the bed.'}`] };
+
 /* the coach: one tip for where you are now, and why */
 function coach(r) { const el = $('al-coach'); el.hidden = P.coach === 'off'; if (el.hidden) return; let t, w;
   if (!MD) [t, w] = ['Open a model, or drop a file on the 3D view.', 'Align shows how each angle will print before you commit to one.'];
@@ -204,14 +227,14 @@ function coach(r) { const el = $('al-coach'); el.hidden = P.coach === 'off'; if 
 
 /* everything that follows from the model, angle and settings */
 function update() {
-  const empty = $('al-empty'); empty.hidden = !!MD; if (!MD) { $('al-st').textContent = ren ? 'No model yet' : 'This browser cannot show 3D.'; $('al-notes').textContent = ''; $('al-clipbar').hidden = true; slopes(); paint(); coach(null); Shell.tell('align'); return }
+  const empty = $('al-empty'); empty.hidden = !!MD; if (!MD) { baseClear(); $('al-st').textContent = ren ? 'No model yet' : 'This browser cannot show 3D.'; $('al-notes').textContent = ''; $('al-clipbar').hidden = true; slopes(); paint(); coach(null); Shell.tell('align'); return }
   const s = set(), pl = MD.pl = AG.place(MD.M, P), e = pl.R; mesh.matrix.set(e[0], e[1], e[2], pl.t[0], e[3], e[4], e[5], pl.t[1], e[6], e[7], e[8], pl.t[2], 0, 0, 0, 1); mesh.matrixWorldNeedsUpdate = true;
   const r = MD.rep = AG.report(MD.M, P, s); clip(); paint(); slopes();
   const ok = fits(r);
   const n = $('al-notes'); n.textContent = '';
   for (const t of [`${r.size.map(mm).join(' × ')} mm, ${r.layers.toLocaleString()} layers at ${P.h} mm. ${ok ? 'Fits the bed.' : 'Does not fit the bed at this angle. Fit to the bed under Model scales it down.'}`,
-    `Layer steps show on ${pct(r.seen)} of the surface. About ${pct(r.support)} (${(r.supportMm2 / 100).toFixed(1)} cm²) leans out past ${P.ovh}° and needs support.`, `${pct(r.bed)} of the surface lies on the plate.`, ...(r.zones ? [`Painted detail areas: steps show on ${pct(r.zones.detailSeen)} of them.`, ...(r.zones.markedSupport > .005 ? [`${pct(r.zones.markedSupport)} of the painted surface leans out past ${P.ovh}° and would need support.`] : [])] : [])]) { const l = document.createElement('li'); l.textContent = t; n.append(l) }
-  coach(r); $('al-st').textContent = `${r.size.map(mm).join(' × ')} mm, about ${(MD.M.vol * .00124).toFixed(0)} g`; Shell.tell('align'); sums(); ask() }
+    `Layer steps show on ${pct(r.seen)} of the surface. About ${pct(r.support)} (${(r.supportMm2 / 100).toFixed(1)} cm²) leans out past ${P.ovh}° and needs support.`, `${pct(r.bed)} of the surface lies on the plate.`, ...baseNote(), ...(r.zones ? [`Painted detail areas: steps show on ${pct(r.zones.detailSeen)} of them.`, ...(r.zones.markedSupport > .005 ? [`${pct(r.zones.markedSupport)} of the painted surface leans out past ${P.ovh}° and would need support.`] : [])] : [])]) { const l = document.createElement('li'); l.textContent = t; n.append(l) }
+  baseSoon(); coach(r); $('al-st').textContent = `${r.size.map(mm).join(' × ')} mm, about ${(MD.M.vol * .00124).toFixed(0)} g`; Shell.tell('align'); sums(); ask() }
 
 /* ---------- the slopes view: how much of the surface sits at each angle ---------- */
 const css = c => `rgb(${c.map(v => Math.round(v * 255)).join()})`;
@@ -234,11 +257,18 @@ async function save(name, data) { try { if (dl) await dl.save({filename: name, d
   else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3) } say(`Saved ${name}`) }
   catch (e) { say(e && e.code === 'declined' ? 'Not saved.' : e && e.code === 'rate_limited' ? 'One moment, then try again.' : 'The file could not be saved here.') } }
 const ascii = s => s.replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[åÅ]/g, 'a').replace(/[^\w -]/g, '').trim() || 'model', base = () => 'align';
+// the model turned and standing on z = 0, with the plate and fins as their own bodies when a base is on
+function exportParts() { if (P.base !== 'off') { clearTimeout(bt0); baseBuild() }
+  const nm = ascii(MD.name.replace(/\.[^.]+$/, '')), o = AG.oriented(MD.M, P), bs = P.base !== 'off' && MD.base && MD.bkey === bkey() ? MD.base : null, lift = bs ? bs.q.bt : 0;
+  if (lift) for (let i = 2; i < o.tris.length; i += 3) o.tris[i] += lift;
+  const parts = [{name: nm, rgb: [.8, .8, .8], tris: o.tris}];
+  if (bs) { const mv = a => { const t = Float32Array.from(a); for (let i = 2; i < t.length; i += 3) t[i] += lift; return t }; parts.push({name: 'base', rgb: [.85, .72, .42], tris: mv([...bs.plate, ...bs.ears])}); const fa = [].concat(...bs.fins); if (fa.length) parts.push({name: 'fins', rgb: [.88, .48, .37], tris: mv(fa)}) }
+  const sz = bs ? [bs.size[0], bs.size[1], o.size[2] + lift] : o.size;
+  return {parts, nm, f: nm + '-aligned', fits: sz[2] <= P.bedZ && (sz[0] <= P.bedX && sz[1] <= P.bedY || sz[0] <= P.bedY && sz[1] <= P.bedX)} }
 function out(ext) { if (!MD) return say('Open a model first.'); if (!SG) return say('The modeller is still loading.');
-  const nm = ascii(MD.name.replace(/\.[^.]+$/, '')), o = AG.oriented(MD.M, P), part = {name: nm, rgb: [.8, .8, .8], tris: o.tris}, f = nm + '-aligned', big = MD.M.n > 300000;
-  if (ext === '3mf' && big) return say('A model this large is better as STL: a 3MF would be huge and slow to write.');
-  const fits = o.size[2] <= P.bedZ && (o.size[0] <= P.bedX && o.size[1] <= P.bedY || o.size[0] <= P.bedY && o.size[1] <= P.bedX);
-  save(ext === 'stl' ? f + '.stl' : f + '.3mf', ext === 'stl' ? SG.stl([part]) : SG.mf3([part], [P.bedX, P.bedY])); if (!fits) setTimeout(() => say('Saved, but this angle does not fit the bed.'), 50) }
+  if (ext === '3mf' && MD.M.n > 300000) return say('A model this large is better as STL: a 3MF would be huge and slow to write.');
+  const e = exportParts();
+  save(ext === 'stl' ? e.f + '.stl' : e.f + '.3mf', ext === 'stl' ? SG.stl(e.parts) : SG.mf3(e.parts, [P.bedX, P.bedY])); if (!e.fits) setTimeout(() => say('Saved, but this angle does not fit the bed.'), 50) }
 $('al-stl').onclick = () => out('stl'); $('al-step').onclick = () => {}; $('al-mf3').onclick = () => out('3mf');
 
 panel(); gridBuild(); update();
@@ -247,5 +277,5 @@ Shell.add('align', {base, json: () => strip(P), load, undo, redo, reset: () => {
   home() { yaw = .5; pit = .6; zoom = 1; ask() }, canvas() { render(); return ren && ren.domElement }, draw() { gridBuild(); slopes(); render() }});
 sharedManifold().then(w => { SG = StarGeom(THREE, w); $('al-st').textContent = MD ? $('al-st').textContent : 'No model yet' }).catch(e => { console.error(e); $('al-st').textContent = 'The modeller could not start in this browser.' });
 globalThis.__align = {get ren() { return ren }, get mesh() { return mesh }, get cam() { return cam }, get P() { return P }, get MD() { return MD }, get SUG() { return SUG }, setModel: (tris, name = 'test') => { MD = {raw: tris, M: AG.prep(upFix(tris, P.up)), name, scale: 1}; SUG = null; mount(); hard() }, adopt, resize, set: o => { P = clean({...P, ...o}); SUG = null; if (MD) remount(); hard() }, find: () => { find(); return new Promise(r => { const t = setInterval(() => { if (!busy) { clearInterval(t); r(SUG) } }, 20) }) },
-  out: ext => out(ext), mode: m => { P.mode = m; paint() }, get U() { return U }, bytes: ext => { const o = AG.oriented(MD.M, P), part = {name: 'x', rgb: [.8, .8, .8], tris: o.tris}; return ext === 'stl' ? SG.stl([part]) : SG.mf3([part], [P.bedX, P.bedY]) }};
+  out: ext => out(ext), mode: m => { P.mode = m; paint() }, get U() { return U }, bytes: ext => { const e = exportParts(); return ext === 'stl' ? SG.stl(e.parts) : SG.mf3(e.parts, [P.bedX, P.bedY]) }, get parts() { return exportParts().parts }};
 }

@@ -147,5 +147,49 @@ function guessDetail(M) { const n = M.n, d = Math.hypot(M.bb.max[0] - M.bb.min[0
     let e = cells.get(q); if (!e) cells.set(q, e = [0, 0, 0, 0]); e[0] += M.nrm[t * 3] * a; e[1] += M.nrm[t * 3 + 1] * a; e[2] += M.nrm[t * 3 + 2] * a; e[3] += a }
   for (let t = 0; t < n; t++) { if (key[t] < 0) continue; const e = cells.get(key[t]); if (Math.hypot(e[0], e[1], e[2]) / e[3] < .999 && M.nrm[t * 3 + 2] > .15) zone[t] = 1 }
   return zone }
-globalThis.AlignGeom = {setZones, guessDetail, LIMIT, BINS, STEP_RED, prep, matrix, upOf, fromUp, apply, place, oriented, steps, lean, ramp, BED, heat, report, suggest, bestSpin, sphere, flatFaces};
+/* ---------- base plate, fins and mouse ears ---------- */
+// the model is placed (centred, lowest point on z = 0). The plate lies under it, from z = -thickness to 0.
+const quad = (o, a, b, c, d) => o.push(...a, ...b, ...c, ...a, ...c, ...d);
+function box(x0, y0, z0, x1, y1, z1) { const o = [], p = (x, y, z) => [x, y, z];
+  quad(o, p(x0, y0, z0), p(x0, y1, z0), p(x1, y1, z0), p(x1, y0, z0)); quad(o, p(x0, y0, z1), p(x1, y0, z1), p(x1, y1, z1), p(x0, y1, z1));
+  quad(o, p(x0, y0, z0), p(x1, y0, z0), p(x1, y0, z1), p(x0, y0, z1)); quad(o, p(x1, y1, z0), p(x0, y1, z0), p(x0, y1, z1), p(x1, y1, z1));
+  quad(o, p(x0, y1, z0), p(x0, y0, z0), p(x0, y0, z1), p(x0, y1, z1)); quad(o, p(x1, y0, z0), p(x1, y1, z0), p(x1, y1, z1), p(x1, y0, z1)); return o }
+function disc(cx, cy, r, z0, z1, n = 28) { const o = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI, x0 = cx + r * Math.cos(a), y0 = cy + r * Math.sin(a), x1 = cx + r * Math.cos(b), y1 = cy + r * Math.sin(b);
+    o.push(cx, cy, z1, x0, y0, z1, x1, y1, z1, cx, cy, z0, x1, y1, z0, x0, y0, z0); quad(o, [x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1]) } return o }
+// the lowest surface of the placed model over a grid of cells; flag is 1 where that surface is painted (detail or keep clear)
+function underside(T, zone, cell) { let x0 = 1e30, y0 = 1e30, x1 = -1e30, y1 = -1e30;
+  for (let i = 0; i < T.length; i += 3) { const x = T[i], y = T[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  const nx = Math.max(1, Math.ceil((x1 - x0) / cell)), ny = Math.max(1, Math.ceil((y1 - y0) / cell)), z = new Float32Array(nx * ny).fill(Infinity), fl = new Uint8Array(nx * ny);
+  for (let t = 0, n = T.length / 9; t < n; t++) { const o = t * 9, ax = T[o], ay = T[o + 1], az = T[o + 2], bx = T[o + 3], by = T[o + 4], bz = T[o + 5], cx = T[o + 6], cy = T[o + 7], cz = T[o + 8];
+    const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (!(d < 0)) continue; // keep only surfaces that face down (clockwise seen from above)
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / cell)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx, cx) - x0) / cell)), j0 = Math.max(0, Math.floor((Math.min(ay, by, cy) - y0) / cell)), j1 = Math.min(ny - 1, Math.floor((Math.max(ay, by, cy) - y0) / cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = x0 + (i + .5) * cell, py = y0 + (j + .5) * cell,
+      l1 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / d, l2 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / d, l3 = 1 - l1 - l2; if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+      const zz = l1 * az + l2 * bz + l3 * cz, k = j * nx + i; if (zz < z[k]) { z[k] = zz; fl[k] = zone && zone[t] ? 1 : 0 } } }
+  return {x0, y0, x1, y1, nx, ny, cell, z, fl} }
+// one fin: a thin blade standing on the plate, its top following the underside. pts are [position along the run, top height].
+function fin(pts, along, q, ft, zb) { const o = [], X = along === 'x', V = (s, d, z) => X ? [s, q + d, z] : [q + d, s, z], h = ft / 2, m = pts.length;
+  for (let i = 0; i < m - 1; i++) { const [s0, t0] = pts[i], [s1, t1] = pts[i + 1];
+    quad(o, V(s0, -h, zb), V(s1, -h, zb), V(s1, -h, t1), V(s0, -h, t0)); quad(o, V(s1, h, zb), V(s0, h, zb), V(s0, h, t0), V(s1, h, t1)); quad(o, V(s0, -h, t0), V(s1, -h, t1), V(s1, h, t1), V(s0, h, t0)) }
+  quad(o, V(pts[0][0], -h, zb), V(pts[0][0], -h, pts[0][1]), V(pts[0][0], h, pts[0][1]), V(pts[0][0], h, zb)); const e = pts[m - 1]; quad(o, V(e[0], -h, zb), V(e[0], h, zb), V(e[0], h, e[1]), V(e[0], -h, e[1]));
+  quad(o, V(pts[0][0], -h, zb), V(pts[0][0], h, zb), V(e[0], h, zb), V(e[0], -h, zb));
+  if (!X) for (let i = 0; i < o.length; i += 9) for (let k = 0; k < 3; k++) { const t = o[i + 3 + k]; o[i + 3 + k] = o[i + 6 + k]; o[i + 6 + k] = t } // along y the axes are swapped, which mirrors the blade, so turn its triangles to keep the faces pointing out
+  return o }
+const BASE = {mode: 'fins', margin: 3, bt: 1, fins: 4, ft: 1, fgap: .15, ears: false, earR: 8, dir: 'auto', minH: .8};
+function makeBase(T, set, opt, zone) { const q = Object.assign({}, BASE, opt), U = underside(T, zone, 1), m = q.margin, X0 = U.x0 - m, Y0 = U.y0 - m, X1 = U.x1 + m, Y1 = U.y1 + m;
+  const plate = box(X0, Y0, -q.bt, X1, Y1, 0), ears = [], fins = []; let runs = 0, skipped = 0;
+  if (q.ears) for (const [cx, cy] of [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]]) ears.push(...disc(cx, cy, q.earR, -q.bt, -q.bt + Math.max(set.h, .2)));
+  if (q.mode === 'fins' && q.fins > 0) { const along = q.dir === 'auto' ? (U.x1 - U.x0 >= U.y1 - U.y0 ? 'x' : 'y') : q.dir, X = along === 'x', cnt = X ? U.nx : U.ny, rows = X ? U.ny : U.nx;
+    for (let f = 0; f < q.fins; f++) { const r = Math.min(rows - 1, Math.floor((f + .5) / q.fins * rows)), at = i => X ? r * U.nx + i : i * U.nx + r, tops = new Float32Array(cnt), good = new Uint8Array(cnt);
+      for (let i = 0; i < cnt; i++) { const k = at(i); let z = U.z[k]; if (!isFinite(z) || U.fl[k]) continue; for (const nb of [i - 1, i + 1]) if (nb >= 0 && nb < cnt) { const zn = U.z[at(nb)]; if (isFinite(zn) && zn < z) z = zn }
+        tops[i] = z - q.fgap; good[i] = tops[i] >= q.minH ? 1 : 0 }
+      const pos = (X ? U.y0 : U.x0) + (r + .5) * U.cell, s0 = X ? U.x0 : U.y0; let i = 0;
+      while (i < cnt) { if (!good[i]) { i++; continue } let j = i; while (j < cnt && good[j]) j++;
+        if (j - i >= 3) { const pts = []; for (let k = i; k < j; k++) pts.push([s0 + (k + .5) * U.cell, tops[k]]); fins.push(fin(pts, along, pos, q.ft, -.2)); runs++ } else skipped++; i = j } } }
+  return {plate, ears, fins, runs, skipped, size: [X1 - X0, Y1 - Y0, q.bt], bounds: [X0, Y0, X1, Y1], q} }
+// the volume of a closed triangle list, to check a body is whole
+const volumeOf = T => { let v = 0; for (let i = 0; i < T.length; i += 9) v += (T[i] * (T[i + 4] * T[i + 8] - T[i + 5] * T[i + 7]) + T[i + 1] * (T[i + 5] * T[i + 6] - T[i + 3] * T[i + 8]) + T[i + 2] * (T[i + 3] * T[i + 7] - T[i + 4] * T[i + 6])) / 6; return v };
+
+globalThis.AlignGeom = {underside, makeBase, fin, volumeOf, BASE, setZones, guessDetail, LIMIT, BINS, STEP_RED, prep, matrix, upOf, fromUp, apply, place, oriented, steps, lean, ramp, BED, heat, report, suggest, bestSpin, sphere, flatFaces};
 })();

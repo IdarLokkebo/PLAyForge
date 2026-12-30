@@ -34,8 +34,17 @@ Plan and research: `alignment-tool/plan.md` in the App Workshop project files (4
 - The notes and coach tip sit to the right of the Slopes strip (full width on phones). 
 - A **Paint detail** button in the 3D view turns the brush on and opens the Detail zones section.
 
+## Stage 3a: base plate, fins, mouse ears (30 Dec 2026, software-checked only)
+- Section **Base and fins**: Off, Plate and fins, or Plate only. Everything below is **untested** in plastic.
+- **Plate:** a rectangle under the footprint, thickness 1 mm and margin 3 mm by default. The model rests on it at its lowest point.
+- **Fins:** thin blades (1 mm, 4 of them by default) standing on the plate. The underside of the turned model is measured on a 1 mm grid; each fin top follows it, minus a gap of 0.15 mm so it breaks away. A fin piece needs at least 3 cells in a row and at least 0.8 mm height. Fins are left out where the underside is painted (detail or keep clear). Fins run along the long side, X or Y.
+- **Mouse ears:** a disc of one layer at each plate corner, radius 8 mm.
+- **Export:** the model, `base` (plate and ears) and `fins` are separate bodies in the 3MF, lifted so the plate sits on z = 0. The STL holds them all. Fins sink 0.2 mm into the plate so a slicer that merges them gets one solid.
+- The preview builds the base about a quarter of a second after the angle stops changing. The notes give the plate size and the height with the plate. Not made by Align: the fin tip notch, fins that curve sideways.
+- Code: `AlignGeom.makeBase`, `underside`, `fin`, `volumeOf`.
+
 ## Not done yet (later stages in the plan)
-- Base plate, fins, raft, mouse ears; several parts on one plate.
+- Several parts on one plate; notch on the fin tip; fins that follow the part's curve sideways.
 - Sending a model from another PLAyForge tool (needs a small shared "send to" bridge).
 - Strength mode: load arrow and strong-axis choice.
 - Settings advice and time estimate, slicer preset export, A/B compare, resin.
