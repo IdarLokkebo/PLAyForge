@@ -43,9 +43,12 @@ Plan and research: `alignment-tool/plan.md` in the App Workshop project files (4
 - The preview builds the base about a quarter of a second after the angle stops changing. The notes give the plate size and the height with the plate. Not made by Align: the fin tip notch, fins that curve sideways.
 - Code: `AlignGeom.makeBase`, `underside`, `fin`, `volumeOf`.
 
+## Stage 3b: To Align from other tools (30 Dec 2026)
+- Every tool with an STL button (Stars, Coins, Plaques, Frames, Art, Handles, Knives, Vessels, Bases, Cases, Wands, Beads, Crafting, Stamps) has a **To Align** button next to it. It presses that tool's own STL button, catches the file instead of saving it, and opens it in Align. Nothing needs saving first.
+- The model arrives as one body, laid out as on the tool's plate. A tool with several plates (or "all plates, one file each") sends plate 1 and says so. Separate orienting of each part, and a shared plate layout for several parts, are **not done**.
+
 ## Not done yet (later stages in the plan)
 - Several parts on one plate; notch on the fin tip; fins that follow the part's curve sideways.
-- Sending a model from another PLAyForge tool (needs a small shared "send to" bridge).
 - Strength mode: load arrow and strong-axis choice.
 - Settings advice and time estimate, slicer preset export, A/B compare, resin.
 - 3MF for very large models.

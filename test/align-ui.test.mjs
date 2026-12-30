@@ -132,6 +132,9 @@ ok('the plate starts at z = 0 and the model stands on it', await ev(() => { cons
 await page.screenshot({path: '/tmp/align-base.png'});
 await page.click('[data-seg=base][data-val=pad]'); await page.waitForFunction(() => window.__align.MD.base && window.__align.MD.base.fins.length === 0); ok('plate only makes no fins', await ev(() => __align.parts.length === 2));
 await page.click('[data-seg=base][data-val=off]'); ok('turning the base off removes it', await ev(() => !__align.MD.base && __align.parts.length === 1));
+await ev(() => { location.hash = '#handles' }); await page.waitForFunction(() => document.getElementById('send-align-handles') && !document.querySelector('#tool-handles').hidden); await page.waitForTimeout(1500);
+ok('every tool with an STL button has To Align', await ev(() => ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'beads', 'crafting', 'stamps'].every(t => document.getElementById('send-align-' + t))));
+await page.click('#send-align-handles'); await page.waitForFunction(() => location.hash === '#align' && window.__align.MD && /^Handles/.test(window.__align.MD.name), null, {timeout: 30000}); ok('a handle is sent to Align and opens there', await ev(() => __align.MD.M.n > 100 && __align.MD.rep.size[2] > 1));
 await page.screenshot({path: '/tmp/align-wide.png'});
 await page.click('[data-mode=steps]'); await page.screenshot({path: '/tmp/align-steps.png'});
 await page.setViewportSize({width: 375, height: 812}); await page.waitForTimeout(300); ok('narrow screen: nothing spills sideways', await ev(() => document.documentElement.scrollWidth <= innerWidth + 1)); await page.screenshot({path: '/tmp/align-phone.png'});

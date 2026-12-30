@@ -249,6 +249,20 @@ function slopes() { const el = $('al-gslope'), w = el.clientWidth, h = el.client
   el.innerHTML = chart(0, 'Slope of the surface', 'Flat is 0°, a wall is 90°. Red bars are where layer steps show.', r.stairs, i => AG.ramp(AG.steps(Math.cos((i + .5) * 5 * Math.PI / 180), s) / AG.STEP_RED))
     + (one ? '' : chart(ch + 20, 'Overhangs', 'Downward surfaces: 0° is a wall, 90° a ceiling. Past the limit they need support.', r.over, i => AG.ramp(((i + .5) * 5 - (P.ovh - 20)) / 20), P.ovh)) }
 
+/* ---------- send a model here from another tool ---------- */
+// Every tool already writes its plate as an STL when its STL button is pressed. Send to Align presses that button, catches the file instead of saving it, and opens it here.
+const SENDERS = {stars: 'Stars', coins: 'Coins', plaques: 'Plaques', frames: 'Frames', art: 'Art', handles: 'Handles', knives: 'Knives', vessels: 'Vessels', bases: 'Bases', cases: 'Cases', wands: 'Wands', beads: 'Beads', crafting: 'Crafting', stamps: 'Stamps'};
+async function receive(tool) { const r = $('tool-' + tool), stl = r && r.querySelector('.exp .row button[id$=stl]'); if (!stl || stl.disabled) return;
+  const got = [], blobs = new Map(), orig = HTMLAnchorElement.prototype.click, mk = URL.createObjectURL; // the page may not fetch blob: addresses, so the blobs are kept as they are made
+  URL.createObjectURL = b => { const u = mk.call(URL, b); blobs.set(u, b); return u }; HTMLAnchorElement.prototype.click = function () { if (this.download && blobs.has(this.href)) got.push({name: this.download, blob: blobs.get(this.href)}); else orig.call(this) };
+  try { stl.click(); for (let i = 0; i < 100 && !got.length; i++) await new Promise(f => setTimeout(f, 50)); await new Promise(f => setTimeout(f, 300)) } finally { HTMLAnchorElement.prototype.click = orig; URL.createObjectURL = mk }
+  if (!got.length) { const m = r.querySelector('.msg'); return m && (m.textContent = 'Nothing came out to send. Wait for the model to finish building and try again.') }
+  try { const f = new File([got[0].blob], got[0].name), raw = await BaseModel.read(f); location.hash = '#align'; await new Promise(f => setTimeout(f, 60)); P.up = 'z'; SUG = null;
+    adopt(raw, SENDERS[tool] + ' ' + got[0].name.replace(/\.stl$/i, '') + '.stl'); if (got.length > 1) say(`Sent plate 1 of ${got.length}. Each plate comes in on its own: pick the other plates in the tool and send again.`) }
+  catch (x) { console.error(x); const m = r.querySelector('.msg'); if (m) m.textContent = 'Align could not read that model.' } }
+for (const t in SENDERS) { const r = $('tool-' + t), stl = r && r.querySelector('.exp .row button[id$=stl]'); if (!stl) continue;
+  const b = document.createElement('button'); b.id = 'send-align-' + t; b.textContent = 'To Align'; b.title = 'Open this model in Align to choose its print angle'; b.onclick = () => receive(t); stl.parentNode.append(b) }
+
 /* ---------- files ---------- */
 const inClaude = !!(window.claude && window.claude.use); let dl = null;
 if (inClaude) window.claude.use('downloads').then(d => dl = d).catch(() => {}); else $('al-mf3').hidden = false;
