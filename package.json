@@ -26,6 +26,8 @@
     "test:craft-ui": "node test/craft-ui.test.mjs",
     "test:stamps": "node test/stamp.test.cjs",
     "test:stamps-ui": "node test/stamp-ui.test.mjs",
+    "test:thermo": "node test/thermo.test.cjs",
+    "test:thermo-ui": "node test/thermo-ui.test.mjs",
     "test:trace": "node test/trace.test.mjs",
     "build:svg3d": "npm --prefix apps/svg3d ci && npm --prefix apps/svg3d run build",
     "desktop": "electron .",
