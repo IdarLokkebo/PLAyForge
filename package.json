@@ -1,6 +1,6 @@
 {
   "name": "playforge",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
   "description": "Parametric 3D-print generators in the browser: Christmas stars that print flat and fold, and multicolour coins.",
   "scripts": {
@@ -28,6 +28,8 @@
     "test:stamps-ui": "node test/stamp-ui.test.mjs",
     "test:thermo": "node test/thermo.test.cjs",
     "test:thermo-ui": "node test/thermo-ui.test.mjs",
+    "test:sew": "node test/sew.test.cjs",
+    "test:sew-ui": "node test/sew-ui.test.mjs",
     "test:trace": "node test/trace.test.mjs",
     "build:svg3d": "npm --prefix apps/svg3d ci && npm --prefix apps/svg3d run build",
     "desktop": "electron .",

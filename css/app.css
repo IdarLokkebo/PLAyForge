@@ -4,7 +4,7 @@
 :root{color-scheme:dark!important;
  --app:light-dark(#dfe2e5,#121315);--bg:light-dark(#fbfcfc,#1b1d20);--raise:light-dark(#f0f2f4,#23262a);--field:light-dark(#e6e9ec,#2b2f34);--hover:light-dark(#dadee2,#363b41);
  --line:light-dark(#d3d7dc,#31353b);--ink:light-dark(#1a1d21,#eceef0);--mut:light-dark(#555d66,#a3aab3);--on:light-dark(#fff,#141517);--shadow:light-dark(#1a1d2126,#0008);
- --stars:light-dark(#c2410c,#ff8f61);--coins:light-dark(#0b6e69,#52cfc0);--plaques:light-dark(#a3213a,#ff8599);--frames:light-dark(#80510f,#e6b45c);--filaments:light-dark(#8a2a6b,#ef93cf);--arts:light-dark(#1d5fae,#7db8f5);--handles:light-dark(#3b6d1f,#9ad27a);--knives:light-dark(#4d6b2a,#a8cf74);--vessels:light-dark(#3f6f12,#a6d96a);--bases:light-dark(#2f6b2a,#97d26f);--cases:light-dark(#6a3fb0,#b9a0f2);--beads:light-dark(#6b7a0a,#d4e157);--wands:light-dark(#a8590f,#f2a65a);--align:light-dark(#0e6a8f,#6cc7ec);--stamps:light-dark(#8b3a8f,#e0a0e4);--thermo:light-dark(#b23a22,#ff9d85);
+ --stars:light-dark(#c2410c,#ff8f61);--coins:light-dark(#0b6e69,#52cfc0);--plaques:light-dark(#a3213a,#ff8599);--frames:light-dark(#80510f,#e6b45c);--filaments:light-dark(#8a2a6b,#ef93cf);--arts:light-dark(#1d5fae,#7db8f5);--handles:light-dark(#3b6d1f,#9ad27a);--knives:light-dark(#4d6b2a,#a8cf74);--vessels:light-dark(#3f6f12,#a6d96a);--bases:light-dark(#2f6b2a,#97d26f);--cases:light-dark(#6a3fb0,#b9a0f2);--beads:light-dark(#6b7a0a,#d4e157);--wands:light-dark(#a8590f,#f2a65a);--align:light-dark(#0e6a8f,#6cc7ec);--stamps:light-dark(#8b3a8f,#e0a0e4);--thermo:light-dark(#b23a22,#ff9d85);--sewing:light-dark(#b0345f,#f08fb0);
  --acc:var(--coins);--edge:#15171a}
 :root[data-look=light]{color-scheme:light!important}:root[data-look=auto]{color-scheme:light dark!important}
 /* the preview area: follows the theme, or stays as chosen in Settings */
@@ -237,6 +237,7 @@ dialog h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}dialo
 body[data-tool=crafting]{--acc:var(--craft)}
 body[data-tool=stamps]{--acc:var(--stamps)}
 body[data-tool=thermo]{--acc:var(--thermo)}
+body[data-tool=sewing]{--acc:var(--sewing)}
 
 /* Trace, SVG 3D and the art library */
 .chk{justify-content:space-between}
@@ -272,3 +273,16 @@ body.nostrip .alnotes{grid-row:auto;grid-column:1/-1;max-height:110px}
 
 .adv{margin:6px 0;padding:0;list-style:none;display:grid;gap:6px}.adv li{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--field);font-size:13px}.adv li b{display:block}.adv small{display:block;margin-top:2px;color:var(--mut)}
 .cmp{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.cmp th,.cmp td{padding:5px 6px;border-top:1px solid var(--line);text-align:right}.cmp th:first-child{text-align:left;font-weight:600}.cmp tr:first-child th,.cmp tr:first-child td{border-top:0}
+
+/* Sewing: the flat picture of a piece */
+#sw-gflat .fl-cut{fill:var(--art,#e6e8eb);stroke:var(--vt);stroke-width:1.4;vector-effect:non-scaling-stroke}
+#sw-gflat .fl-sew{fill:none;stroke:var(--vt);stroke-width:1.4;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#sw-gflat .fl-zone{fill:var(--acc);fill-opacity:.4;stroke:var(--acc);stroke-width:1.5;vector-effect:non-scaling-stroke}
+#sw-gflat .fl-fold{fill:none;stroke:var(--vt);stroke-width:1.2;stroke-dasharray:10 3 2 3;vector-effect:non-scaling-stroke;opacity:.8}
+#sw-gflat .fl-notch{fill:var(--vt)}
+#sw-gflat .fl-rub{fill:var(--acc);fill-opacity:.25;stroke:var(--acc);stroke-width:1.5;vector-effect:non-scaling-stroke}
+#sw-gflat .fl-text{fill:var(--vt);font-size:5px;font-weight:600;pointer-events:none}
+#sw-gflat .fl-dim{fill:var(--vt);font-size:4px;opacity:.8;pointer-events:none}
+#sw-vflat.on svg[data-mode]{cursor:crosshair}
+.fh{background:var(--acc);color:var(--on,#fff);padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;pointer-events:none}
+.row2{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:end}.row2 .txt.sm{width:3.2em;text-align:center}.zone{border-top:1px solid var(--line,#8884);margin-top:6px}
