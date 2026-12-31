@@ -43,7 +43,7 @@ ok('a preset of your own is saved', await ev(() => JSON.parse(localStorage.getIt
 // the art library and Send to
 await ev(() => __trace.pre('logo')); await settle();
 await page.click('#tr-lib'); ok('Add to library keeps the drawing', await ev(() => ArtLib.items.length === 1 && /<svg/.test(ArtLib.items[0].svg)));
-await page.click('#tr-send'); ok('Send to lists the tools that take an SVG', await ev(() => [...document.querySelectorAll('#artlib .sendto button')].map(b => b.dataset.go).sort().join()) === 'art,bases,coins,frames,knives,plaques,stamps,svg3d,vessels');
+await page.click('#tr-send'); ok('Send to lists the tools that take an SVG', await ev(() => [...document.querySelectorAll('#artlib .sendto button')].map(b => b.dataset.go).sort().join()) === 'art,bases,coins,frames,knives,plaques,sewing,stamps,svg3d,vessels');
 await page.click('#artlib [data-go=coins]'); await page.waitForTimeout(800);
 ok('Send to opens the Coins tool with the drawing on the coin', await ev(() => location.hash === '#coins' && JSON.stringify(__coin.P).includes('"kind":"svg"')));
 await page.waitForTimeout(4000);
