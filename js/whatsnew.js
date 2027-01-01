@@ -9,8 +9,10 @@
                Bug fixes and small tweaks do not count. Only the latest one is kept; set it again for the next one.
    When someone skips versions they still see everything since the version they had. */
 globalThis.WhatsNew = {
-  version: '0.12.0',
+  version: '0.14.0',
   fallback: '0.1.0',
+  // 0.13.0 added Thermo (molds and mesh sheets for thermo forming) and Sewing (templates and stiffener inserts for cloth patterns).
+  // 0.14.0 added Illusions (depth layers, moire pairs, op-art, colour helper).
   // 0.12.0 updated Align (base and fins, To Align button, strength, settings advice, two angles side by side, resin advice). Also: update window with bold heading, Beads paper print on one page, Stamps grip option.
   // 0.10.0 added Stamps (holders, bases, flat pads and pattern rollers).
   // 0.9.0 added Trace (picture to SVG) and SVG 3D (SVG to 3D model), the art library and Send to.
@@ -24,6 +26,6 @@ globalThis.WhatsNew = {
   tools: {
     stars: {added: '0.1.0'}, coins: {added: '0.1.0'}, plaques: {added: '0.1.0'}, frames: {added: '0.1.0', updated: '0.2.0'}, art: {added: '0.1.0'},
     handles: {added: '0.1.0', updated: '0.2.0'}, knives: {added: '0.1.0'}, vessels: {added: '0.1.0'}, bases: {added: '0.1.0'},
-    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, align: {added: '0.5.0', updated: '0.12.0'}, beads: {added: '0.6.0', updated: '0.8.0'}, crafting: {added: '0.7.0'}, trace: {added: '0.9.0'}, svg3d: {added: '0.9.0'}, stamps: {added: '0.10.0'}, filaments: {added: '0.1.0'}
+    cases: {added: '0.2.0'}, wands: {added: '0.3.0'}, align: {added: '0.5.0', updated: '0.12.0'}, beads: {added: '0.6.0', updated: '0.8.0'}, crafting: {added: '0.7.0'}, trace: {added: '0.9.0'}, svg3d: {added: '0.9.0'}, stamps: {added: '0.10.0'}, thermo: {added: '0.13.0'}, sewing: {added: '0.13.0'}, illusions: {added: '0.14.0'}, filaments: {added: '0.1.0'}
   }
 };

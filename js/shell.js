@@ -19,7 +19,10 @@ globalThis.Icon = (() => {
     trace: '<path d="M3.500 18c3.500-11 6.500-11 8.500-5.500s5 3.500 8.500-7"/><rect x="2" y="16.500" width="3.500" height="3.500"/><rect x="18.500" y="4.500" width="3.500" height="3.500"/>',
     svg3d: '<path d="M12 3.500L20 15H4z"/><path d="M4 15v3.500h16V15"/><path d="M12 3.500v8"/>',
     crafting: '<ellipse cx="7" cy="7" rx="3.500" ry="3" transform="rotate(-45 7 7)"/><path d="M9.500 9.500L19 19M12 6l4-2M20 4L9 15"/>',
+    thermo: '<path d="M3 19.500h18M5 19.500c0-8.500 3.200-12.500 7-12.500s7 4 7 12.500M9 19.500c0-4.500 1.200-7 3-7s3 2.500 3 7M12 3.500v2"/>',
     stamps: '<path d="M9.500 3h5v5.500c0 1.800 3.500 2.200 3.500 5.500v1H6v-1c0-3.300 3.500-3.700 3.500-5.500zM4 18.500h16V21H4z"/>',
+    illusions: '<path d="M4 4h16v16H4zM8 8h8v8H8zM11 11h2v2h-2z"/>',
+    sewing: '<path d="M6 3h12l2 5-3 13H7L4 8z"/><path d="M8.500 10h7M8.500 14h7" stroke-dasharray="2 2"/>',
     align: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M7.500 15.500l4.500 2.500 4.500-2.500"/>',
     orient: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 4v4.500h-4.500"/><circle cx="12" cy="12" r="2"/>',
     suggest: '<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
@@ -73,7 +76,7 @@ globalThis.Prefs = (() => {
 
 /* ---------- the tools and what surrounds them ---------- */
 globalThis.Shell = (() => {
-  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'align', 'beads', 'crafting', 'trace', 'svg3d', 'stamps', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
+  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'align', 'beads', 'crafting', 'trace', 'svg3d', 'stamps', 'thermo', 'sewing', 'illusions', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), btn = (sh, icon, label, key) => `<button class="ib" data-sh="${sh}" aria-label="${label}" title="${label}${key ? ` (${key})` : ''}">${Icon(icon)}</button>`;
   const probe = document.createElement('i'); probe.hidden = true;
   // the colour a CSS variable has right now in the preview, for the 3D scenes
@@ -141,7 +144,7 @@ globalThis.Shell = (() => {
     keys: ['keys', 'Shortcuts', () => `<table class="keys">${[['Undo', 'Ctrl', 'Z'], ['Redo', 'Ctrl', 'Y'], ['My designs', 'Ctrl', 'S'], ['Open a file', 'Ctrl', 'O'], ['Export', 'Ctrl', 'E'], ['Switch view', '1', '–', '5'], ['Switch tool', 'Shift', '1', '–', '9', '0'], ['Design or Print', 'P'], ['Reset the view', 'R'], ['Hide or show the panel', 'H'], ['Home screen', 'Home'], ['Dark or light', 'T'], ['Settings', ','], ['This list', '?']].map(([l, ...k]) => `<tr><td>${l}</td><td>${k.map(x => x === '–' ? ' to' : `<kbd>${x}</kbd>`).join('')}</td></tr>`).join('')}</table>`]};
   /* the Tools page: every tool in a searchable list, split into favourites, the rest and hidden */
   let tq = '';
-  const toolRows = () => { const q = tq.trim().toLowerCase(), L = MyTools.all().filter(t => !q || `${t.name} ${t.desc} ${t.gname}`.toLowerCase().includes(q)), row = t => `<div class="tr" style="--g:${t.colour}"><span class="ti">${t.icon}</span><span class="tn"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><button class="ib" data-tfav="${t.id}" aria-pressed="${t.state === 'fav'}" aria-label="${t.state === 'fav' ? 'Remove ' + t.name + ' from favourites' : 'Add ' + t.name + ' to favourites'}" title="Favourite">${Icon('star')}</button><button class="ib" data-thide="${t.id}" aria-pressed="${t.state === 'hide'}" aria-label="${t.state === 'hide' ? 'Show ' + t.name + ' again' : 'Hide ' + t.name}" title="${t.state === 'hide' ? 'Show again' : 'Hide'}">${Icon(t.state === 'hide' ? 'eye' : 'eyeoff')}</button></div>`,
+  const toolRows = () => { const q = tq.trim().toLowerCase(), L = MyTools.all().filter(t => !q || `${t.name} ${t.desc} ${t.gname}`.toLowerCase().includes(q)), row = t => `<div class="tr" data-tc="${t.id}"><span class="ti">${t.icon}</span><span class="tn"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><button class="ib" data-tfav="${t.id}" aria-pressed="${t.state === 'fav'}" aria-label="${t.state === 'fav' ? 'Remove ' + t.name + ' from favourites' : 'Add ' + t.name + ' to favourites'}" title="Favourite">${Icon('star')}</button><button class="ib" data-thide="${t.id}" aria-pressed="${t.state === 'hide'}" aria-label="${t.state === 'hide' ? 'Show ' + t.name + ' again' : 'Hide ' + t.name}" title="${t.state === 'hide' ? 'Show again' : 'Hide'}">${Icon(t.state === 'hide' ? 'eye' : 'eyeoff')}</button></div>`,
     sec = (h, f, ord) => { const x = L.filter(f); if (ord) x.sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id)); return x.length ? `<h3>${h} (${x.length})</h3>${x.map(row).join('')}` : '' };
     return (sec('Favourites', t => t.state === 'fav', MyTools.favs) + sec('Tools', t => !t.state) + sec('Hidden', t => t.state === 'hide')) || `<p role="status">No tool matches “${esc(tq)}”.</p>` };
   const toolsDraw = f => { $('pr-tools').innerHTML = toolRows(); if (f) pd.querySelector(f)?.focus() };

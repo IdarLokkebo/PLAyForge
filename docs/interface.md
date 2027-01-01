@@ -20,9 +20,12 @@ Code: `css/app.css` (look), `js/shell.js` (icons, settings, designs, shortcuts),
 - Print holds: Print, Fit and keys, Pieces and joints, Fold and glue guide, Printer. Everything else is Design. With two or three columns both are shown together.
 - The star section "Printer and colours" is now two: Colours and Printer.
 
-## Tool rail groups (26 Dec 2026)
-- The grouping is a first guess, easy to change: groups are the `.grp` sections in the `<nav class="tools">` in `index.html` (name, `--g` colour, links). Folded groups are kept in `playforge-rail` and still show the open tool.
-- The menu is built in `js/shell.js` (`sys`). Close PLAyForge calls `window.close()` and only appears when the page runs in Electron.
+## Tool rail groups (regrouped 1 Jan 2027)
+- The rail is neutral: group names and lines are grey landmarks, and colour belongs to the tool alone (its icon on Home, the Settings > Tools list and the active rail row). Tool colours are listed at the end of `css/app.css`.
+- Compact rows, icon beside the name, about 132 px wide; all 21 tools fit a 860 px tall window without scrolling. Small windows (phones) keep the row along the bottom.
+- Groups (first guess, easy to change, `.grp` sections in `<nav class="tools">` in `index.html`): Small things (Stars, Coins, Plaques, Beads, Stamps), Display (Frames, Art, Cases, Bases), Gear (Handles, Knives, Wands, Sewing, Thermo), Holders (Vessels, Crafting), Prepare (Trace, SVG 3D, Align). The saved keys (`trinkets`, `artwork`, `equipment`, `containers`) are kept so fold choices carry over. Options (Filaments, Hints) has no header and never folds.
+- Folded groups are kept in `playforge-rail`. The menu is built in `js/shell.js` (`sys`). Close PLAyForge calls `window.close()` and only appears when the page runs in Electron.
+- Background: `UX discovery` of 1 Jan 2027 (two colour systems, a long rail, identical sections). Still to try: Design / Look / Print bands in every tool, a one-line Start section, clearer control shapes, Export bar label, Home card overlap.
 
 ## Settings
 - **Appearance:** dark (default), light or same as computer; accent colour; text size; panel columns; explanations.
