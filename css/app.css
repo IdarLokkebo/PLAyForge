@@ -286,3 +286,43 @@ body.nostrip .alnotes{grid-row:auto;grid-column:1/-1;max-height:110px}
 #sw-vflat.on svg[data-mode]{cursor:crosshair}
 .fh{background:var(--acc);color:var(--on,#fff);padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;pointer-events:none}
 .row2{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:end}.row2 .txt.sm{width:3.2em;text-align:center}.zone{border-top:1px solid var(--line,#8884);margin-top:6px}
+
+/* ---------- neutral, compact rail (1 Jan 2027): groups are grey landmarks, colour belongs to the tool ---------- */
+:is(.tools a[href="#stars"],.card[href="#stars"],.tr[data-tc="stars"]){--g:var(--stars)}
+:is(.tools a[href="#coins"],.card[href="#coins"],.tr[data-tc="coins"]){--g:var(--coins)}
+:is(.tools a[href="#plaques"],.card[href="#plaques"],.tr[data-tc="plaques"]){--g:var(--plaques)}
+:is(.tools a[href="#frames"],.card[href="#frames"],.tr[data-tc="frames"]){--g:var(--frames)}
+:is(.tools a[href="#art"],.card[href="#art"],.tr[data-tc="art"]){--g:var(--arts)}
+:is(.tools a[href="#handles"],.card[href="#handles"],.tr[data-tc="handles"]){--g:var(--handles)}
+:is(.tools a[href="#knives"],.card[href="#knives"],.tr[data-tc="knives"]){--g:var(--knives)}
+:is(.tools a[href="#vessels"],.card[href="#vessels"],.tr[data-tc="vessels"]){--g:var(--vessels)}
+:is(.tools a[href="#bases"],.card[href="#bases"],.tr[data-tc="bases"]){--g:var(--bases)}
+:is(.tools a[href="#cases"],.card[href="#cases"],.tr[data-tc="cases"]){--g:var(--cases)}
+:is(.tools a[href="#wands"],.card[href="#wands"],.tr[data-tc="wands"]){--g:var(--wands)}
+:is(.tools a[href="#beads"],.card[href="#beads"],.tr[data-tc="beads"]){--g:var(--beads)}
+:is(.tools a[href="#trace"],.card[href="#trace"],.tr[data-tc="trace"]){--g:var(--align)}
+:is(.tools a[href="#svg3d"],.card[href="#svg3d"],.tr[data-tc="svg3d"]){--g:var(--align)}
+:is(.tools a[href="#align"],.card[href="#align"],.tr[data-tc="align"]){--g:var(--align)}
+:is(.tools a[href="#filaments"],.card[href="#filaments"],.tr[data-tc="filaments"]){--g:var(--filaments)}
+:is(.tools a[href="#crafting"],.card[href="#crafting"],.tr[data-tc="crafting"]){--g:var(--craft)}
+:is(.tools a[href="#stamps"],.card[href="#stamps"],.tr[data-tc="stamps"]){--g:var(--stamps)}
+:is(.tools a[href="#thermo"],.card[href="#thermo"],.tr[data-tc="thermo"]){--g:var(--thermo)}
+:is(.tools a[href="#sewing"],.card[href="#sewing"],.tr[data-tc="sewing"]){--g:var(--sewing)}
+.hg h2{border-top:1px solid var(--line);color:var(--mut)}
+.tools .sep{border-top:1px solid var(--line);color:var(--mut)}.tools .sep:hover{color:var(--ink);filter:none}
+@media(min-width:761px){
+ .tools{width:132px;gap:0;padding:10px 8px 8px}
+ .pin{justify-content:flex-start;gap:4px;padding:0 0 4px}.tools .mini{width:30px;height:30px}
+ .list{gap:0}.grp,.items{gap:0}
+ .tools a{flex-direction:row;justify-content:flex-start;gap:9px;min-height:28px;padding:0 8px;font-size:14px;border-radius:7px}
+ .tools a.homebtn{min-height:30px;padding:0 8px;margin-top:0}
+ .tools .ic{width:19px;height:19px;flex:none}
+ .tools button#hints{flex-direction:row;justify-content:flex-start;gap:9px;min-height:28px;padding:0 8px;font-size:14px;border-radius:7px}
+ .tools .sep{margin-top:10px;padding:4px 6px 2px 8px;font-size:12.500px;font-weight:500;letter-spacing:0}
+ [data-g=options] .sep{display:none}.tools .gap{min-height:10px}
+ .grp:first-child .sep,.grp.empty+.grp .sep{margin-top:10px}
+ .tools a .new{top:50%;right:6px;transform:translateY(-50%);line-height:13px}
+ .tools a[aria-current]{background:var(--bg)}
+ .tools a[aria-current]::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--acc)}
+}
+@media(min-width:761px) and (max-width:1000px){.tools{width:118px}.tools a{font-size:13px;gap:7px}}

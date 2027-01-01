@@ -19,12 +19,12 @@ globalThis.Home = (() => {
   function badges() { for (const a of links()) { const b = a.querySelector('.new'); const k = kind(a); if (b && b.textContent !== k) b.remove(); if (k && !a.querySelector('.new')) a.append(label(k)) } }
 
   /* all groups but the one holding this tool are folded, so similar tools stay close; this uses the rail's own fold buttons, so the choice is remembered like any other */
-  function focus(group) { for (const g of rail.querySelectorAll('.grp')) if (g.dataset.g !== 'favs' && g.classList.contains('shut') !== (g.dataset.g !== group)) g.querySelector('.sep').click() }
+  function focus(group) { for (const g of rail.querySelectorAll('.grp')) if (g.dataset.g !== 'favs' && g.dataset.g !== 'options' && g.classList.contains('shut') !== (g.dataset.g !== group)) g.querySelector('.sep').click() }
 
   /* a card is the link plus two small buttons: favourite, and hide (or show again) */
   const MT = globalThis.MyTools, ic = n => globalThis.Icon(n);
   function card(a, own) {
-    const id = name(a), t0 = MT.state(id), w = el('div', 'cw'), c = el('a', 'card'), g = MT.info[id].group; c.href = a.hash; c.dataset.g = g; if (own) c.style.setProperty('--g', MT.info[id].colour); c.append(a.querySelector('svg').cloneNode(true));
+    const id = name(a), t0 = MT.state(id), w = el('div', 'cw'), c = el('a', 'card'), g = MT.info[id].group; c.href = a.hash; c.dataset.g = g; c.append(a.querySelector('svg').cloneNode(true));
     const t = el('span', 'ct'); t.append(el('b', '', MT.name(id)), el('span', 'cd', a.dataset.desc || ''));
     c.append(t); if (kind(a)) c.append(label(kind(a))); if (open.includes(id)) c.append(el('em', 'live', 'Open'));
     const act = el('div', 'ca'), mk = (what, on, icon, text) => { const b = el('button'); b.type = 'button'; b.dataset.do = what; b.dataset.id = id; b.setAttribute('aria-label', text); b.title = text; if (what === 'fav') b.setAttribute('aria-pressed', on); if (on) b.className = 'on'; b.innerHTML = ic(icon); return b };
