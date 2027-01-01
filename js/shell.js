@@ -21,6 +21,7 @@ globalThis.Icon = (() => {
     crafting: '<ellipse cx="7" cy="7" rx="3.500" ry="3" transform="rotate(-45 7 7)"/><path d="M9.500 9.500L19 19M12 6l4-2M20 4L9 15"/>',
     thermo: '<path d="M3 19.500h18M5 19.500c0-8.500 3.200-12.500 7-12.500s7 4 7 12.500M9 19.500c0-4.500 1.200-7 3-7s3 2.500 3 7M12 3.500v2"/>',
     stamps: '<path d="M9.500 3h5v5.500c0 1.800 3.500 2.200 3.500 5.500v1H6v-1c0-3.300 3.500-3.700 3.500-5.500zM4 18.500h16V21H4z"/>',
+    illusions: '<path d="M4 4h16v16H4zM8 8h8v8H8zM11 11h2v2h-2z"/>',
     sewing: '<path d="M6 3h12l2 5-3 13H7L4 8z"/><path d="M8.500 10h7M8.500 14h7" stroke-dasharray="2 2"/>',
     align: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M7.500 15.500l4.500 2.500 4.500-2.500"/>',
     orient: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 4v4.500h-4.500"/><circle cx="12" cy="12" r="2"/>',
@@ -75,7 +76,7 @@ globalThis.Prefs = (() => {
 
 /* ---------- the tools and what surrounds them ---------- */
 globalThis.Shell = (() => {
-  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'align', 'beads', 'crafting', 'trace', 'svg3d', 'stamps', 'thermo', 'sewing', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
+  const $ = id => document.getElementById(id), T = {}, TOOLS = ['stars', 'coins', 'plaques', 'frames', 'art', 'handles', 'knives', 'vessels', 'bases', 'cases', 'wands', 'align', 'beads', 'crafting', 'trace', 'svg3d', 'stamps', 'thermo', 'sewing', 'illusions', 'filaments'], tool = () => document.body.dataset.tool, now = () => T[tool()];
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), btn = (sh, icon, label, key) => `<button class="ib" data-sh="${sh}" aria-label="${label}" title="${label}${key ? ` (${key})` : ''}">${Icon(icon)}</button>`;
   const probe = document.createElement('i'); probe.hidden = true;
   // the colour a CSS variable has right now in the preview, for the 3D scenes
