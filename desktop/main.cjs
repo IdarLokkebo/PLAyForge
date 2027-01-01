@@ -86,15 +86,21 @@ async function importPresets() {
 
 // ---- updates: only stable GitHub releases (pre-releases and drafts are ignored)
 autoUpdater.autoDownload = false;
+autoUpdater.fullChangelog = true; // someone who skipped versions sees the notes of every version they missed
 autoUpdater.allowPrerelease = false;
 autoUpdater.autoInstallOnAppQuit = false;
 let manual = false;
 // The text Idar wrote for the release, shown as plain text. Nothing is generated: with no text, the prompt says so.
+const clean = n => String(n || '').replace(/<\s*(br|\/p|\/li|\/h\d|\/div)[^>]*>/gi, '\n').replace(/<li[^>]*>/gi, '- ').replace(/<[^>]*>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&')
+  .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 const plain = n => {
-  if (Array.isArray(n)) n = n.map(x => x && x.note || '').join('\n');
-  return String(n || '').replace(/<\s*(br|\/p|\/li|\/h\d|\/div)[^>]*>/gi, '\n').replace(/<li[^>]*>/gi, '- ').replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&')
-    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500);
+  if (Array.isArray(n)) { // one entry per version, newest first; name the version when there is more than one
+    const list = n.map(x => ({v: x && x.version, t: clean(x && x.note)})).filter(x => x.t);
+    n = list.length > 1 ? list.map(x => `${x.v}:\n${x.t}`).join('\n\n') : list.map(x => x.t).join('');
+    return String(n).slice(0, 3000);
+  }
+  return clean(n).slice(0, 3000);
 };
 // The update window is a small page of our own, so "What is in this update:" can be bold. It answers through its title.
 const askUpdate = info => new Promise(done => {
@@ -112,8 +118,9 @@ autoUpdater.on('update-available', async info => {
 });
 autoUpdater.on('update-not-available', () => { if (manual) dialog.showMessageBox(win, {type: 'info', message: 'You have the latest version.', detail: 'PLAyForge ' + app.getVersion()}); manual = false; });
 autoUpdater.on('error', e => { updating = false; if (manual) dialog.showErrorBox('PLAyForge', 'Could not check for updates.\n' + (e.message || e).toString().slice(0, 300)); manual = false; });
-autoUpdater.on('update-downloaded', async () => {
-  const r = await dialog.showMessageBox(win, {type: 'info', buttons: ['Restart and update', 'Later'], defaultId: 0, message: 'Update ready', detail: 'PLAyForge restarts to finish. Your presets stay.'});
+autoUpdater.on('update-downloaded', async info => {
+  const notes = plain(info.releaseNotes).slice(0, 800);
+  const r = await dialog.showMessageBox(win, {type: 'info', buttons: ['Restart and update', 'Later'], defaultId: 0, message: `PLAyForge ${info.version} is ready`, detail: `You have ${app.getVersion()}. PLAyForge restarts to finish and your presets stay.\n\nWhat is in this update:\n${notes || 'No description was written for this update.'}`});
   if (!r.response) { await snapshot('before-update-' + app.getVersion()); quitting = true; autoUpdater.quitAndInstall(); }
   else autoUpdater.autoInstallOnAppQuit = true;
 });
